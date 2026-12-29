@@ -8,4 +8,3 @@ courses/*/lessons
 courses/*/*.py
 courses/*/*.md
 courses/*/course.json
-ai-engineer-interview

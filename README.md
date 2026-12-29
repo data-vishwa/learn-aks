@@ -110,10 +110,6 @@ Each lesson is a small story. You press **Next**, the diagram changes, and one n
 
 </details>
 
-## Also in this repo
-
-[**Senior AI Engineer Interview Guide**](ai-engineer-interview): 74 lessons and 168 practice questions on RAG, agents, Azure and system design.
-
 ## Open a course
 
 **Online:** [learn-aks.vercel.app](https://learn-aks.vercel.app), no login needed.
