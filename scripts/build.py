@@ -156,7 +156,7 @@ def build(d):
         return None, errs, warns
     data = json.dumps(course, ensure_ascii=False).replace("<", "\\u003c")
     page = (ROOT / "assets/template.html").read_text("utf8")
-    return page.replace("__TITLE__", html.escape(course["title"]), 1).replace("__DATA__", data, 1), errs, warns
+    return page.replace("__TITLE__", html.escape(course["title"], quote=True)).replace("__DATA__", data, 1), errs, warns
 
 
 def test():
