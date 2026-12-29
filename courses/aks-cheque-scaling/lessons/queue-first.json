@@ -1,0 +1,577 @@
+{
+ "title": "Queue First",
+ "summary": "Put a queue in the middle, so a flood of cheques becomes a line and not a crash.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "in",
+   "label": "Arriving"
+  },
+  {
+   "id": "out",
+   "label": "Processed"
+  },
+  {
+   "id": "lost",
+   "label": "Lost"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why uploads must not wait",
+   "step": 2
+  },
+  {
+   "text": "Failure versus delay",
+   "step": 3
+  },
+  {
+   "text": "What a claim check is",
+   "step": 4
+  },
+  {
+   "text": "The safe order of steps",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Service Bus quotas",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-quotas"
+  },
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Direct call",
+   "chapter": "problem",
+   "title": "The upload waits for the AI",
+   "body": [
+    "In the first design, the upload API calls Azure AI while the branch app waits. Each upload hangs for 8 seconds.",
+    "At 250 uploads a minute the API runs out of connections. Branches get errors, and nobody is sure which cheques arrived."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": {
+     "value": "30/min",
+     "tone": "bad"
+    },
+    "lost": {
+     "value": "some",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "branch"
+     },
+     "u": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "upload API",
+      "tags": [
+       {
+        "text": "no free connection",
+        "tone": "red"
+       }
+      ]
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "b>u": {
+      "from": "b",
+      "to": "u"
+     },
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>u"
+      ],
+      "kind": "c",
+      "rate": 4.0
+     },
+     {
+      "route": [
+       "u>a"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Accept fast",
+   "chapter": "technique",
+   "title": "Say \"received\", work later",
+   "body": [
+    "Now the upload API does only two quick things: save the image and put a job in a **queue**. Then it answers \"received\" in a fraction of a second.",
+    "Reading the cheque happens later, by the workers."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": "30/min",
+    "lost": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -6.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "branch"
+     },
+     "u": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "orange",
+      "label": "queue",
+      "height": 1.2
+     },
+     "w": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -6.5,
+      "color": "blue",
+      "label": "cheque reader"
+     }
+    },
+    "links": {
+     "b>u": {
+      "from": "b",
+      "to": "u"
+     },
+     "u>q": {
+      "from": "u",
+      "to": "q"
+     },
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>u",
+       "u>q"
+      ],
+      "kind": "c",
+      "rate": 3.0
+     },
+     {
+      "route": [
+       "q>w"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Absorb",
+   "chapter": "insight",
+   "title": "The queue turns a flood into a line",
+   "body": [
+    "When 250 come in and 30 go out, the difference just waits in the queue. Nothing fails. It is only late.",
+    "Late is a problem you can solve by adding workers. Lost is a problem you explain to the customer."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": "30/min",
+    "lost": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -6.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "branch"
+     },
+     "u": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "orange",
+      "label": "queue",
+      "height": 2.6,
+      "tags": [
+       "26k waiting"
+      ]
+     },
+     "w": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -6.5,
+      "color": "blue",
+      "label": "cheque reader"
+     }
+    },
+    "links": {
+     "b>u": {
+      "from": "b",
+      "to": "u"
+     },
+     "u>q": {
+      "from": "u",
+      "to": "q"
+     },
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>u",
+       "u>q"
+      ],
+      "kind": "c",
+      "rate": 5.0
+     },
+     {
+      "route": [
+       "q>w"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "A queue changes failure into delay."
+   }
+  },
+  {
+   "short": "Claim check",
+   "chapter": "technique",
+   "title": "Send the ticket, not the picture",
+   "body": [
+    "Queues have a message size limit, and a scanned image can be bigger than that. So the image goes to Blob Storage, and the message has only its address and an ID.",
+    "This is called the **claim check** pattern, like the ticket you get for your coat."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": "30/min",
+    "lost": "0"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "Blob: image"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "queue: ticket"
+     },
+     "w": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "cheque reader"
+     }
+    },
+    "links": {
+     "u>s": {
+      "from": "u",
+      "to": "s",
+      "label": "image"
+     },
+     "u>q": {
+      "from": "u",
+      "to": "q",
+      "label": "ticket"
+     },
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     },
+     "s>w": {
+      "from": "s",
+      "to": "w"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>s",
+       "s>w"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "u>q",
+       "q>w"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Order matters",
+   "chapter": "technique",
+   "title": "First the image, then the ticket",
+   "body": [
+    "If the ticket goes first, a fast worker may look for an image that is not there yet. So save the image, wait for success, and only then send the message.",
+    "If the API dies between the two steps, an image without a ticket stays. A small nightly check finds those."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": "30/min",
+    "lost": {
+     "value": "0, with nightly check",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "1  save image"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "2  send ticket"
+     },
+     "c": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "3  say received"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "The price",
+   "chapter": "tradeoff",
+   "title": "The answer is not immediate any more",
+   "body": [
+    "The customer sees \"received\", not \"approved\". You need a status page or a notification, and the team must watch how long the line is.",
+    "If a person at the counter needs the result in 2 seconds, a queue is the wrong tool for that part."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "out": "later",
+    "lost": "0, with nightly check"
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "customer",
+      "tags": [
+       "where is my cheque?"
+      ]
+     },
+     "s": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "violet",
+      "label": "status API"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>s",
+       "s>d"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "No queue without monitoring. A silent long queue is a hidden outage."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Accept, store, ticket, work",
+   "body": [
+    "Upload is quick, the queue holds the pressure, workers go at their own speed.",
+    "Now a harder question: a worker takes a ticket and dies in the middle. What happens to that cheque?"
+   ],
+   "metrics": {
+    "in": {
+     "value": "any speed",
+     "tone": "good"
+    },
+    "out": "own speed",
+    "lost": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The pipeline",
+      "lines": [
+       "upload API     save image, send ticket",
+       "Blob Storage   holds the image",
+       "Service Bus    holds the ticket",
+       "cheque reader  pulls and processes",
+       "status API     answers the customer"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

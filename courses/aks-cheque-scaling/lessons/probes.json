@@ -1,0 +1,682 @@
+{
+ "title": "Health Probes",
+ "summary": "Teach Kubernetes to tell a slow start from a stuck program, without making things worse.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "st",
+   "label": "Kubernetes sees"
+  },
+  {
+   "id": "real",
+   "label": "Really"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What liveness is for",
+   "step": 2
+  },
+  {
+   "text": "Readiness versus liveness",
+   "step": 3
+  },
+  {
+   "text": "Why slow programs need a startup probe",
+   "step": 4
+  },
+  {
+   "text": "The mistake that restarts everything",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Stuck",
+   "chapter": "problem",
+   "title": "Running, but doing nothing",
+   "body": [
+    "A cheque reader pod shows Running for two hours. In truth it is frozen, waiting for a connection that will never answer.",
+    "Kubernetes only checks that the process exists. Frozen looks the same as healthy."
+   ],
+   "metrics": {
+    "st": "Running",
+    "real": {
+     "value": "frozen",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "queue",
+      "height": 1.6,
+      "tags": [
+       {
+        "text": "growing",
+        "tone": "red"
+       }
+      ]
+     },
+     "p": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "pod",
+      "tags": [
+       "Running"
+      ]
+     }
+    },
+    "links": {
+     "q>p": {
+      "from": "q",
+      "to": "p"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Liveness",
+   "chapter": "technique",
+   "title": "Liveness: are you stuck?",
+   "body": [
+    "A **liveness probe** asks the program a small question every few seconds. After several failures in a row, the kubelet restarts the container.",
+    "For a worker, a good question is \"did your main loop move in the last 60 seconds?\""
+   ],
+   "metrics": {
+    "st": "failed → restart",
+    "real": {
+     "value": "recovers",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "p": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "pod",
+      "tags": [
+       {
+        "text": "no answer x3",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "k>p": {
+      "from": "k",
+      "to": "p",
+      "label": "alive?"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>p"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Readiness",
+   "chapter": "technique",
+   "title": "Readiness: can you take work now?",
+   "body": [
+    "A **readiness probe** decides if a pod should receive traffic. If it says no, the pod is taken out of the Service, but it is not restarted.",
+    "The upload API says \"not ready\" while it opens its connections."
+   ],
+   "metrics": {
+    "st": "1 of 2 ready",
+    "real": "warming up"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "tile",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "teal",
+      "label": "upload-api",
+      "size": 1.1
+     },
+     "a": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "pod 1",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "ready",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "sand",
+      "label": "pod 2",
+      "size": 0.8,
+      "tags": [
+       "not ready"
+      ]
+     }
+    },
+    "links": {
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>a"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Startup",
+   "chapter": "technique",
+   "title": "Startup: give me time to wake up",
+   "body": [
+    "Our reader needs 40 seconds to load. A strict liveness probe would kill it at 30 seconds, again and again, and it never starts.",
+    "A **startup probe** runs first. Until it passes, the other probes wait."
+   ],
+   "metrics": {
+    "st": "starting",
+    "real": "loading"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "startup",
+      "tags": [
+       "up to 60 s"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.5,
+      "y": -2.5,
+      "color": "red",
+      "label": "liveness",
+      "tags": [
+       "then checks"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "green",
+      "label": "readiness",
+      "tags": [
+       "then checks"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Bad probe",
+   "chapter": "problem",
+   "title": "The probe that killed the whole service",
+   "body": [
+    "Someone makes the liveness probe call Azure AI. At noon Azure AI is slow. All 24 pods fail liveness, and all 24 restart together.",
+    "Nothing was wrong with the pods. The probe turned a small delay into a full stop."
+   ],
+   "metrics": {
+    "st": {
+     "value": "24 unhealthy",
+     "tone": "bad"
+    },
+    "real": {
+     "value": "24 were fine",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "ai": {
+      "type": "cloud",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "Azure AI slow"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "all pods restart",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {
+     "ai>z": {
+      "from": "ai",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "ai>z"
+      ],
+      "kind": "x",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A liveness probe must test only the program itself, never something it depends on."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Fixed",
+   "chapter": "solution",
+   "title": "Ask a small and local question",
+   "body": [
+    "Liveness now checks only the internal loop. When Azure AI is slow, workers slow down and wait, and the queue holds the cheques.",
+    "When it recovers, they continue. No restart, nothing lost."
+   ],
+   "metrics": {
+    "st": {
+     "value": "healthy",
+     "tone": "good"
+    },
+    "real": "waiting"
+   },
+   "scene": {
+    "entities": {
+     "ai": {
+      "type": "cloud",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "pods wait",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "ai>z": {
+      "from": "ai",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "ai>z"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "The balance",
+   "chapter": "tradeoff",
+   "title": "Too strict or too lazy",
+   "body": [
+    "A strict probe restarts pods that were only busy. A lazy probe leaves a frozen pod for ten minutes. There is no perfect number.",
+    "Start gentle, watch how long real pauses take, then tighten."
+   ],
+   "metrics": {
+    "st": "tuned",
+    "real": "mostly right"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "too strict",
+      "height": 1.2,
+      "tags": [
+       "restarts busy pods"
+      ]
+     },
+     "b": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "measured",
+      "tags": [
+       {
+        "text": "fits real pauses",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "sphere",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "too lazy",
+      "height": 1.2,
+      "tags": [
+       "stuck for long"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three questions, three actions",
+   "body": [
+    "Each probe has a different action, so pick by action and not by name.",
+    "The basic objects are finished. Now we go to resources: how much CPU and memory a pod may use, and who gets a place on the node."
+   ],
+   "metrics": {
+    "st": {
+     "value": "healthy",
+     "tone": "good"
+    },
+    "real": {
+     "value": "healthy",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "If the probe fails",
+      "lines": [
+       "startup    restart, others wait",
+       "liveness   restart the container",
+       "readiness  stop sending traffic",
+       "=never      test other systems in liveness"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

@@ -1,0 +1,648 @@
+{
+ "title": "KEDA, Scaling on the Queue",
+ "summary": "Connect the queue length to the pod count, and choose the one number that matters.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "Queue"
+  },
+  {
+   "id": "want",
+   "label": "Pods wanted"
+  },
+  {
+   "id": "run",
+   "label": "Pods running"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What KEDA adds to Kubernetes",
+   "step": 1
+  },
+  {
+   "text": "The main ScaledObject settings",
+   "step": 2
+  },
+  {
+   "text": "How the pod count is calculated",
+   "step": 3
+  },
+  {
+   "text": "How to choose messageCount",
+   "step": 4
+  },
+  {
+   "text": "Who handles zero",
+   "step": 5
+  },
+  {
+   "text": "What access KEDA needs",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "KEDA: Azure Service Bus scaler",
+   "url": "https://keda.sh/docs/2.17/scalers/azure-service-bus/"
+  },
+  {
+   "title": "KEDA: ScaledObject spec",
+   "url": "https://keda.sh/docs/2.17/reference/scaledobject-spec/"
+  },
+  {
+   "title": "Microsoft: KEDA with workload identity",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/keda-workload-identity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "What it is",
+   "chapter": "setup",
+   "title": "A bridge between events and Kubernetes",
+   "body": [
+    "**KEDA** looks at outside systems such as Service Bus, and gives their numbers to Kubernetes. On AKS you can switch it on as a managed add-on.",
+    "You describe your rule in one object, the **ScaledObject**."
+   ],
+   "metrics": {
+    "q": "0",
+    "want": "0",
+    "run": "0"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "orange",
+      "label": "Service Bus"
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "KEDA"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "teal",
+      "label": "Deployment"
+     }
+    },
+    "links": {
+     "q>k": {
+      "from": "q",
+      "to": "k",
+      "label": "length"
+     },
+     "k>d": {
+      "from": "k",
+      "to": "d",
+      "label": "pods"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>k",
+       "k>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "The rule",
+   "chapter": "technique",
+   "title": "Our ScaledObject",
+   "body": [
+    "We say which Deployment to scale, the smallest and largest count, and the queue to watch.",
+    "The important number is `messageCount`. It means: this many waiting messages per pod."
+   ],
+   "metrics": {
+    "q": "0",
+    "want": "0",
+    "run": "0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "cheque-reader-scaler",
+      "lines": [
+       "kind: ScaledObject",
+       "minReplicaCount: 1",
+       "maxReplicaCount: 24",
+       "pollingInterval: 30",
+       "trigger: azure-servicebus",
+       "  queueName: cheques",
+       "  messageCount: 120"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Do the maths",
+   "chapter": "technique",
+   "title": "Queue ÷ messageCount = pods",
+   "body": [
+    "With 600 waiting and 120 per pod, KEDA asks for 5 pods. With 2,880 or more, it asks for 24, our maximum.",
+    "This is the same HPA formula. KEDA only delivers the number."
+   ],
+   "metrics": {
+    "q": "600",
+    "want": "5",
+    "run": {
+     "value": "5",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "queue: 600",
+      "height": 1.2
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z",
+      "label": "600 / 120"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z"
+      ],
+      "kind": "c",
+      "rate": 2.0
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Choose it",
+   "chapter": "technique",
+   "title": "Where does 120 come from?",
+   "body": [
+    "One pod does 30 cheques a minute. If you accept that a cheque waits about 4 minutes, then each pod may have 4 × 30 = **120** in front of it.",
+    "The default is 5. For us that would ask for 24 pods when only 120 cheques wait. Too nervous."
+   ],
+   "metrics": {
+    "q": "120",
+    "want": "24 or 1",
+    "run": "1"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "messageCount: 5",
+      "lines": [
+       "120 waiting",
+       "asks for 24 pods"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "messageCount: 120",
+      "lines": [
+       "120 waiting",
+       "asks for 1 pod"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "messageCount = cheques per minute per pod × minutes you accept to wait."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "From zero",
+   "chapter": "technique",
+   "title": "KEDA can go to zero, HPA normally not",
+   "body": [
+    "KEDA itself handles the step between 0 and 1. From 1 upwards the HPA decides. KEDA checks every 30 seconds by default, and waits 5 minutes before going back to 0.",
+    "At night, zero pods means the node pool can be empty too."
+   ],
+   "metrics": {
+    "q": "0",
+    "want": "0",
+    "run": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "grey",
+      "label": "night: 0",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "KEDA: 0 to 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "HPA: 1 to 24",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp4": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp5": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp6": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp7": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp8": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Cold start",
+   "chapter": "tradeoff",
+   "title": "Zero is cheap but slow to wake",
+   "body": [
+    "From zero, the first cheque waits for the check, a pod, and perhaps a new node. This can be several minutes.",
+    "So we keep 1 pod in working hours and allow zero only at night. Cheap at night, quick in the day."
+   ],
+   "metrics": {
+    "q": "0",
+    "want": "1 in the day",
+    "run": "1"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "zero at night",
+      "height": 0.4,
+      "tags": [
+       {
+        "text": "saves money",
+        "tone": "green"
+       }
+      ]
+     },
+     "f": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "one in the day",
+      "tags": [
+       {
+        "text": "starts at once",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "If you know the busy day, raise the minimum an hour before. Known events do not need a clever autoscaler."
+   }
+  },
+  {
+   "short": "Its identity",
+   "chapter": "technique",
+   "title": "KEDA needs its own permission",
+   "body": [
+    "KEDA must be allowed to look at the queue. With workload identity it does this without a password.",
+    "Microsoft's guide gives it the Data Owner role on Service Bus, because reading the queue length needs manage rights. That is broad, so give it on this one resource only."
+   ],
+   "metrics": {
+    "q": "0",
+    "want": "1 in the day",
+    "run": "1"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "KEDA",
+      "tags": [
+       "own identity"
+      ]
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "teal",
+      "label": "Data Owner"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "Service Bus"
+     }
+    },
+    "links": {
+     "k>s": {
+      "from": "k",
+      "to": "s"
+     },
+     "s>q": {
+      "from": "s",
+      "to": "q"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>s",
+       "s>q"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    4,
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The line decides the workers",
+   "body": [
+    "KEDA reads the queue, the HPA sets the count, and your chosen number decides how patient the system is.",
+    "Now 24 pods are wanted. But our one node has space for 7. What about the other 17?"
+   ],
+   "metrics": {
+    "q": "50,000",
+    "want": "24",
+    "run": {
+     "value": "7",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Our settings",
+      "lines": [
+       "min           1 in the day, 0 at night",
+       "max           24",
+       "messageCount  120",
+       "check         every 30 s",
+       "=next problem  only 7 fit"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    1
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented; pod and node timings come from our small simulation using the documented defaults"
+}

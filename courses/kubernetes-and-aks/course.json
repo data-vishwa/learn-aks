@@ -1,0 +1,228 @@
+{
+ "id": "kubernetes-and-aks",
+ "title": "Kubernetes and AKS, Step by Step",
+ "modules": [
+  {
+   "title": "Before Kubernetes",
+   "color": "sand",
+   "lessons": [
+    {
+     "id": "workloads",
+     "title": "Servers, Apps and Workloads"
+    },
+    {
+     "id": "monolith",
+     "title": "The Monolith"
+    },
+    {
+     "id": "microservices",
+     "title": "Microservices"
+    },
+    {
+     "id": "vm-vs-container",
+     "title": "From Machines to Containers"
+    }
+   ]
+  },
+  {
+   "title": "Containers and Images",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "images",
+     "title": "Images and Layers"
+    },
+    {
+     "id": "inside-a-container",
+     "title": "Inside a Container"
+    },
+    {
+     "id": "registries",
+     "title": "Registries, Tags and Digests"
+    },
+    {
+     "id": "why-orchestrate",
+     "title": "Why We Need an Orchestrator"
+    }
+   ]
+  },
+  {
+   "title": "How Kubernetes Works",
+   "color": "violet",
+   "lessons": [
+    {
+     "id": "what-is-kubernetes",
+     "title": "What Is Kubernetes?"
+    },
+    {
+     "id": "control-plane",
+     "title": "The Control Plane"
+    },
+    {
+     "id": "nodes",
+     "title": "What Is a Node?"
+    },
+    {
+     "id": "yaml-kubectl",
+     "title": "YAML and kubectl"
+    },
+    {
+     "id": "what-happens",
+     "title": "What Happens When You Apply"
+    }
+   ]
+  },
+  {
+   "title": "Workloads",
+   "color": "green",
+   "lessons": [
+    {
+     "id": "pods",
+     "title": "Pods"
+    },
+    {
+     "id": "pod-health",
+     "title": "Pod Life and Health"
+    },
+    {
+     "id": "deployments",
+     "title": "Deployments"
+    },
+    {
+     "id": "statefulsets",
+     "title": "StatefulSets"
+    },
+    {
+     "id": "daemonsets-jobs",
+     "title": "DaemonSets, Jobs and CronJobs"
+    },
+    {
+     "id": "namespaces-labels",
+     "title": "Namespaces and Labels"
+    },
+    {
+     "id": "mono-vs-micro-k8s",
+     "title": "Monolith vs Microservices on Kubernetes"
+    }
+   ]
+  },
+  {
+   "title": "Networking",
+   "color": "teal",
+   "lessons": [
+    {
+     "id": "pod-network",
+     "title": "The Pod Network"
+    },
+    {
+     "id": "services",
+     "title": "Services"
+    },
+    {
+     "id": "dns",
+     "title": "DNS and Service Names"
+    },
+    {
+     "id": "ingress-gateway",
+     "title": "Ingress and Gateway"
+    },
+    {
+     "id": "network-policy",
+     "title": "Network Policies"
+    }
+   ]
+  },
+  {
+   "title": "Config, Storage, Resources, Access",
+   "color": "orange",
+   "lessons": [
+    {
+     "id": "config-secrets",
+     "title": "ConfigMaps and Secrets"
+    },
+    {
+     "id": "storage",
+     "title": "Volumes and Storage"
+    },
+    {
+     "id": "requests-limits",
+     "title": "Requests, Limits and QoS"
+    },
+    {
+     "id": "scheduling",
+     "title": "Scheduling"
+    },
+    {
+     "id": "rbac",
+     "title": "RBAC, Who May Do What"
+    }
+   ]
+  },
+  {
+   "title": "AKS in Detail",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "what-is-aks",
+     "title": "What Is AKS?"
+    },
+    {
+     "id": "create-aks",
+     "title": "Create a Cluster"
+    },
+    {
+     "id": "node-pools",
+     "title": "Node Pools"
+    },
+    {
+     "id": "aks-networking",
+     "title": "AKS Networking"
+    },
+    {
+     "id": "aks-identity",
+     "title": "AKS Identity and Access"
+    }
+   ]
+  },
+  {
+   "title": "Scale and Operate",
+   "color": "rose",
+   "lessons": [
+    {
+     "id": "pod-autoscaling",
+     "title": "Scaling Pods"
+    },
+    {
+     "id": "node-autoscaling",
+     "title": "Scaling Nodes"
+    },
+    {
+     "id": "upgrades",
+     "title": "Upgrades"
+    },
+    {
+     "id": "troubleshooting",
+     "title": "Troubleshooting"
+    },
+    {
+     "id": "aks-choice",
+     "title": "Cost, and When to Use AKS"
+    }
+   ]
+  },
+  {
+   "title": "One Real Example: Cheques",
+   "color": "red",
+   "lessons": [
+    {
+     "id": "cheque-design",
+     "title": "Design a Cheque Workload"
+    },
+    {
+     "id": "cheque-surge",
+     "title": "From 5,000 to 50,000"
+    }
+   ]
+  }
+ ]
+}

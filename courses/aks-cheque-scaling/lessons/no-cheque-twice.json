@@ -1,0 +1,565 @@
+{
+ "title": "No Cheque Twice",
+ "summary": "The same ticket can come two times. Make sure the money does not move two times.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "runs",
+   "label": "Work done"
+  },
+  {
+   "id": "money",
+   "label": "Paid"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why duplicates are normal",
+   "step": 2
+  },
+  {
+   "text": "What idempotent means",
+   "step": 3
+  },
+  {
+   "text": "Where the real protection sits",
+   "step": 4
+  },
+  {
+   "text": "Technical versus business duplicates",
+   "step": 5
+  },
+  {
+   "text": "What duplicate detection covers",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  },
+  {
+   "title": "Microsoft: Bank check model fields",
+   "url": "https://github.com/Azure-Samples/document-intelligence-code-samples/blob/main/schema/2024-11-30-ga/bank-check.md"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Paid, crashed",
+   "chapter": "problem",
+   "title": "$150 credited, two times",
+   "body": [
+    "A worker reads cheque 000740 and saves the credit. Before it can say \"complete\", the node dies. The lock ends and another worker takes the same ticket.",
+    "It reads the cheque and credits the money again."
+   ],
+   "metrics": {
+    "runs": "2",
+    "money": {
+     "value": "$300",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "orange",
+      "label": "queue"
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.5,
+      "y": -2.5,
+      "color": "grey",
+      "label": "worker 1",
+      "state": "off",
+      "tags": [
+       "saved then died"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "worker 2"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "red",
+      "label": "accounts",
+      "tags": [
+       {
+        "text": "credited twice",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a",
+      "style": "off"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>b",
+       "b>d"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "It is normal",
+   "chapter": "insight",
+   "title": "This is by design, not a bug",
+   "body": [
+    "The queue cannot know if the worker finished. If the \"complete\" is missing, giving the ticket again is the safe choice, because losing a cheque is worse.",
+    "So you must assume: **every message can arrive more than once**."
+   ],
+   "metrics": {
+    "runs": "2",
+    "money": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The queue has 2 choices",
+      "lines": [
+       "do not resend  maybe lost",
+       "resend         maybe twice",
+       "=it picks       resend"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Idempotent",
+   "chapter": "technique",
+   "title": "Make the second time harmless",
+   "body": [
+    "Work is **idempotent** if doing it twice gives the same result as once. Pressing a lift button twice does not call two lifts.",
+    "We need the same for saving a cheque."
+   ],
+   "metrics": {
+    "runs": "2",
+    "money": {
+     "value": "$150",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "1st time"
+     },
+     "b": {
+      "type": "sphere",
+      "x": -1.5,
+      "y": 6.5,
+      "color": "blue",
+      "label": "2nd time"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "green",
+      "label": "same result",
+      "tags": [
+       {
+        "text": "one credit",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Unique key",
+   "chapter": "solution",
+   "title": "Let the database refuse the second one",
+   "body": [
+    "Each upload gets one ID, and the results table has a **unique key** on it. The second worker tries to insert the same ID, and the database says no.",
+    "The worker sees \"already done\", completes the ticket and moves on."
+   ],
+   "metrics": {
+    "runs": "2",
+    "money": {
+     "value": "$150",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "worker 2"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "results",
+      "tags": [
+       {
+        "text": "unique key: upload ID",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "b>d": {
+      "from": "b",
+      "to": "d",
+      "label": "insert again"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>d",
+       "-b>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Save the result and the unique ID in one database transaction. Two separate steps open the gap again."
+   }
+  },
+  {
+   "short": "Same paper",
+   "chapter": "problem",
+   "title": "Same cheque, photographed twice",
+   "body": [
+    "A customer uploads the cheque from the phone, then gives the paper at the branch. Two uploads, two different IDs, one real cheque.",
+    "So we need a second key from the cheque itself: routing number, account number and cheque number."
+   ],
+   "metrics": {
+    "runs": "2",
+    "money": {
+     "value": "$150",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -7.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "phone"
+     },
+     "b": {
+      "type": "building",
+      "x": -2.0,
+      "y": 8.0,
+      "color": "grey",
+      "label": "branch",
+      "height": 1.6
+     },
+     "k": {
+      "type": "shield",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "cheque key"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "a>k": {
+      "from": "a",
+      "to": "k"
+     },
+     "b>k": {
+      "from": "b",
+      "to": "k"
+     },
+     "k>d": {
+      "from": "k",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>k",
+       "k>d"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>k"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Queue feature",
+   "chapter": "technique",
+   "title": "Service Bus can also filter copies",
+   "body": [
+    "Service Bus has **duplicate detection**. It remembers message IDs for a time window, 10 minutes by default and 7 days at most, and quietly drops repeats.",
+    "It helps when the *sender* sends twice. It does not help when a worker dies after saving."
+   ],
+   "metrics": {
+    "runs": "less",
+    "money": "$150"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "seen this ID?"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "queue"
+     }
+    },
+    "links": {
+     "u>f": {
+      "from": "u",
+      "to": "f"
+     },
+     "f>q": {
+      "from": "f",
+      "to": "q"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>f",
+       "f>q"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "u>f"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "The limit",
+   "chapter": "tradeoff",
+   "title": "A wrong key is also dangerous",
+   "body": [
+    "If the AI reads one digit of the cheque number wrong, two different cheques may look equal, or one cheque may look like two.",
+    "So a business duplicate should not be rejected silently. Send it to a person."
+   ],
+   "metrics": {
+    "runs": "1 or 2",
+    "money": {
+     "value": "checked",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "shield",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "looks like a copy"
+     },
+     "p": {
+      "type": "person",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "sand",
+      "label": "person decides"
+     }
+    },
+    "links": {
+     "s>p": {
+      "from": "s",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>p"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Never delete money records automatically because two numbers look the same."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Two keys, two kinds of copies",
+   "body": [
+    "Upload ID stops technical repeats. Cheque key catches the same paper coming twice. The database is the final guard.",
+    "The line is now safe. Time to look at what the AI really returns."
+   ],
+   "metrics": {
+    "runs": "any",
+    "money": {
+     "value": "once",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who stops the copy?",
+      "lines": [
+       "sender sent twice  duplicate detection",
+       "worker died late   unique upload ID",
+       "same paper twice   cheque key + person"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course; cheque values are examples"
+}

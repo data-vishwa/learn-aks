@@ -1,0 +1,767 @@
+{
+ "title": "How a Model Answers",
+ "summary": "Follow one customer question through a language model and see where a confident wrong answer comes from.",
+ "minutes": 10,
+ "level": "beginner",
+ "illustrative": "the shop, its policy and all probabilities are invented",
+ "metrics": [
+  {
+   "id": "see",
+   "label": "Model can see"
+  },
+  {
+   "id": "ans",
+   "label": "Answer"
+  }
+ ],
+ "legend": [
+  {
+   "id": "q",
+   "label": "question",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "answer",
+   "color": "green"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a token is",
+   "step": 2
+  },
+  {
+   "text": "Why the same question gets different answers",
+   "step": 4
+  },
+  {
+   "text": "What a context window holds",
+   "step": 6
+  },
+  {
+   "text": "Why models make things up",
+   "step": 8
+  },
+  {
+   "text": "The first fix to try",
+   "step": 9
+  }
+ ],
+ "sources": [
+  {
+   "title": "OpenAI Help: What are tokens and how to count them",
+   "url": "https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them"
+  },
+  {
+   "title": "Vaswani et al., Attention Is All You Need",
+   "url": "https://arxiv.org/abs/1706.03762"
+  },
+  {
+   "title": "Holtzman et al., The Curious Case of Neural Text Degeneration",
+   "url": "https://arxiv.org/abs/1904.09751"
+  },
+  {
+   "title": "Liu et al., Lost in the Middle",
+   "url": "https://arxiv.org/abs/2307.03172"
+  },
+  {
+   "title": "Kalai et al., Why Language Models Hallucinate",
+   "url": "https://arxiv.org/abs/2509.04664"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Wrong answer",
+   "chapter": "problem",
+   "title": "The bot invented a refund policy",
+   "body": [
+    "Fernway sells bikes online. A customer asks its new support bot how long they have to return one.",
+    "The bot answers “90 days”. Fernway’s policy is 30. Nobody wrote 90 anywhere."
+   ],
+   "metrics": {
+    "see": "question only",
+    "ans": {
+     "value": "90 days",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "To fix this you need to know what the model is doing when it answers. It is not looking anything up."
+   },
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person",
+      "tags": [
+       "how long for refunds?"
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "90 days",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "-u"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Tokens",
+   "chapter": "technique",
+   "title": "Text becomes tokens",
+   "body": [
+    "A model does not read letters or words. Text is first cut into **tokens**: common words, word pieces and punctuation.",
+    "In English a token averages about four characters, so 100 tokens is roughly 75 words."
+   ],
+   "metrics": {
+    "see": "6 tokens",
+    "ans": "–"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Usage limits and prices are counted in tokens, so estimate them early."
+   },
+   "changes": [
+    "+ One question, six tokens (simplified split)"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "t0": {
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "How",
+      "type": "tile",
+      "size": 0.7
+     },
+     "t1": {
+      "x": -3.6,
+      "y": 3.6,
+      "color": "blue",
+      "label": "long",
+      "type": "tile",
+      "size": 0.7
+     },
+     "t2": {
+      "x": -1.2,
+      "y": 1.2,
+      "color": "blue",
+      "label": "do",
+      "type": "tile",
+      "size": 0.7
+     },
+     "t3": {
+      "x": 1.2,
+      "y": -1.2,
+      "color": "blue",
+      "label": "refunds",
+      "type": "tile",
+      "size": 0.7
+     },
+     "t4": {
+      "x": 3.6,
+      "y": -3.6,
+      "color": "blue",
+      "label": "take",
+      "type": "tile",
+      "size": 0.7
+     },
+     "t5": {
+      "x": 6,
+      "y": -6,
+      "color": "blue",
+      "label": "?",
+      "type": "tile",
+      "size": 0.7
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Predict",
+   "chapter": "technique",
+   "title": "It scores every possible next token",
+   "body": [
+    "Given the tokens so far, the model gives a probability to each candidate for the next one.",
+    "Here the next token is the number of days. **30** leads, but 90 is on the list too, because plenty of shops offer it."
+   ],
+   "metrics": {
+    "see": "question only",
+    "ans": "not chosen yet"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The scores say what text is likely to come next. They do not say what is true at Fernway."
+   },
+   "scene": {
+    "entities": {
+     "b0": {
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "30",
+      "type": "cylinder",
+      "height": 2.090909090909091,
+      "tags": [
+       "46%"
+      ]
+     },
+     "b1": {
+      "x": -1.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "14",
+      "type": "cylinder",
+      "height": 1.2727272727272727,
+      "tags": [
+       "28%"
+      ]
+     },
+     "b2": {
+      "x": 1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "60",
+      "type": "cylinder",
+      "height": 0.7727272727272727,
+      "tags": [
+       "17%"
+      ]
+     },
+     "b3": {
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "90",
+      "type": "cylinder",
+      "height": 0.4090909090909091,
+      "tags": [
+       "9%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Sample",
+   "chapter": "tradeoff",
+   "title": "Then it rolls weighted dice",
+   "body": [
+    "One token is **sampled** from those scores. A higher `temperature` flattens them, so unlikely tokens win more often.",
+    "Always taking the top token is not a free fix: researchers found it makes long text bland and repetitive."
+   ],
+   "metrics": {
+    "see": "question only",
+    "ans": {
+     "value": "90 (19% chance)",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "~ Higher temperature: 90 goes from 9% to 19%"
+   ],
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "b0": {
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "30",
+      "type": "cylinder",
+      "height": 1.4545454545454546,
+      "tags": [
+       "32%"
+      ]
+     },
+     "b1": {
+      "x": -1.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "14",
+      "type": "cylinder",
+      "height": 1.1818181818181819,
+      "tags": [
+       "26%"
+      ]
+     },
+     "b2": {
+      "x": 1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "60",
+      "type": "cylinder",
+      "height": 1.0454545454545454,
+      "tags": [
+       "23%"
+      ]
+     },
+     "b3": {
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "90",
+      "type": "cylinder",
+      "height": 0.8636363636363636,
+      "state": "hot",
+      "tags": [
+       "19%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Loop",
+   "chapter": "technique",
+   "title": "One token at a time, feeding itself",
+   "body": [
+    "The chosen token joins the input and the model runs again for the next one, until it produces a stop token.",
+    "So an early wrong token becomes part of the evidence. After “90”, the rest of the sentence is written to fit it."
+   ],
+   "metrics": {
+    "see": "question + own words",
+    "ans": {
+     "value": "90 days",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "+ Each output token returns as input"
+   ],
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "inp": {
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "input so far",
+      "type": "papers",
+      "tags": [
+       "…refunds: 90"
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot"
+     },
+     "out": {
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "icon": "🔤",
+      "label": "next token",
+      "type": "hex",
+      "tags": [
+       "days"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "inp",
+      "to": "bot"
+     },
+     "b": {
+      "from": "bot",
+      "to": "out"
+     },
+     "c": {
+      "from": "out",
+      "to": "inp",
+      "via": [
+       [
+        3,
+        3
+       ]
+      ],
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "t",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Context",
+   "chapter": "insight",
+   "title": "The context window is all it can see",
+   "body": [
+    "Everything the model works from in one request sits in its **context window**: your instructions, the chat so far, documents you add, and its own reply.",
+    "Fernway’s policy page is outside. As far as this request goes, it does not exist."
+   ],
+   "metrics": {
+    "see": "instructions, question",
+    "ans": {
+     "value": "a guess",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "When an answer is wrong, first print the exact context the model received."
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -1.5,
+      "y": 1.5,
+      "w": 6,
+      "d": 6,
+      "color": "violet",
+      "label": "context window"
+     },
+     "sys": {
+      "x": -3.2,
+      "y": 3.2,
+      "color": "blue",
+      "label": "instructions",
+      "size": 0.7,
+      "type": "papers"
+     },
+     "q": {
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "icon": "💬",
+      "label": "question",
+      "size": 0.7,
+      "type": "cloud"
+     },
+     "pol": {
+      "x": 5,
+      "y": -5,
+      "color": "grey",
+      "label": "policy page",
+      "state": "off",
+      "type": "papers",
+      "tags": [
+       {
+        "text": "not in context",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Position",
+   "chapter": "tradeoff",
+   "title": "More context is not always better",
+   "body": [
+    "Could you paste in everything? Space is limited, and attention is uneven.",
+    "A 2023 study found models did best when the key fact was at the beginning or end of a long input, and clearly worse when it was in the middle."
+   ],
+   "metrics": {
+    "see": "long input",
+    "ans": {
+     "value": "depends where",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Results differ between models. Test yours instead of trusting a rule of thumb."
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "start",
+      "type": "papers",
+      "height": 1.2,
+      "tags": [
+       "found"
+      ]
+     },
+     "b": {
+      "x": 0,
+      "y": 0,
+      "color": "red",
+      "label": "middle",
+      "type": "papers",
+      "height": 1.2,
+      "state": "off",
+      "tags": [
+       {
+        "text": "often missed",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "end",
+      "type": "papers",
+      "height": 1.2,
+      "tags": [
+       "found"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Guessing",
+   "chapter": "insight",
+   "title": "Guessing gets rewarded",
+   "body": [
+    "Why not say “I don’t know”? One 2025 analysis compares models to students in an exam: training and most benchmarks give points for a lucky guess and nothing for admitting doubt.",
+    "A fluent, wrong statement like this is called a **hallucination**."
+   ],
+   "metrics": {
+    "see": "question only",
+    "ans": {
+     "value": "confident guess",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    5
+   ],
+   "scene": {
+    "entities": {
+     "g": {
+      "x": -3,
+      "y": 3,
+      "color": "orange",
+      "icon": "🎲",
+      "label": "guess",
+      "type": "cloud",
+      "height": 2,
+      "tags": [
+       {
+        "text": "sometimes scores",
+        "tone": "green"
+       }
+      ]
+     },
+     "n": {
+      "x": 3,
+      "y": -3,
+      "color": "grey",
+      "icon": "🤷",
+      "label": "“I don’t know”",
+      "type": "cloud",
+      "tags": [
+       {
+        "text": "never scores",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Give facts",
+   "chapter": "solution",
+   "title": "Put the fact in, and allow doubt",
+   "body": [
+    "Fernway adds the policy text to the context, with one instruction: *answer only from this text; if it isn’t there, say so*.",
+    "Now “30” is by far the likeliest next token, because it is right there in the input."
+   ],
+   "metrics": {
+    "see": {
+     "value": "question + policy",
+     "tone": "good"
+    },
+    "ans": {
+     "value": "30 days",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "This lowers the risk. It does not remove it, so important answers still need checking."
+   },
+   "changes": [
+    "+ Policy text in context",
+    "+ Permission to say “not found”"
+   ],
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person",
+      "tags": [
+       "how long for refunds?"
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "30 days",
+        "tone": "green"
+       }
+      ]
+     },
+     "pol": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "policy page",
+      "type": "papers"
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     },
+     "p": {
+      "from": "pol",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "-u"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "p"
+      ],
+      "kind": "t",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "It predicts text from what it can see",
+   "body": [
+    "The model turns context into tokens and predicts what follows. Your main lever as an engineer is what you put in that context.",
+    "One policy page fits easily. What about four thousand pages?"
+   ],
+   "metrics": {
+    "see": "what you send",
+    "ans": {
+     "value": "30 days",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "How a model answers",
+      "lines": [
+       "text → tokens",
+       "tokens → scores for the next token",
+       "sample one, append, repeat",
+       "= right facts in → better answers out",
+       "# it never looked anything up"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "id": "aks-cheque-scaling",
+ "title": "AKS and Kubernetes: 5,000 to 50,000 Cheques",
+ "modules": [
+  {
+   "title": "Why Kubernetes",
+   "color": "sand",
+   "lessons": [
+    {
+     "id": "the-10x-day",
+     "title": "The Day Cheques Went 10x"
+    },
+    {
+     "id": "containers",
+     "title": "Containers and Images"
+    },
+    {
+     "id": "desired-state",
+     "title": "Desired State"
+    },
+    {
+     "id": "inside-a-cluster",
+     "title": "Inside a Cluster"
+    }
+   ]
+  },
+  {
+   "title": "Core Objects",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "pods",
+     "title": "Pods"
+    },
+    {
+     "id": "deployments",
+     "title": "Deployments"
+    },
+    {
+     "id": "services",
+     "title": "Services and Gateways"
+    },
+    {
+     "id": "config-secrets",
+     "title": "Config and Secrets"
+    },
+    {
+     "id": "probes",
+     "title": "Health Probes"
+    }
+   ]
+  },
+  {
+   "title": "Resources",
+   "color": "violet",
+   "lessons": [
+    {
+     "id": "requests-limits",
+     "title": "Requests and Limits"
+    },
+    {
+     "id": "scheduling",
+     "title": "How Pods Find a Node"
+    },
+    {
+     "id": "storage",
+     "title": "Storage and Stateless Workers"
+    }
+   ]
+  },
+  {
+   "title": "AKS",
+   "color": "teal",
+   "lessons": [
+    {
+     "id": "what-aks-manages",
+     "title": "What AKS Manages"
+    },
+    {
+     "id": "node-pools",
+     "title": "Node Pools"
+    },
+    {
+     "id": "workload-identity",
+     "title": "Workload Identity"
+    },
+    {
+     "id": "networking",
+     "title": "Closing the Network"
+    }
+   ]
+  },
+  {
+   "title": "The Cheque Pipeline",
+   "color": "orange",
+   "lessons": [
+    {
+     "id": "queue-first",
+     "title": "Queue First"
+    },
+    {
+     "id": "locks-retries",
+     "title": "Locks, Retries, Dead Letters"
+    },
+    {
+     "id": "no-cheque-twice",
+     "title": "No Cheque Twice"
+    },
+    {
+     "id": "reading-a-cheque",
+     "title": "Reading a Cheque with Azure AI"
+    },
+    {
+     "id": "human-review",
+     "title": "Rules and Human Review"
+    }
+   ]
+  },
+  {
+   "title": "Scaling",
+   "color": "green",
+   "lessons": [
+    {
+     "id": "hpa",
+     "title": "HPA, the Pod Autoscaler"
+    },
+    {
+     "id": "keda",
+     "title": "KEDA, Scaling on the Queue"
+    },
+    {
+     "id": "node-scaling",
+     "title": "Adding Nodes"
+    },
+    {
+     "id": "ai-ceiling",
+     "title": "The Azure AI Ceiling"
+    },
+    {
+     "id": "scale-down",
+     "title": "Scaling Down Safely"
+    }
+   ]
+  },
+  {
+   "title": "Running It",
+   "color": "rose",
+   "lessons": [
+    {
+     "id": "upgrades",
+     "title": "Upgrades and Disruptions"
+    },
+    {
+     "id": "monitoring",
+     "title": "What to Watch"
+    },
+    {
+     "id": "cost",
+     "title": "What 10x Costs"
+    }
+   ]
+  },
+  {
+   "title": "Full Case: 5,000 to 50,000",
+   "color": "red",
+   "lessons": [
+    {
+     "id": "capacity-math",
+     "title": "The Capacity Maths"
+    },
+    {
+     "id": "surge-day",
+     "title": "Surge Day, Minute by Minute"
+    },
+    {
+     "id": "drills",
+     "title": "Failure Drills"
+    },
+    {
+     "id": "when-not-aks",
+     "title": "When Not to Use AKS"
+    }
+   ]
+  }
+ ]
+}

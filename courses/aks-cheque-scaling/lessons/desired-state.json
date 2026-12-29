@@ -1,0 +1,748 @@
+{
+ "title": "Desired State",
+ "summary": "The one idea behind everything in Kubernetes: you say what you want, and loops make it true.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "want",
+   "label": "You want"
+  },
+  {
+   "id": "have",
+   "label": "Running"
+  },
+  {
+   "id": "who",
+   "label": "Who fixes it"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Desired state versus current state",
+   "step": 2
+  },
+  {
+   "text": "What a manifest says and does not say",
+   "step": 3
+  },
+  {
+   "text": "What a controller does",
+   "step": 4
+  },
+  {
+   "text": "Why scaling is one number",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Controllers",
+   "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "By hand",
+   "chapter": "problem",
+   "title": "3 am, one copy dies",
+   "body": [
+    "Harbour Bank runs 3 copies of the cheque reader. At 3 am one crashes.",
+    "If people run the system by commands, then a person must wake up, notice, and type the start command again."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": {
+     "value": "2",
+     "tone": "bad"
+    },
+    "who": {
+     "value": "a person",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "on call",
+      "tags": [
+       "asleep"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -3.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "copy 1",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "copy 2",
+      "size": 0.8,
+      "state": "off",
+      "tags": [
+       {
+        "text": "crashed",
+        "tone": "red"
+       }
+      ]
+     },
+     "d": {
+      "type": "hex",
+      "x": 2.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "copy 3",
+      "size": 0.8
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Thermostat",
+   "chapter": "insight",
+   "title": "Think of a room thermostat",
+   "body": [
+    "You set 22 degrees. You do not tell the machine when to switch on. The thermostat compares the real temperature with your number and acts until they match.",
+    "Kubernetes works the same way. You give the **desired state**, and it keeps checking the **current state**."
+   ],
+   "metrics": {
+    "want": "22",
+    "have": "19",
+    "who": "a loop"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "gear",
+      "x": -1.5,
+      "y": -1.5,
+      "color": "orange",
+      "label": "thermostat"
+     },
+     "w": {
+      "type": "panel",
+      "x": -6.0,
+      "y": 3.0,
+      "title": "Desired",
+      "lines": [
+       "22 °C"
+      ]
+     },
+     "r": {
+      "type": "panel",
+      "x": 3.0,
+      "y": -6.0,
+      "title": "Current",
+      "lines": [
+       "19 °C"
+      ]
+     }
+    },
+    "links": {
+     "w>t": {
+      "from": "w",
+      "to": "t"
+     },
+     "t>r": {
+      "from": "t",
+      "to": "r",
+      "label": "heat on"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>t"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "t>r"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Write it",
+   "chapter": "technique",
+   "title": "You write the wish in a file",
+   "body": [
+    "You describe the wish in a YAML file called a **manifest** and send it with `kubectl apply`.",
+    "Notice what is missing: no \"start\", no \"step 1, step 2\". It only says how the world should look."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": "0",
+    "who": "Kubernetes"
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -4.0,
+      "y": 6.0,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "y": {
+      "type": "panel",
+      "x": -4.5,
+      "y": -2.5,
+      "title": "cheque-reader.yaml",
+      "lines": [
+       "kind: Deployment",
+       "replicas: 3",
+       "image: cheque-reader:1.4.2"
+      ]
+     },
+     "k": {
+      "type": "server",
+      "x": 5.5,
+      "y": -3.5,
+      "color": "violet",
+      "label": "Kubernetes"
+     }
+    },
+    "links": {
+     "op>k": {
+      "from": "op",
+      "to": "k",
+      "label": "kubectl apply"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "op>k"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "The loop",
+   "chapter": "technique",
+   "title": "A controller watches and acts",
+   "body": [
+    "A **controller** is a small loop inside Kubernetes. It looks, compares and acts, again and again.",
+    "Wanted 3, found 0, so it asks for 3 copies. Next check: wanted 3, found 3, nothing to do."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": {
+     "value": "3",
+     "tone": "good"
+    },
+    "who": "Kubernetes"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "controller",
+      "tags": [
+       "want 3 / have 3"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "copy 1",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "copy 2",
+      "size": 0.8
+     },
+     "d": {
+      "type": "hex",
+      "x": 4.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "copy 3",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "k>a": {
+      "from": "k",
+      "to": "a"
+     },
+     "k>b": {
+      "from": "k",
+      "to": "b"
+     },
+     "k>d": {
+      "from": "k",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>a"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k>d"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Self healing",
+   "chapter": "solution",
+   "title": "3 am again, nobody wakes up",
+   "body": [
+    "Copy 2 crashes. The loop finds 2 where it wanted 3, and creates a new one.",
+    "This is called **self healing**. It is not magic. It is the same loop, still comparing two numbers."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": {
+     "value": "3",
+     "tone": "good"
+    },
+    "who": {
+     "value": "the loop",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "controller"
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "copy 1",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "copy 2",
+      "size": 0.8,
+      "state": "off",
+      "tags": [
+       {
+        "text": "crashed",
+        "tone": "red"
+       }
+      ]
+     },
+     "d": {
+      "type": "hex",
+      "x": 4.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "copy 3",
+      "size": 0.8
+     },
+     "n": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -8.5,
+      "color": "green",
+      "label": "copy 4",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "new",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "k>a": {
+      "from": "k",
+      "to": "a"
+     },
+     "k>d": {
+      "from": "k",
+      "to": "d"
+     },
+     "k>n": {
+      "from": "k",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>n"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The loop does not ask why the copy died. It only closes the gap."
+   }
+  },
+  {
+   "short": "One number",
+   "chapter": "solution",
+   "title": "Scaling becomes changing one number",
+   "body": [
+    "On surge day you change `replicas: 3` to `replicas: 9`. The same loop sees a gap of 6 and fills it.",
+    "Later we will let another loop change this number for us. That is autoscaling, and nothing more mysterious than that."
+   ],
+   "metrics": {
+    "want": "9",
+    "have": {
+     "value": "9",
+     "tone": "good"
+    },
+    "who": "the loop"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "controller",
+      "tags": [
+       "replicas: 9"
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "sand",
+      "label": "cheque readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "k>z": {
+      "from": "k",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>z"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "The limits",
+   "chapter": "tradeoff",
+   "title": "It keeps the count, not the correctness",
+   "body": [
+    "If your code has a bug and crashes on every start, the loop will restart it all day. If you wish for the wrong thing, you get the wrong thing, very reliably.",
+    "Also, manual changes disappear. The loop puts back whatever the file says."
+   ],
+   "metrics": {
+    "want": "9",
+    "have": {
+     "value": "0",
+     "tone": "bad"
+    },
+    "who": "you must fix the code"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "controller"
+     },
+     "z": {
+      "type": "zone",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "red",
+      "label": "all 9 crash",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {
+     "k>z": {
+      "from": "k",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>z"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Desired state cannot repair a bug. It only repeats what you asked for."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Say what, not how",
+   "body": [
+    "You write the desired state. Controllers compare it with reality and act until both match.",
+    "Pods, scaling, upgrades and even Azure nodes all work with this same pattern. Next we open the box and see where these loops live."
+   ],
+   "metrics": {
+    "want": "9",
+    "have": {
+     "value": "9",
+     "tone": "good"
+    },
+    "who": "the loop"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The pattern everywhere",
+      "lines": [
+       "1  you declare the state",
+       "2  a loop looks at reality",
+       "3  it closes the gap",
+       "=repeat for ever"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ]
+}

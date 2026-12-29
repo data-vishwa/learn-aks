@@ -1,0 +1,657 @@
+{
+ "title": "DaemonSets, Jobs and CronJobs",
+ "summary": "Three more workload objects: one per node, run once, and run on a schedule.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "run",
+   "label": "Pods"
+  },
+  {
+   "id": "kind",
+   "label": "Object"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "c",
+   "label": "work",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a DaemonSet does",
+   "step": 2
+  },
+  {
+   "text": "The hidden cost of agents",
+   "step": 3
+  },
+  {
+   "text": "Job versus Deployment",
+   "step": 4
+  },
+  {
+   "text": "How to run a job in parallel",
+   "step": 5
+  },
+  {
+   "text": "How a CronJob works",
+   "step": 6
+  },
+  {
+   "text": "Why jobs must be safe to repeat",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: DaemonSet",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/"
+  },
+  {
+   "title": "Kubernetes: Jobs",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+  },
+  {
+   "title": "Kubernetes: CronJob",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "On each node",
+   "chapter": "problem",
+   "title": "I need the logs of every machine",
+   "body": [
+    "To collect logs, a small agent must sit on every node. With a Deployment of 5 copies, two may land on the same node and one node has none.",
+    "And when a new node joins, nobody adds an agent."
+   ],
+   "metrics": {
+    "run": {
+     "value": "3, badly placed",
+     "tone": "bad"
+    },
+    "kind": "Deployment"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "node 2: no agent",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "node 3",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "DaemonSet",
+   "chapter": "solution",
+   "title": "One pod per node, automatically",
+   "body": [
+    "A **DaemonSet** runs exactly one copy on each node, or on the nodes you choose. A new node joins, and the agent is there. A node leaves, and its agent goes too.",
+    "Used for logs, monitoring, network and storage agents."
+   ],
+   "metrics": {
+    "run": {
+     "value": "one per node",
+     "tone": "good"
+    },
+    "kind": {
+     "value": "DaemonSet",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 2",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "node 3",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "d": {
+      "type": "zone",
+      "x": 5.0,
+      "y": 5.0,
+      "color": "green",
+      "label": "node 4: just joined",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "dp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "It costs",
+   "chapter": "insight",
+   "title": "Agents eat space on every node",
+   "body": [
+    "Four agents with 100 millicores each take 400 millicores from **every** node. With 50 nodes that is 20 full CPUs only for helpers.",
+    "So look sometimes which agents you really need."
+   ],
+   "metrics": {
+    "run": "200 agents",
+    "kind": "DaemonSet"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Agents on 50 nodes",
+      "lines": [
+       "agents per node    4",
+       "CPU each         0.1",
+       "nodes             50",
+       "=CPUs for agents   20"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Job",
+   "chapter": "technique",
+   "title": "A Job runs until it is done",
+   "body": [
+    "Every night Pine Shop makes a sales report. If you use a Deployment, the program finishes and Kubernetes starts it again, for ever.",
+    "A **Job** is happy when the work ends. If it fails, it tries again, a limited number of times."
+   ],
+   "metrics": {
+    "run": {
+     "value": "1, then 0",
+     "tone": "good"
+    },
+    "kind": {
+     "value": "Job",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "j": {
+      "type": "gear",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "Job"
+     },
+     "p": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "blue",
+      "label": "report pod"
+     },
+     "d": {
+      "type": "papers",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "sales report",
+      "tags": [
+       {
+        "text": "done, stays done",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "j>p": {
+      "from": "j",
+      "to": "p"
+     },
+     "p>d": {
+      "from": "p",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "j>p"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "p>d"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Parallel",
+   "chapter": "technique",
+   "title": "Many hands for one big job",
+   "body": [
+    "10,000 product photos must be made smaller. A Job can run several pods at the same time with `parallelism`, and stop after enough successes with `completions`.",
+    "When it is finished, the machines are free again."
+   ],
+   "metrics": {
+    "run": "7 at once",
+    "kind": "Job"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "10,000 photos",
+      "height": 2.4
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "parallelism: 7",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "papers",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "small photos",
+      "height": 1.0
+     }
+    },
+    "links": {
+     "a>z": {
+      "from": "a",
+      "to": "z"
+     },
+     "z>b": {
+      "from": "z",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>z"
+      ],
+      "kind": "c",
+      "rate": 3.0
+     },
+     {
+      "route": [
+       "z>b"
+      ],
+      "kind": "r",
+      "rate": 2.0
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "CronJob",
+   "chapter": "technique",
+   "title": "The same, every night at 3",
+   "body": [
+    "A **CronJob** creates a Job by the clock. `0 3 * * *` means every day at 03:00.",
+    "It is only the alarm clock. The Job does the work, and the pod runs it."
+   ],
+   "metrics": {
+    "run": "7 at once",
+    "kind": {
+     "value": "CronJob",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "gear",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "violet",
+      "label": "CronJob",
+      "tags": [
+       "0 3 * * *"
+      ]
+     },
+     "j": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "Job"
+     },
+     "p": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "pod"
+     }
+    },
+    "links": {
+     "c>j": {
+      "from": "c",
+      "to": "j",
+      "label": "at 03:00"
+     },
+     "j>p": {
+      "from": "j",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>j",
+       "j>p"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Twice",
+   "chapter": "tradeoff",
+   "title": "It can run two times, or not at all",
+   "body": [
+    "Kubernetes promises \"about once\". In rare cases a scheduled job starts twice, or is skipped. If it sends invoices, twice is bad.",
+    "So write the job in a way that a second run does no harm: first check if today's invoice already exists."
+   ],
+   "metrics": {
+    "run": "maybe 2",
+    "kind": "CronJob"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "Job"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "Job again"
+     },
+     "d": {
+      "type": "shield",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "already done? stop"
+     }
+    },
+    "links": {
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "If you set no time zone, know which one your cluster uses. 03:00 there may be 07:00 for you."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Which object for which work",
+   "body": [
+    "Now you know all the workload objects. Choosing is easy if you ask: always on, has a name, on each node, or does it end?"
+   ],
+   "metrics": {
+    "run": {
+     "value": "right kind",
+     "tone": "good"
+    },
+    "kind": {
+     "value": "5 kinds",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Choose the object",
+      "lines": [
+       "always on, equal copies  Deployment",
+       "copies with own data     StatefulSet",
+       "one per node             DaemonSet",
+       "runs and ends            Job",
+       "by the clock             CronJob"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

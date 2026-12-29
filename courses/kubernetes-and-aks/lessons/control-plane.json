@@ -1,0 +1,744 @@
+{
+ "title": "The Control Plane",
+ "summary": "Meet the five parts of the brain, and what happens if each one stops.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "part",
+   "label": "We look at"
+  },
+  {
+   "id": "down",
+   "label": "If it stops"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The five parts",
+   "step": 1
+  },
+  {
+   "text": "Why there is only one door",
+   "step": 2
+  },
+  {
+   "text": "What etcd stores",
+   "step": 3
+  },
+  {
+   "text": "What the scheduler decides",
+   "step": 4
+  },
+  {
+   "text": "What a controller manager is",
+   "step": 5
+  },
+  {
+   "text": "How Kubernetes talks to a cloud",
+   "step": 6
+  },
+  {
+   "text": "What still works without it",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Kubernetes: Scheduler",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+   "title": "Kubernetes: Controllers",
+   "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+  },
+  {
+   "title": "Kubernetes: Cluster Architecture",
+   "url": "https://kubernetes.io/docs/concepts/architecture/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Overview",
+   "chapter": "setup",
+   "title": "Five programs, one brain",
+   "body": [
+    "The **control plane** is not one program. It is five, and each does one job. They run on their own machines, away from your apps.",
+    "We go through them one by one, and each time ask: what if this one stops?"
+   ],
+   "metrics": {
+    "part": "all",
+    "down": "?"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "control plane",
+      "w": 10.0,
+      "d": 10.0
+     },
+     "a": {
+      "type": "server",
+      "x": -0.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "etcd"
+     },
+     "s": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "scheduler"
+     },
+     "c": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "controllers"
+     },
+     "d": {
+      "type": "gear",
+      "x": 3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "cloud controller"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "API server",
+   "chapter": "technique",
+   "title": "API server: the only door",
+   "body": [
+    "Every request goes to the **API server**: from you, from nodes, from the other parts. It checks who you are, if you may do this, and if the object is valid.",
+    "Parts never talk behind its back. That makes the system easy to secure and to understand."
+   ],
+   "metrics": {
+    "part": "API server",
+    "down": {
+     "value": "no changes possible",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -7.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "you"
+     },
+     "n": {
+      "type": "server",
+      "x": -2.0,
+      "y": 8.0,
+      "color": "blue",
+      "label": "nodes",
+      "size": 0.8
+     },
+     "a": {
+      "type": "server",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "etcd"
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a",
+      "label": "kubectl"
+     },
+     "n>a": {
+      "from": "n",
+      "to": "a",
+      "label": "status"
+     },
+     "a>e": {
+      "from": "a",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "n>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>e"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "etcd",
+   "chapter": "technique",
+   "title": "etcd: the memory",
+   "body": [
+    "**etcd** is a small database with key and value. All objects of the cluster are stored here, and only the API server talks to it.",
+    "It usually runs as 3 or 5 copies that must agree. Lose it without a backup, and the cluster has forgotten everything."
+   ],
+   "metrics": {
+    "part": "etcd",
+    "down": {
+     "value": "the cluster forgets",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e1": {
+      "type": "cylinder",
+      "x": -1.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "etcd 1"
+     },
+     "e2": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "etcd 2"
+     },
+     "e3": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "etcd 3"
+     }
+    },
+    "links": {
+     "a>e1": {
+      "from": "a",
+      "to": "e1"
+     },
+     "e1>e2": {
+      "from": "e1",
+      "to": "e2"
+     },
+     "e2>e3": {
+      "from": "e2",
+      "to": "e3"
+     },
+     "e3>e1": {
+      "from": "e3",
+      "to": "e1"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>e1"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "e1>e2",
+       "e2>e3",
+       "e3>e1"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Scheduler",
+   "chapter": "technique",
+   "title": "Scheduler: finds a place",
+   "body": [
+    "The **scheduler** looks for pods that have no node yet. For each it finds a node with enough free CPU and memory, and writes the choice in the pod.",
+    "It does not start anything. It only decides the address."
+   ],
+   "metrics": {
+    "part": "scheduler",
+    "down": "new pods wait"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "new pod",
+      "tags": [
+       "no node yet"
+      ]
+     },
+     "s": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "scheduler"
+     },
+     "a": {
+      "type": "zone",
+      "x": 2.0,
+      "y": -7.0,
+      "color": "red",
+      "label": "full",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "ap0": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -7.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -7.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -8.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -7.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 7.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "has space",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "p>s": {
+      "from": "p",
+      "to": "s"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>s",
+       "s>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Controllers",
+   "chapter": "technique",
+   "title": "Controller manager: many small loops",
+   "body": [
+    "This one program contains many **controllers**. One looks after nodes, one after ReplicaSets, one after Jobs. Each knows only its own small job.",
+    "Together they give you self healing. No single part has a master plan."
+   ],
+   "metrics": {
+    "part": "controllers",
+    "down": {
+     "value": "no healing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "gear",
+      "x": -1.0,
+      "y": -1.0,
+      "color": "orange",
+      "label": "controller manager",
+      "size": 1.1
+     },
+     "a": {
+      "type": "sphere",
+      "x": -6.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "node loop",
+      "height": 1.2
+     },
+     "b": {
+      "type": "sphere",
+      "x": -0.5,
+      "y": 6.5,
+      "color": "green",
+      "label": "replica loop",
+      "height": 1.2
+     },
+     "d": {
+      "type": "sphere",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "job loop",
+      "height": 1.2
+     },
+     "e": {
+      "type": "sphere",
+      "x": 2.5,
+      "y": -6.5,
+      "color": "teal",
+      "label": "endpoint loop",
+      "height": 1.2
+     }
+    },
+    "links": {
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     },
+     "c>b": {
+      "from": "c",
+      "to": "b"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "c>e": {
+      "from": "c",
+      "to": "e"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Cloud part",
+   "chapter": "technique",
+   "title": "Cloud controller: speaks to Azure",
+   "body": [
+    "When you ask for a public address or a disk, somebody must create it in Azure. The **cloud controller manager** does the translation between Kubernetes objects and cloud resources.",
+    "On your own hardware this part is not needed."
+   ],
+   "metrics": {
+    "part": "cloud controller",
+    "down": "no new Azure parts"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "papers",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "teal",
+      "label": "Service object"
+     },
+     "c": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "cloud controller"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "Azure load balancer"
+     }
+    },
+    "links": {
+     "k>c": {
+      "from": "k",
+      "to": "c"
+     },
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>c",
+       "c>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Brain stops",
+   "chapter": "tradeoff",
+   "title": "If the whole brain stops",
+   "body": [
+    "Containers that already run continue to run, and customers can still buy. But nothing heals, nothing scales, and you cannot change anything.",
+    "So the control plane must be very reliable. Running it yourself is hard work, and this is the main thing AKS takes from you."
+   ],
+   "metrics": {
+    "part": "all",
+    "down": "frozen, not dead"
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "building",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "grey",
+      "label": "control plane",
+      "state": "off",
+      "tags": [
+       {
+        "text": "stopped",
+        "tone": "red"
+       }
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "apps still running",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The control plane is not in the path of your customers. It is in the path of every change."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Door, memory, chooser, loops, translator",
+   "body": [
+    "If you remember these five words, most pictures about Kubernetes become easy.",
+    "Now the other side: the machines that do the work."
+   ],
+   "metrics": {
+    "part": {
+     "value": "all",
+     "tone": "good"
+    },
+    "down": "changes stop"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Control plane",
+      "lines": [
+       "API server          the door",
+       "etcd                the memory",
+       "scheduler           the chooser",
+       "controller manager  the loops",
+       "cloud controller    the translator"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

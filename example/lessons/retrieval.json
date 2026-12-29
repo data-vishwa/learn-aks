@@ -1,0 +1,882 @@
+{
+ "title": "Finding the Right Facts (RAG)",
+ "summary": "Fernway’s handbook grows past what fits in a prompt. Learn to fetch only the pages that matter.",
+ "minutes": 10,
+ "level": "beginner",
+ "illustrative": "the shop and handbook sizes are invented; miss rates are published test results",
+ "metrics": [
+  {
+   "id": "docs",
+   "label": "Handbook"
+  },
+  {
+   "id": "sent",
+   "label": "Sent per question"
+  },
+  {
+   "id": "miss",
+   "label": "Retrieval misses"
+  }
+ ],
+ "legend": [
+  {
+   "id": "q",
+   "label": "question",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "answer",
+   "color": "green"
+  },
+  {
+   "id": "c",
+   "label": "retrieved text",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "When you do not need retrieval",
+   "step": 2
+  },
+  {
+   "text": "How documents become searchable chunks",
+   "step": 4
+  },
+  {
+   "text": "How search by meaning works",
+   "step": 5
+  },
+  {
+   "text": "Why keyword search still matters",
+   "step": 7
+  },
+  {
+   "text": "What reranking adds",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Contextual Retrieval",
+   "url": "https://www.anthropic.com/news/contextual-retrieval"
+  },
+  {
+   "title": "Lewis et al., Retrieval-Augmented Generation",
+   "url": "https://arxiv.org/abs/2005.11401"
+  }
+ ],
+ "steps": [
+  {
+   "short": "New question",
+   "chapter": "problem",
+   "title": "“Can I return a bike I’ve ridden?”",
+   "body": [
+    "The refund page is in the prompt now. This answer is on another page of Fernway’s handbook, which the model has never seen.",
+    "Pasting pages in by hand for each question does not scale."
+   ],
+   "metrics": {
+    "docs": "100 pages",
+    "sent": "1 page",
+    "miss": "–"
+   },
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person",
+      "tags": [
+       "ridden bike?"
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "not found",
+        "tone": "red"
+       }
+      ]
+     },
+     "kb": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "handbook",
+      "height": 0.4,
+      "type": "papers"
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "-u"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Send it all",
+   "chapter": "solution",
+   "title": "Small handbook? Send all of it",
+   "body": [
+    "Try the simplest thing first. Anthropic’s guidance is that below about 200,000 tokens, roughly 500 pages, you can put the whole knowledge base in the prompt.",
+    "Fernway has 100 pages. No search system needed yet."
+   ],
+   "metrics": {
+    "docs": "100 pages",
+    "sent": "40,000 tokens",
+    "miss": "–"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Prompt caching, where your provider offers it, cuts the cost of resending the same text."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person"
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "answered",
+        "tone": "green"
+       }
+      ]
+     },
+     "kb": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "handbook",
+      "height": 0.4,
+      "type": "papers",
+      "tags": [
+       "100 pages"
+      ]
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     },
+     "k": {
+      "from": "kb",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "-u"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k"
+      ],
+      "kind": "c",
+      "rate": 2
+     }
+    ]
+   }
+  },
+  {
+   "short": "It grows",
+   "chapter": "problem",
+   "title": "4,000 pages won’t fit",
+   "body": [
+    "Two years of manuals and part lists later, the handbook is 4,000 pages, about 1.6 million tokens.",
+    "Even a model with room for that would read all of it to answer one question."
+   ],
+   "metrics": {
+    "docs": "4,000 pages",
+    "sent": {
+     "value": "1.6M tokens",
+     "tone": "bad"
+    },
+    "miss": "–"
+   },
+   "changes": [
+    "~ Handbook: 100 → 4,000 pages"
+   ],
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person"
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "state": "hot",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "too much",
+        "tone": "red"
+       }
+      ]
+     },
+     "kb": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "handbook",
+      "height": 2.2,
+      "type": "papers",
+      "tags": [
+       "4,000 pages"
+      ]
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     },
+     "k": {
+      "from": "kb",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k"
+      ],
+      "kind": "c",
+      "rate": 4
+     }
+    ]
+   }
+  },
+  {
+   "short": "Chunk",
+   "chapter": "technique",
+   "title": "Cut it into chunks",
+   "body": [
+    "Split the handbook into **chunks** of a few hundred tokens, each covering one small subject. At 400 tokens each, Fernway gets about 4,000 chunks.",
+    "Too big and a chunk mixes subjects. Too small and it loses its meaning."
+   ],
+   "metrics": {
+    "docs": "4,000 chunks",
+    "sent": "–",
+    "miss": "–"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "kb": {
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "handbook",
+      "type": "papers",
+      "height": 2.2,
+      "tags": [
+       "1.6M tokens"
+      ]
+     },
+     "c1": {
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "label": "returns",
+      "type": "papers",
+      "height": 0.13
+     },
+     "c2": {
+      "x": 3,
+      "y": -3,
+      "color": "blue",
+      "label": "brakes",
+      "type": "papers",
+      "height": 0.13
+     },
+     "c3": {
+      "x": 6,
+      "y": -6,
+      "color": "blue",
+      "label": "shipping",
+      "type": "papers",
+      "height": 0.13
+     }
+    },
+    "links": {
+     "s": {
+      "from": "kb",
+      "to": "c1"
+     },
+     "t": {
+      "from": "c1",
+      "to": "c2",
+      "style": "dashed"
+     },
+     "r": {
+      "from": "c2",
+      "to": "c3",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Embed",
+   "chapter": "technique",
+   "title": "Give every chunk a place by meaning",
+   "body": [
+    "An **embedding** model turns a chunk into a long list of numbers, like coordinates. Texts with similar meanings land close together.",
+    "The question gets coordinates too. “Ridden bike” lands near “used items” although they share no words."
+   ],
+   "metrics": {
+    "docs": "4,000 chunks",
+    "sent": "–",
+    "miss": "–"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The real map has hundreds of dimensions or more. Two are drawn here."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0,
+      "y": 0,
+      "w": 11,
+      "d": 11,
+      "color": "blue",
+      "label": "map of meaning"
+     },
+     "q": {
+      "x": -3.2,
+      "y": 2,
+      "color": "sand",
+      "icon": "❓",
+      "label": "ridden bike?",
+      "size": 0.6,
+      "type": "cloud"
+     },
+     "a": {
+      "x": -1.2,
+      "y": 0,
+      "color": "green",
+      "label": "used items",
+      "size": 0.6,
+      "type": "papers"
+     },
+     "b": {
+      "x": 1,
+      "y": -3.5,
+      "color": "grey",
+      "label": "brakes",
+      "size": 0.6,
+      "type": "papers"
+     },
+     "c": {
+      "x": 3.5,
+      "y": -0.5,
+      "color": "grey",
+      "label": "shipping",
+      "size": 0.6,
+      "type": "papers"
+     }
+    },
+    "links": {
+     "n": {
+      "from": "q",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "n"
+      ],
+      "kind": "c",
+      "rate": 1,
+      "bounce": true
+     }
+    ]
+   }
+  },
+  {
+   "short": "Retrieve",
+   "chapter": "solution",
+   "title": "Fetch the nearest, then answer",
+   "body": [
+    "For each question: embed it, take the 20 nearest chunks, add them to the prompt, and let the model answer. This is **retrieval-augmented generation**, or RAG.",
+    "That is 8,000 tokens instead of 1.6 million: half of one percent."
+   ],
+   "metrics": {
+    "docs": "4,000 chunks",
+    "sent": {
+     "value": "8,000 tokens",
+     "tone": "good"
+    },
+    "miss": "5.7%"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Handbook changed? Re-index those chunks. No model training needed."
+   },
+   "changes": [
+    "+ Vector store",
+    "~ 1.6M → 8,000 tokens per question"
+   ],
+   "sources": [
+    2,
+    1
+   ],
+   "scene": {
+    "entities": {
+     "you": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person",
+      "tags": [
+       "ridden bike?"
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "yes, within 30 days",
+        "tone": "green"
+       }
+      ]
+     },
+     "kb": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "icon": "🗂️",
+      "label": "vector store",
+      "type": "cylinder"
+     }
+    },
+    "links": {
+     "u": {
+      "from": "you",
+      "to": "bot"
+     },
+     "k": {
+      "from": "kb",
+      "to": "bot",
+      "label": "top 20"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "-u"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k"
+      ],
+      "kind": "c",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Exact codes",
+   "chapter": "problem",
+   "title": "“Error TS-999” finds nothing useful",
+   "body": [
+    "Search by meaning is weak on exact strings. It returns chunks about errors in general and misses the one that says TS-999.",
+    "So run a keyword search as well. **BM25** is the classic method. Merge both lists: this is **hybrid search**."
+   ],
+   "metrics": {
+    "docs": "4,000 chunks",
+    "sent": "8,000 tokens",
+    "miss": {
+     "value": "code queries",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "+ Keyword index beside the vector store"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "q": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "icon": "❓",
+      "label": "TS-999?",
+      "type": "cloud"
+     },
+     "v": {
+      "x": -2.5,
+      "y": -2.5,
+      "color": "blue",
+      "icon": "🧭",
+      "label": "meaning",
+      "type": "sphere",
+      "tags": [
+       {
+        "text": "misses code",
+        "tone": "red"
+       }
+      ]
+     },
+     "k": {
+      "x": 2.5,
+      "y": 2.5,
+      "color": "orange",
+      "icon": "🔤",
+      "label": "keywords",
+      "type": "hex",
+      "tags": [
+       {
+        "text": "exact match",
+        "tone": "green"
+       }
+      ]
+     },
+     "m": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "merged list",
+      "type": "papers"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "q",
+      "to": "v"
+     },
+     "b": {
+      "from": "q",
+      "to": "k"
+     },
+     "c": {
+      "from": "v",
+      "to": "m"
+     },
+     "d": {
+      "from": "k",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "q",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "q",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Fewer misses",
+   "chapter": "solution",
+   "title": "Each layer cuts the misses",
+   "body": [
+    "Anthropic measured how often the right text was missing from the top 20. Adding a short context note to each chunk, then keyword search, then a **reranker** that rescores the candidates took misses from 5.7% to 1.9%."
+   ],
+   "metrics": {
+    "docs": "published test",
+    "sent": "top 20",
+    "miss": {
+     "value": "5.7% → 1.9%",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "These are averages over their test sets. Measure on your own documents."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "x": -6,
+      "y": 6,
+      "color": "red",
+      "label": "embeddings",
+      "type": "cylinder",
+      "height": 2.3,
+      "tags": [
+       "5.7%"
+      ]
+     },
+     "b": {
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "+ chunk context",
+      "type": "cylinder",
+      "height": 1.5,
+      "tags": [
+       "3.7%"
+      ]
+     },
+     "c": {
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "+ keywords",
+      "type": "cylinder",
+      "height": 1.2,
+      "tags": [
+       "2.9%"
+      ]
+     },
+     "d": {
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "+ reranker",
+      "type": "cylinder",
+      "height": 0.8,
+      "tags": [
+       "1.9%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Limits",
+   "chapter": "tradeoff",
+   "title": "A wrong chunk makes a confident wrong answer",
+   "body": [
+    "RAG has two places to fail: search brings the wrong text, or the model misreads the right text. The fixes differ, so check them separately.",
+    "It also adds an index to run and a delay to every question. Show customers the source page so they can check."
+   ],
+   "metrics": {
+    "docs": {
+     "value": "stale page",
+     "tone": "bad"
+    },
+    "sent": "8,000 tokens",
+    "miss": "search worked"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Read the retrieved chunks before you blame the model."
+   },
+   "scene": {
+    "entities": {
+     "kb": {
+      "x": -4,
+      "y": 4,
+      "color": "red",
+      "label": "2019 policy",
+      "type": "papers",
+      "tags": [
+       {
+        "text": "out of date",
+        "tone": "red"
+       }
+      ]
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "model",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "60 days",
+        "tone": "red"
+       }
+      ]
+     },
+     "you": {
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "customer",
+      "type": "person"
+     }
+    },
+    "links": {
+     "k": {
+      "from": "kb",
+      "to": "bot"
+     },
+     "u": {
+      "from": "bot",
+      "to": "you"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "u"
+      ],
+      "kind": "a",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Search first, then generate",
+   "body": [
+    "Start by sending everything. When that stops fitting, chunk, index by meaning and keywords, rerank, and pass on only the best.",
+    "The bot now knows what Fernway *wrote*. It still can’t check an order."
+   ],
+   "metrics": {
+    "docs": "4,000 chunks",
+    "sent": {
+     "value": "8,000 tokens",
+     "tone": "good"
+    },
+    "miss": {
+     "value": "low",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "RAG in two halves",
+      "lines": [
+       "ahead of time:  chunk → embed → index",
+       "per question:   search → rerank → answer",
+       "= send 0.5% of the handbook, not all of it",
+       "# under ~200,000 tokens: skip it, send all"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ]
+}

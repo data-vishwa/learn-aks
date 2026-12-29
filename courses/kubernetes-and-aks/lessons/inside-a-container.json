@@ -1,0 +1,473 @@
+{
+ "title": "Inside a Container",
+ "summary": "There is no magic box. A container is a process with a limited view and a limited budget.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "sees",
+   "label": "It sees"
+  },
+  {
+   "id": "may",
+   "label": "It may use"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "c",
+   "label": "work",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Linux namespaces do",
+   "step": 2
+  },
+  {
+   "text": "What cgroups do",
+   "step": 3
+  },
+  {
+   "text": "What a container runtime does",
+   "step": 4
+  },
+  {
+   "text": "Why a container stops",
+   "step": 5
+  },
+  {
+   "text": "What happens to files inside",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pods",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/"
+  },
+  {
+   "title": "Kubernetes: About cgroup v2",
+   "url": "https://kubernetes.io/docs/concepts/architecture/cgroups/"
+  },
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Normal process",
+   "chapter": "setup",
+   "title": "On the machine it is just a process",
+   "body": [
+    "Start the shop container and look at the process list of the machine. You see `python shop.py`, like any other program.",
+    "There is no small computer inside. So what makes it feel separate?"
+   ],
+   "metrics": {
+    "sees": "?",
+    "may": "?"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "the machine",
+      "w": 8.0,
+      "d": 8.0
+     },
+     "a": {
+      "type": "gear",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "python shop.py"
+     },
+     "b": {
+      "type": "gear",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "grey",
+      "label": "other program"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Namespaces",
+   "chapter": "technique",
+   "title": "Linux hides the rest: namespaces",
+   "body": [
+    "Linux **namespaces** give a process its own view. It sees only its own processes, its own files, its own network address.",
+    "The shop thinks it is alone on the machine. (Kubernetes has also something called namespace. It is a different thing.)"
+   ],
+   "metrics": {
+    "sees": {
+     "value": "only itself",
+     "tone": "good"
+    },
+    "may": "?"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "shield",
+      "x": -0.5,
+      "y": -0.5,
+      "color": "green",
+      "label": "namespace"
+     },
+     "a": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "shop",
+      "tags": [
+       "I am alone here"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "grey",
+      "label": "email",
+      "tags": [
+       "not visible"
+      ]
+     }
+    },
+    "links": {
+     "a>w": {
+      "from": "a",
+      "to": "w"
+     },
+     "w>b": {
+      "from": "w",
+      "to": "b",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>w"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cgroups",
+   "chapter": "technique",
+   "title": "Linux limits the budget: cgroups",
+   "body": [
+    "A **cgroup**, control group, limits how much CPU and memory a process may take. Without it one hungry container eats the whole machine.",
+    "Later, when you write limits in Kubernetes, these become cgroup settings."
+   ],
+   "metrics": {
+    "sees": "only itself",
+    "may": {
+     "value": "512 MB, half a CPU",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "shop",
+      "height": 1.0,
+      "tags": [
+       "max 512 MB"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "email",
+      "height": 0.6,
+      "tags": [
+       "max 256 MB"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "greedy",
+      "height": 2.0,
+      "tags": [
+       {
+        "text": "stopped at limit",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Runtime",
+   "chapter": "technique",
+   "title": "Somebody must set this up",
+   "body": [
+    "Namespaces and cgroups are many small steps. A **container runtime** does them for you: it pulls the image, prepares the view and the limits, and starts the process.",
+    "On AKS Linux nodes the runtime is **containerd**."
+   ],
+   "metrics": {
+    "sees": "only itself",
+    "may": "512 MB, half a CPU"
+   },
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "coins",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "image",
+      "height": 0.6
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "containerd"
+     },
+     "c": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "container",
+      "tags": [
+       {
+        "text": "running",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "i>r": {
+      "from": "i",
+      "to": "r"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i>r",
+       "r>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "It ends",
+   "chapter": "insight",
+   "title": "When the main process ends, the container ends",
+   "body": [
+    "A container lives exactly as long as its main process. No process, no container.",
+    "This explains many surprises: a container that \"does not stay up\" usually has a program that finished or crashed. Read its output first."
+   ],
+   "metrics": {
+    "sees": "only itself",
+    "may": "512 MB, half a CPU"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "main process ended",
+      "state": "off"
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "read the logs",
+      "tags": [
+       "reason is here"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Container stopped? Do not look at the container. Look at the program."
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Lost files",
+   "chapter": "tradeoff",
+   "title": "The writable layer goes away",
+   "body": [
+    "Files written inside the container are in the thin top layer. Remove the container, and they are gone.",
+    "Good for clean restarts, bad for uploads and databases. For those we need volumes, in module 6."
+   ],
+   "metrics": {
+    "sees": "only itself",
+    "may": "512 MB"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "container removed",
+      "state": "off"
+     },
+     "f": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "uploaded photos",
+      "state": "off",
+      "tags": [
+       {
+        "text": "gone",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>f": {
+      "from": "a",
+      "to": "f"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Do not store anything important inside a container."
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "View, budget, one process",
+   "body": [
+    "Namespaces limit what it sees. Cgroups limit what it takes. The runtime puts it together.",
+    "We can run one container on one machine. How does the image reach other machines?"
+   ],
+   "metrics": {
+    "sees": {
+     "value": "only itself",
+     "tone": "good"
+    },
+    "may": {
+     "value": "its limit",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "A container is",
+      "lines": [
+       "a normal process",
+       "+ own view    namespaces",
+       "+ own budget  cgroups",
+       "+ own files   image layers"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

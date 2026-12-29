@@ -1,0 +1,653 @@
+{
+ "title": "Deployments",
+ "summary": "The object you will use most: keep copies, change versions, go back.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "v1",
+   "label": "v1 pods"
+  },
+  {
+   "id": "v2",
+   "label": "v2 pods"
+  },
+  {
+   "id": "shop",
+   "label": "Shop"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Deployment, ReplicaSet, pods",
+   "step": 1
+  },
+  {
+   "text": "How a rolling update works",
+   "step": 2
+  },
+  {
+   "text": "How to control the speed",
+   "step": 3
+  },
+  {
+   "text": "Why a broken update stops",
+   "step": 4
+  },
+  {
+   "text": "How to roll back",
+   "step": 5
+  },
+  {
+   "text": "Blue-green and canary",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "For stateless",
+   "chapter": "setup",
+   "title": "Made for apps that remember nothing",
+   "body": [
+    "Web, cart and search are **stateless**: any copy can answer. For them you use a **Deployment**.",
+    "It does not create pods directly. It creates a **ReplicaSet**, and the ReplicaSet keeps the number of pods."
+   ],
+   "metrics": {
+    "v1": {
+     "value": "3",
+     "tone": "good"
+    },
+    "v2": "0",
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "teal",
+      "label": "ReplicaSet"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>z": {
+      "from": "r",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r",
+       "r>z"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Rolling",
+   "chapter": "technique",
+   "title": "A new version, a few pods at a time",
+   "body": [
+    "You change the image tag and apply. The Deployment makes a second ReplicaSet for v2. One new pod starts, becomes ready, then one old pod goes.",
+    "This is a **rolling update**. The shop stays open."
+   ],
+   "metrics": {
+    "v1": "2",
+    "v2": "2",
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "a": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -1.5,
+      "color": "grey",
+      "label": "ReplicaSet v1"
+     },
+     "b": {
+      "type": "gear",
+      "x": 1.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "ReplicaSet v2"
+     },
+     "x": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -6.5,
+      "color": "blue",
+      "label": "v1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "xp0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "xp1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "y": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "green",
+      "label": "v2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "yp0": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "yp1": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "d>a": {
+      "from": "d",
+      "to": "a"
+     },
+     "d>b": {
+      "from": "d",
+      "to": "b"
+     },
+     "a>x": {
+      "from": "a",
+      "to": "x"
+     },
+     "b>y": {
+      "from": "b",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>b",
+       "b>y"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Two numbers",
+   "chapter": "technique",
+   "title": "maxSurge and maxUnavailable",
+   "body": [
+    "**maxSurge**: how many extra pods are allowed during the update. **maxUnavailable**: how many may be missing. Both are 25% by default.",
+    "With 4 pods: never fewer than 3, never more than 5."
+   ],
+   "metrics": {
+    "v1": "2",
+    "v2": "2",
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "4 replicas, defaults",
+      "lines": [
+       "may be missing          1",
+       "may be extra            1",
+       "=always working  3 or more"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "For an important app use maxUnavailable: 0. Then a new pod is always ready before an old one leaves."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "It is broken",
+   "chapter": "problem",
+   "title": "v3 does not start",
+   "body": [
+    "v3 has a mistake and never becomes ready. The Deployment sees this and does not remove more old pods. The update is stuck, but the shop works.",
+    "This protection only works if you have a readiness probe. Without it, broken pods look fine."
+   ],
+   "metrics": {
+    "v1": "0",
+    "v2": "3",
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "v2 still works",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "xp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "xp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "xp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "y": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "v3 not ready",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "yp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "No readiness probe means a broken version can replace all good pods."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Undo",
+   "chapter": "solution",
+   "title": "Back in seconds",
+   "body": [
+    "`kubectl rollout undo deployment web` scales the old ReplicaSet up again. It was kept for exactly this.",
+    "`kubectl rollout history` shows the older versions."
+   ],
+   "metrics": {
+    "v1": "0",
+    "v2": {
+     "value": "4",
+     "tone": "good"
+    },
+    "shop": "open"
+   },
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "v2 still works",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "y": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "grey",
+      "label": "v3 removed",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "xp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "xp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "xp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "xp3": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "y>x": {
+      "from": "y",
+      "to": "x",
+      "label": "undo"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "y>x"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Other ways",
+   "chapter": "technique",
+   "title": "Blue-green and canary",
+   "body": [
+    "**Blue-green**: run the full new version beside the old, then switch all traffic at once. **Canary**: give the new version 5% of the customers, watch, then more.",
+    "Kubernetes has the building blocks, but extra tools make these easier."
+   ],
+   "metrics": {
+    "v1": "0",
+    "v2": "4",
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -4.0,
+      "y": 4.0,
+      "title": "Blue-green",
+      "lines": [
+       "old: 4, new: 4",
+       "switch at once",
+       "=needs double space"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 4.0,
+      "y": -4.0,
+      "title": "Canary",
+      "lines": [
+       "old: 95%",
+       "new: 5%, then more",
+       "=needs good metrics"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Two at once",
+   "chapter": "tradeoff",
+   "title": "Old and new live together",
+   "body": [
+    "During an update both versions use the same database. If v2 deletes a column, v1 crashes, and the undo does not bring the column back.",
+    "Change data in two releases: first add, later remove."
+   ],
+   "metrics": {
+    "v1": "some",
+    "v2": "some",
+    "shop": "open"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "v1",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.0,
+      "y": 6.0,
+      "color": "green",
+      "label": "v2",
+      "size": 0.8
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "one database"
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Copies, changes, undo",
+   "body": [
+    "For most of your apps, a Deployment is the right object.",
+    "But a database is different. Each copy has its own data and its own name. For that there is another object."
+   ],
+   "metrics": {
+    "v1": "0",
+    "v2": {
+     "value": "4",
+     "tone": "good"
+    },
+    "shop": {
+     "value": "open",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Deployment",
+      "lines": [
+       "use for  stateless apps",
+       "keeps    N pods",
+       "updates  rolling, step by step",
+       "undo     old ReplicaSet comes back"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

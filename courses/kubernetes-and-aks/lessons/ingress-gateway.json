@@ -1,0 +1,616 @@
+{
+ "title": "Ingress and Gateway",
+ "summary": "One door for all websites: it reads the address, handles TLS and sends you to the right Service.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "door",
+   "label": "Public doors"
+  },
+  {
+   "id": "tls",
+   "label": "Certificates"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What layer 7 routing means",
+   "step": 1
+  },
+  {
+   "text": "Object versus controller",
+   "step": 2
+  },
+  {
+   "text": "Where the certificate lives",
+   "step": 3
+  },
+  {
+   "text": "Why Ingress was not enough",
+   "step": 4
+  },
+  {
+   "text": "Gateway and HTTPRoute",
+   "step": 5
+  },
+  {
+   "text": "Why the door needs copies",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Ingress",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+  },
+  {
+   "title": "Kubernetes: Gateway API",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+  },
+  {
+   "title": "Kubernetes: Service",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Read address",
+   "chapter": "technique",
+   "title": "One door that can read",
+   "body": [
+    "pineshop.com has `/`, `/api` and `/search`. A simple load balancer only sees packets. A **layer 7** proxy understands web requests, and can look at the host and the path.",
+    "So one public address is enough for all."
+   ],
+   "metrics": {
+    "door": {
+     "value": "1",
+     "tone": "good"
+    },
+    "tls": "?"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "sand",
+      "label": "customer"
+     },
+     "g": {
+      "type": "shield",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "gateway"
+     },
+     "a": {
+      "type": "tile",
+      "x": -1.0,
+      "y": -6.0,
+      "color": "teal",
+      "label": "web"
+     },
+     "b": {
+      "type": "tile",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "teal",
+      "label": "api"
+     },
+     "c": {
+      "type": "tile",
+      "x": 6.0,
+      "y": 1.0,
+      "color": "teal",
+      "label": "search"
+     }
+    },
+    "links": {
+     "u>g": {
+      "from": "u",
+      "to": "g"
+     },
+     "g>a": {
+      "from": "g",
+      "to": "a",
+      "label": "/"
+     },
+     "g>b": {
+      "from": "g",
+      "to": "b",
+      "label": "/api"
+     },
+     "g>c": {
+      "from": "g",
+      "to": "c",
+      "label": "/search"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>g",
+       "g>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "u>g",
+       "g>b"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "u>g",
+       "g>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Two parts",
+   "chapter": "technique",
+   "title": "The rule, and the program that does it",
+   "body": [
+    "An **Ingress** object is only a wish: \"/search goes to search\". By itself it does nothing. An **Ingress controller**, a running proxy, reads the wish and does it.",
+    "No controller installed means the object is accepted, and nothing happens."
+   ],
+   "metrics": {
+    "door": "1",
+    "tls": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "Ingress object",
+      "tags": [
+       "only a wish"
+      ]
+     },
+     "c": {
+      "type": "gear",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "Ingress controller",
+      "tags": [
+       "a running proxy"
+      ]
+     },
+     "s": {
+      "type": "tile",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "teal",
+      "label": "Service"
+     }
+    },
+    "links": {
+     "p>c": {
+      "from": "p",
+      "to": "c"
+     },
+     "c>s": {
+      "from": "c",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>s"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "If your Ingress does nothing, ask first: is a controller running?"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "TLS",
+   "chapter": "technique",
+   "title": "The lock in the browser",
+   "body": [
+    "The door also holds the **TLS certificate**, so traffic from the customer is encrypted. The certificate is at one place, and your 20 services do not need to care.",
+    "Tools can renew it automatically, before it ends."
+   ],
+   "metrics": {
+    "door": "1",
+    "tls": {
+     "value": "1 place",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "customer"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "gateway",
+      "tags": [
+       {
+        "text": "certificate here",
+        "tone": "green"
+       }
+      ]
+     },
+     "s": {
+      "type": "tile",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "teal",
+      "label": "services"
+     }
+    },
+    "links": {
+     "u>g": {
+      "from": "u",
+      "to": "g",
+      "label": "https"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>g",
+       "g>s"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Limits",
+   "chapter": "problem",
+   "title": "Ingress was too small",
+   "body": [
+    "Ingress knows host and path, not much more. For traffic splitting or headers each product invented its own annotations, so files could not move from one product to another.",
+    "Today its API is **frozen**: it still works, but nothing new comes."
+   ],
+   "metrics": {
+    "door": "1",
+    "tls": "1 place"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "grey",
+      "label": "Ingress",
+      "height": 1.4,
+      "tags": [
+       "frozen"
+      ]
+     },
+     "p": {
+      "type": "panel",
+      "x": 5.0,
+      "y": -5.0,
+      "title": "Missing",
+      "lines": [
+       "split 95 / 5",
+       "route by header",
+       "clear roles for teams"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Gateway API",
+   "chapter": "solution",
+   "title": "The new standard",
+   "body": [
+    "The **Gateway API** splits the job. The platform team owns the **Gateway**, the door itself. Each app team owns its **HTTPRoute**, which says what goes where.",
+    "Splitting traffic for a canary release is built in. The Kubernetes project recommends it for new work."
+   ],
+   "metrics": {
+    "door": {
+     "value": "1",
+     "tone": "good"
+    },
+    "tls": "1 place"
+   },
+   "scene": {
+    "entities": {
+     "o": {
+      "type": "person",
+      "x": -8.0,
+      "y": 2.0,
+      "color": "sand",
+      "label": "platform team"
+     },
+     "g": {
+      "type": "shield",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "Gateway"
+     },
+     "d": {
+      "type": "person",
+      "x": -2.0,
+      "y": 8.0,
+      "color": "sand",
+      "label": "app team"
+     },
+     "r": {
+      "type": "papers",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "HTTPRoute"
+     },
+     "s": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -5.5,
+      "color": "teal",
+      "label": "Service"
+     }
+    },
+    "links": {
+     "o>g": {
+      "from": "o",
+      "to": "g"
+     },
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>g": {
+      "from": "r",
+      "to": "g"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>s"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "In the path",
+   "chapter": "tradeoff",
+   "title": "Now this door is important",
+   "body": [
+    "All customers go through it. If the proxy has one pod and it dies, the full shop is closed. So run several copies on different nodes, and watch them.",
+    "Also, on AKS check which gateway products are supported today, because this area changes fast."
+   ],
+   "metrics": {
+    "door": {
+     "value": "1, with 2 copies",
+     "tone": "good"
+    },
+    "tls": "1 place"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -5.5,
+      "y": 0.5,
+      "color": "green",
+      "label": "copy 1"
+     },
+     "b": {
+      "type": "shield",
+      "x": -0.5,
+      "y": 5.5,
+      "color": "green",
+      "label": "copy 2"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "all services",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>z": {
+      "from": "a",
+      "to": "z"
+     },
+     "b>z": {
+      "from": "b",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>z"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     },
+     {
+      "route": [
+       "b>z"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Check the current AKS docs before you choose a gateway. Products and support dates change."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The way of a request",
+   "body": [
+    "Customer, load balancer, gateway, Service, pod. Five stops. When a page does not open, check them in this order."
+   ],
+   "metrics": {
+    "door": {
+     "value": "1",
+     "tone": "good"
+    },
+    "tls": {
+     "value": "1 place",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "From browser to pod",
+      "lines": [
+       "1  DNS name to public address",
+       "2  cloud load balancer",
+       "3  gateway: TLS, host, path",
+       "4  Service: picks a pod",
+       "5  pod answers"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its addresses and its timings are invented for the course"
+}

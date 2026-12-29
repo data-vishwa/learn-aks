@@ -1,0 +1,591 @@
+{
+ "title": "AKS Identity and Access",
+ "summary": "Three different questions: who may use the cluster, what may the cluster do, and what may a pod do?",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "Question"
+  },
+  {
+   "id": "key",
+   "label": "Passwords stored"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The three directions",
+   "step": 1
+  },
+  {
+   "text": "How people log in",
+   "step": 2
+  },
+  {
+   "text": "Two ways to give rights",
+   "step": 3
+  },
+  {
+   "text": "Cluster identity and kubelet identity",
+   "step": 4
+  },
+  {
+   "text": "How workload identity works",
+   "step": 6
+  },
+  {
+   "text": "Why each app needs its own identity",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS access and identity",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-identity"
+  },
+  {
+   "title": "Kubernetes: RBAC",
+   "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+  },
+  {
+   "title": "Microsoft: Attach ACR to AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration"
+  },
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Three",
+   "chapter": "setup",
+   "title": "Do not mix these three",
+   "body": [
+    "People come into the cluster. The cluster works in Azure. Pods use Azure services. Three directions, three identities.",
+    "Most confusion about AKS access comes from mixing them. We take them one by one."
+   ],
+   "metrics": {
+    "q": "three",
+    "key": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "1  people → cluster"
+     },
+     "c": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "2  cluster → Azure"
+     },
+     "p": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "3  pod → Azure"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "People",
+   "chapter": "technique",
+   "title": "1. People log in with the company account",
+   "body": [
+    "Connect AKS with **Microsoft Entra ID**. Asha uses her normal company login. When she leaves the company, her access ends the same day.",
+    "There is also a built-in admin certificate that goes around this. For production, switch these **local accounts** off."
+   ],
+   "metrics": {
+    "q": "who may come in?",
+    "key": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "e": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Entra ID"
+     },
+     "a": {
+      "type": "server",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "API server"
+     }
+    },
+    "links": {
+     "u>e": {
+      "from": "u",
+      "to": "e",
+      "label": "login"
+     },
+     "e>a": {
+      "from": "e",
+      "to": "a",
+      "label": "token"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>e",
+       "e>a"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "What may she",
+   "chapter": "technique",
+   "title": "Rights: Kubernetes RBAC or Azure RBAC",
+   "body": [
+    "After the login comes the question what she may do. Either with **Kubernetes RBAC**, the Roles you know, inside the cluster. Or with **Azure RBAC**, roles in Azure that can cover many clusters at once.",
+    "For many clusters the second one is easier."
+   ],
+   "metrics": {
+    "q": "who may come in?",
+    "key": "0"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "Kubernetes RBAC",
+      "lines": [
+       "Role + RoleBinding",
+       "inside one cluster"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "Azure RBAC",
+      "lines": [
+       "Azure role assignment",
+       "one place, many clusters"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Cluster",
+   "chapter": "technique",
+   "title": "2. The cluster works in Azure",
+   "body": [
+    "The cluster itself must create load balancers and attach disks. For this it has a **managed identity**, an account that Azure controls and that has no password for you to keep.",
+    "A second one, the **kubelet identity**, is used by nodes to pull images from the registry."
+   ],
+   "metrics": {
+    "q": "what may the cluster do?",
+    "key": "0"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "building",
+      "x": -6.5,
+      "y": 2.5,
+      "color": "violet",
+      "label": "cluster identity"
+     },
+     "k": {
+      "type": "server",
+      "x": -1.0,
+      "y": 8.0,
+      "color": "blue",
+      "label": "kubelet identity"
+     },
+     "l": {
+      "type": "cloud",
+      "x": 1.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "load balancer, disks"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦"
+     }
+    },
+    "links": {
+     "c>l": {
+      "from": "c",
+      "to": "l",
+      "label": "creates"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r",
+      "label": "pulls"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>l"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "k>r"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "The pod",
+   "chapter": "problem",
+   "title": "3. A pod needs Blob Storage",
+   "body": [
+    "The photo service must read from Blob Storage. The old way: put a storage key in a Secret. The key can be copied, printed in a log, and works from anywhere.",
+    "We want no key at all."
+   ],
+   "metrics": {
+    "q": "what may a pod do?",
+    "key": {
+     "value": "1",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "photo service",
+      "tags": [
+       {
+        "text": "key in Secret",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "Blob Storage"
+     },
+     "l": {
+      "type": "papers",
+      "x": 4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "log file",
+      "tags": [
+       {
+        "text": "key inside",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "p>b": {
+      "from": "p",
+      "to": "b"
+     },
+     "p>l": {
+      "from": "p",
+      "to": "l"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>b"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "p>l"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "Workload ID",
+   "chapter": "solution",
+   "title": "The pod shows a badge",
+   "body": [
+    "With **workload identity** the pod's service account is connected with an identity in Entra ID. The pod gets a signed token, swaps it at Entra ID for a short-lived access token, and uses that.",
+    "You add one label and one annotation. No key exists."
+   ],
+   "metrics": {
+    "q": "what may a pod do?",
+    "key": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "photo service",
+      "tags": [
+       "signed token"
+      ]
+     },
+     "e": {
+      "type": "shield",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "Entra ID"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "Blob Storage"
+     }
+    },
+    "links": {
+     "p>e": {
+      "from": "p",
+      "to": "e",
+      "label": "badge"
+     },
+     "p>b": {
+      "from": "p",
+      "to": "b",
+      "label": "short pass"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>e"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "p>b"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "A key that does not exist cannot be stolen."
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Small rights",
+   "chapter": "tradeoff",
+   "title": "One identity for each app",
+   "body": [
+    "It is easy to give one strong identity to all pods. Then the blog can also read the invoices. Better one identity per app, with only its rights.",
+    "It is more work, and there is a limit of 20 connections for each identity, so plan names early."
+   ],
+   "metrics": {
+    "q": "what may a pod do?",
+    "key": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "photos"
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 6.5,
+      "color": "green",
+      "label": "invoices"
+     },
+     "x": {
+      "type": "cylinder",
+      "x": 1.0,
+      "y": -6.0,
+      "color": "sand",
+      "label": "photo storage"
+     },
+     "y": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -1.0,
+      "color": "sand",
+      "label": "invoice storage"
+     }
+    },
+    "links": {
+     "a>x": {
+      "from": "a",
+      "to": "x"
+     },
+     "b>y": {
+      "from": "b",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>x"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>y"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Who comes in, who goes out",
+   "body": [
+    "People with Entra ID, the cluster with managed identities, pods with workload identity. No password anywhere.",
+    "The cluster is built and safe. Now let it grow and keep it healthy."
+   ],
+   "metrics": {
+    "q": {
+     "value": "all answered",
+     "tone": "good"
+    },
+    "key": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Three identities",
+      "lines": [
+       "people   Entra ID + RBAC",
+       "cluster  managed identity",
+       "nodes    kubelet identity, AcrPull",
+       "pods     workload identity"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its team and its numbers are invented for the course"
+}

@@ -1,0 +1,755 @@
+{
+ "title": "Node Pools",
+ "summary": "Group machines by job, so a flood of cheque readers never hurts the cluster itself.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "sys",
+   "label": "System nodes"
+  },
+  {
+   "id": "usr",
+   "label": "Worker nodes"
+  },
+  {
+   "id": "room",
+   "label": "Room for readers"
+  }
+ ],
+ "legend": [],
+ "goals": [
+  {
+   "text": "System pool versus user pool",
+   "step": 2
+  },
+  {
+   "text": "How to protect system pods",
+   "step": 3
+  },
+  {
+   "text": "Which pool can be zero",
+   "step": 4
+  },
+  {
+   "text": "How to choose a node size",
+   "step": 5
+  },
+  {
+   "text": "When spot nodes make sense",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Microsoft: AKS system node pools",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/use-system-pools"
+  },
+  {
+   "title": "Microsoft: AKS node resource reservations",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-resource-reservations"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Mixed together",
+   "chapter": "problem",
+   "title": "Cheque readers pushed out DNS",
+   "body": [
+    "All pods share the same 3 nodes. On a busy day readers fill the machines, and the cluster's own DNS pod gets no CPU.",
+    "Suddenly no pod can find any address, and everything looks broken."
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3 shared",
+     "tone": "bad"
+    },
+    "usr": "0",
+    "room": "unclear"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "3 shared nodes",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "np8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "d": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -6.0,
+      "color": "teal",
+      "label": "DNS pod",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "no CPU",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Two pools",
+   "chapter": "technique",
+   "title": "Split machines into pools",
+   "body": [
+    "A **node pool** is a group of equal machines. The **system pool** runs the cluster's own pods, like DNS. The **user pool** runs yours.",
+    "Each pool has its own size, count and scaling."
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3",
+     "tone": "good"
+    },
+    "usr": "1",
+    "room": "7"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "system pool",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "sp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "u": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "user pool: readers",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "up0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Keep it clean",
+   "chapter": "technique",
+   "title": "Put a taint on the system pool",
+   "body": [
+    "Microsoft recommends the taint `CriticalAddonsOnly=true:NoSchedule` on a dedicated system pool. Your pods do not have the toleration, so they stay out.",
+    "The system pool needs at least 2 nodes, and 3 is the recommended number."
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3",
+     "tone": "good"
+    },
+    "usr": "1",
+    "room": "7"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "system pool",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "sp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "u": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "user pool: readers",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "up0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "g": {
+      "type": "shield",
+      "x": -8.0,
+      "y": -1.0,
+      "color": "orange",
+      "label": "taint: system pods only"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Zero allowed",
+   "chapter": "solution",
+   "title": "The reader pool can go down to zero",
+   "body": [
+    "A system pool must always exist. A user pool can have **zero nodes**.",
+    "At night, when no cheque comes, the reader pool can shrink to nothing, and you do not pay for idle worker machines."
+   ],
+   "metrics": {
+    "sys": "3",
+    "usr": {
+     "value": "0",
+     "tone": "good"
+    },
+    "room": "0"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "system pool",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "sp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "u": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "grey",
+      "label": "user pool: 0 nodes",
+      "w": 4.4,
+      "d": 4.4
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Separate pools let you scale the busy part without touching the important part."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Which size",
+   "chapter": "technique",
+   "title": "Few big machines or many small ones?",
+   "body": [
+    "Every node loses some room to AKS and agents. Very small nodes waste a bigger share. Very big nodes mean that losing one hurts more, and you grow in big jumps.",
+    "For us 4 CPU nodes work: 7 readers each, and we grow in steps of 7."
+   ],
+   "metrics": {
+    "sys": "3",
+    "usr": "4 or 1",
+    "room": "28"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "green",
+      "label": "4 nodes x 4 CPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "orange",
+      "label": "1 node x 16 CPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Cheap nodes",
+   "chapter": "tradeoff",
+   "title": "Spot machines are cheap and can vanish",
+   "body": [
+    "**Spot** nodes use spare Azure capacity at a lower price, but Azure can take them back any time. They are allowed only in user pools.",
+    "Our readers are stateless, so spot is possible for extra capacity. We still keep normal nodes for the base, because on surge day spare capacity may not exist."
+   ],
+   "metrics": {
+    "sys": "3",
+    "usr": "mixed",
+    "room": {
+     "value": "not guaranteed",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "normal nodes",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "spot nodes",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "x": {
+      "type": "shield",
+      "x": -1.0,
+      "y": -8.0,
+      "color": "red",
+      "label": "can be taken back"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Do not build a deadline on capacity that somebody can take back."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "One pool per kind of work",
+   "body": [
+    "System pool: small, steady, protected. Reader pool: from zero to many. If one day you run a GPU model, it gets a third pool.",
+    "The machines are ready. Now, how do our pods get permission to use Azure AI?"
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3",
+     "tone": "good"
+    },
+    "usr": "0 to 4",
+    "room": {
+     "value": "up to 28",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Harbour Bank pools",
+      "lines": [
+       "system            3 nodes, tainted",
+       "readers           0 to 4 nodes, 4 CPU each",
+       "=readers per node  7"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

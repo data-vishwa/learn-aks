@@ -1,0 +1,426 @@
+{
+ "title": "Servers, Apps and Workloads",
+ "summary": "Start from zero: what a server is, what an app is, and what people mean by the word workload.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "cpu",
+   "label": "CPU used"
+  },
+  {
+   "id": "users",
+   "label": "Users"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a server is made of",
+   "step": 1
+  },
+  {
+   "text": "What a process is",
+   "step": 2
+  },
+  {
+   "text": "What the word workload means",
+   "step": 3
+  },
+  {
+   "text": "Stateless, stateful and batch",
+   "step": 4
+  },
+  {
+   "text": "Scaling up and scaling out",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  },
+  {
+   "title": "Kubernetes: Overview",
+   "url": "https://kubernetes.io/docs/concepts/overview/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "A server",
+   "chapter": "setup",
+   "title": "A server is a computer that answers",
+   "body": [
+    "A **server** is a computer that waits for requests and answers them. It has **CPU** to calculate, **memory** to hold things while working, **disk** to keep things, and a **network** connection.",
+    "Your laptop could be a server. Real ones stay on all day in a data centre."
+   ],
+   "metrics": {
+    "cpu": "idle",
+    "users": "0"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "server"
+     },
+     "p": {
+      "type": "panel",
+      "x": 4.5,
+      "y": -4.5,
+      "title": "A server has",
+      "lines": [
+       "CPU      calculates",
+       "memory   works with now",
+       "disk     keeps for later",
+       "network  talks"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "An app",
+   "chapter": "setup",
+   "title": "An app is a program that runs on it",
+   "body": [
+    "Pine Shop sells furniture online. Its web app is a program. While it runs, the operating system calls it a **process**.",
+    "A customer opens the site, the process does some work, and sends back a page."
+   ],
+   "metrics": {
+    "cpu": "10%",
+    "users": "20"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "customer"
+     },
+     "s": {
+      "type": "server",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "blue",
+      "label": "Pine Shop app"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "database"
+     }
+    },
+    "links": {
+     "u>s": {
+      "from": "u",
+      "to": "s",
+      "label": "open page"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>s"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "s>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Workload",
+   "chapter": "insight",
+   "title": "A workload is a job that needs machines",
+   "body": [
+    "**Workload** is the general word for anything you run: a web app, a report every night, a video converter, an AI model.",
+    "In Kubernetes you will hear it all the time. It just means \"your program, and how it should be running\"."
+   ],
+   "metrics": {
+    "cpu": "10%",
+    "users": "20"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "screen",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "web app",
+      "tags": [
+       "always on"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "night report",
+      "tags": [
+       "runs and ends"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "database",
+      "tags": [
+       "keeps data"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "When somebody says workload, ask: is it always on, does it end, does it keep data?"
+   }
+  },
+  {
+   "short": "Three kinds",
+   "chapter": "technique",
+   "title": "Three kinds behave very differently",
+   "body": [
+    "**Stateless** work remembers nothing between requests, so any copy can answer. **Stateful** work keeps data, so each copy matters. **Batch** work starts, finishes and goes away.",
+    "Kubernetes has a different object for each kind. Keep these three words in mind."
+   ],
+   "metrics": {
+    "cpu": "10%",
+    "users": "20"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Kinds of workload",
+      "lines": [
+       "stateless  web page, API",
+       "stateful   database, queue",
+       "batch      report, image resize",
+       "=agent      one on every machine"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Sale day",
+   "chapter": "problem",
+   "title": "Then the sale starts",
+   "body": [
+    "On sale day 2,000 people come together. The CPU reaches 100% and pages become slow. The machine also has a full disk and one failed update from last month.",
+    "Everything depends on this one computer."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "100%",
+     "tone": "bad"
+    },
+    "users": {
+     "value": "2,000",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "2k customers"
+     },
+     "s": {
+      "type": "server",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "red",
+      "label": "Pine Shop app",
+      "state": "hot",
+      "tags": [
+       {
+        "text": "100% CPU",
+        "tone": "red"
+       }
+      ]
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "database"
+     }
+    },
+    "links": {
+     "u>s": {
+      "from": "u",
+      "to": "s"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>s"
+      ],
+      "kind": "u",
+      "rate": 5.0
+     },
+     {
+      "route": [
+       "s>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Up or out",
+   "chapter": "tradeoff",
+   "title": "Bigger machine, or more machines",
+   "body": [
+    "**Scale up** means a stronger machine. Simple, but it has a maximum and it is still one machine. **Scale out** means more copies on more machines.",
+    "Scaling out has no such wall, but somebody must manage many copies. This whole course is about that somebody."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "shared",
+     "tone": "good"
+    },
+    "users": "2,000"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "scale up",
+      "height": 3.0,
+      "size": 1.2,
+      "tags": [
+       "one big"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": -1.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "copy",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "c": {
+      "type": "server",
+      "x": 4.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "copy",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "d": {
+      "type": "server",
+      "x": 3.5,
+      "y": 0.5,
+      "color": "green",
+      "label": "copy",
+      "size": 0.7,
+      "height": 1.2
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The basic words",
+   "body": [
+    "Server, process, workload, stateless, stateful, batch, scale up, scale out. With these you can follow the rest.",
+    "Next we look inside the Pine Shop app. How is the program itself built?"
+   ],
+   "metrics": {
+    "cpu": "ok",
+    "users": "any"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Words you now know",
+      "lines": [
+       "server     computer that answers",
+       "process    a running program",
+       "workload   any job you run",
+       "stateless  remembers nothing",
+       "stateful   keeps data"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

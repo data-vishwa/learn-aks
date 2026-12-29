@@ -1,0 +1,574 @@
+{
+ "title": "Registries, Tags and Digests",
+ "summary": "Store images in one place, and be sure which version is really running.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "ver",
+   "label": "Running version"
+  },
+  {
+   "id": "sure",
+   "label": "Are we sure?"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Push and pull",
+   "step": 2
+  },
+  {
+   "text": "How to read an image name",
+   "step": 3
+  },
+  {
+   "text": "Why latest is dangerous",
+   "step": 4
+  },
+  {
+   "text": "Tag versus digest",
+   "step": 5
+  },
+  {
+   "text": "What ImagePullBackOff means",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Images",
+   "url": "https://kubernetes.io/docs/concepts/containers/images/"
+  },
+  {
+   "title": "Microsoft: Attach ACR to AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Copy by hand",
+   "chapter": "problem",
+   "title": "Sending images like email attachments",
+   "body": [
+    "Asha built the image on her laptop. Now 5 machines need it. She copies a file to each machine and forgets one.",
+    "Two versions of the shop are live, and customers see different prices."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "two",
+     "tone": "bad"
+    },
+    "sure": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "b": {
+      "type": "server",
+      "x": -3.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "machine 1",
+      "tags": [
+       "new"
+      ]
+     },
+     "c": {
+      "type": "server",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "machine 2",
+      "tags": [
+       "new"
+      ]
+     },
+     "d": {
+      "type": "server",
+      "x": 5.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "machine 3",
+      "tags": [
+       {
+        "text": "old",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "a>d": {
+      "from": "a",
+      "to": "d",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Registry",
+   "chapter": "solution",
+   "title": "One shelf for all images",
+   "body": [
+    "A **registry** is a store for images. You **push** once, and every machine **pulls** from there.",
+    "Docker Hub is a public one. On Azure, companies use their own **Azure Container Registry**, ACR."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "one",
+     "tone": "good"
+    },
+    "sure": "mostly"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦"
+     },
+     "b": {
+      "type": "server",
+      "x": 2.5,
+      "y": -7.5,
+      "color": "green",
+      "label": "machine 1"
+     },
+     "c": {
+      "type": "server",
+      "x": 7.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "machine 2"
+     }
+    },
+    "links": {
+     "a>r": {
+      "from": "a",
+      "to": "r",
+      "label": "push"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b",
+      "label": "pull"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c",
+      "label": "pull"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>r"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "The name",
+   "chapter": "technique",
+   "title": "Read an image name",
+   "body": [
+    "`pineshop.azurecr.io/web:1.4.2` has three parts: where it is, what it is, and which version.",
+    "The last part is the **tag**. If you leave it out, Kubernetes assumes `latest`."
+   ],
+   "metrics": {
+    "ver": "one",
+    "sure": "mostly"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "pineshop.azurecr.io/web:1.4.2",
+      "lines": [
+       "pineshop.azurecr.io  registry",
+       "web                  image name",
+       "1.4.2                tag"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Tag moves",
+   "chapter": "problem",
+   "title": "The same tag, another image",
+   "body": [
+    "A tag is only a label. Somebody can build again and push with the same tag. Then `web:latest` today is not `web:latest` from yesterday.",
+    "Half of your copies may run old code with the same name."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "unclear",
+     "tone": "bad"
+    },
+    "sure": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "tile",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "web:latest"
+     },
+     "a": {
+      "type": "coins",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "Monday image",
+      "height": 0.6
+     },
+     "b": {
+      "type": "coins",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "red",
+      "label": "Tuesday image",
+      "height": 0.6
+     }
+    },
+    "links": {
+     "t>a": {
+      "from": "t",
+      "to": "a",
+      "style": "off"
+     },
+     "t>b": {
+      "from": "t",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>b"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Do not use latest in production. You cannot go back to it."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Digest",
+   "chapter": "solution",
+   "title": "The digest is the fingerprint",
+   "body": [
+    "Every image also has a **digest**, like `sha256:9f2c...`. It is calculated from the content, so it can never point to something else.",
+    "Tags are for people. Digests are for being sure."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "exact",
+     "tone": "good"
+    },
+    "sure": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "image",
+      "height": 0.8
+     },
+     "d": {
+      "type": "shield",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "green",
+      "label": "sha256:9f2c...",
+      "tags": [
+       {
+        "text": "never changes",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "When to pull",
+   "chapter": "technique",
+   "title": "Does the machine download every time?",
+   "body": [
+    "With `IfNotPresent` a machine downloads only if it does not have the image. With `Always` it asks the registry each time if the digest changed.",
+    "If the pull fails, you see **ImagePullBackOff**. Usual reasons: wrong name, or no permission."
+   ],
+   "metrics": {
+    "ver": "exact",
+    "sure": "yes"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "imagePullPolicy",
+      "lines": [
+       "IfNotPresent",
+       "Always",
+       "Never"
+      ]
+     },
+     "x": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "pod",
+      "tags": [
+       {
+        "text": "ImagePullBackOff",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Use a new tag for each build. Then IfNotPresent is safe and fast."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Safe shelf",
+   "chapter": "tradeoff",
+   "title": "An image can bring trouble with it",
+   "body": [
+    "A public image can have old libraries with known holes, or even bad code. Take base images from sources you trust, scan them, and rebuild them often.",
+    "An old image does not break. It only becomes more dangerous each month."
+   ],
+   "metrics": {
+    "ver": "exact",
+    "sure": {
+     "value": "scanned",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "unknown image",
+      "height": 0.8
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "scan"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "violet",
+      "label": "your registry"
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "s>r": {
+      "from": "s",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Build once, pull everywhere",
+   "body": [
+    "One registry, clear tags, digest when you must be sure.",
+    "Now we have 6 services, each with images, on many machines. Who starts and watches all of this?"
+   ],
+   "metrics": {
+    "ver": {
+     "value": "exact",
+     "tone": "good"
+    },
+    "sure": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "From laptop to machine",
+      "lines": [
+       "build  make the image",
+       "push   put it in the registry",
+       "pull   machine downloads it",
+       "run    container starts"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

@@ -1,0 +1,610 @@
+{
+ "title": "Reading a Cheque with Azure AI",
+ "summary": "See what goes to Azure Document Intelligence, what comes back, and where it is weak.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "f",
+   "label": "Fields found"
+  },
+  {
+   "id": "t",
+   "label": "Time"
+  },
+  {
+   "id": "c",
+   "label": "Price per 1,000"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What the cheque model returns",
+   "step": 2
+  },
+  {
+   "text": "Why one cheque needs several calls",
+   "step": 3
+  },
+  {
+   "text": "The biggest limit of this model",
+   "step": 4
+  },
+  {
+   "text": "When to train your own",
+   "step": 5
+  },
+  {
+   "text": "Why to check image quality first",
+   "step": 6
+  },
+  {
+   "text": "When batch mode fits",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Bank check model",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-bank-check?view=doc-intel-4.0.0"
+  },
+  {
+   "title": "Microsoft: Bank check model fields",
+   "url": "https://github.com/Azure-Samples/document-intelligence-code-samples/blob/main/schema/2024-11-30-ga/bank-check.md"
+  },
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  },
+  {
+   "title": "Superdupr: Document Intelligence pricing, Oct 2026",
+   "url": "https://superdupr.com/blog/azure-document-intelligence-pricing"
+  },
+  {
+   "title": "Microsoft: Batch analysis",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/batch-analysis?view=doc-intel-4.0.0"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The picture",
+   "chapter": "setup",
+   "title": "A cheque is hard for a computer",
+   "body": [
+    "Cheque 000740 has printed text, a handwritten amount, a signature, and a strange line of numbers at the bottom, the **MICR line**.",
+    "Normal OCR gives you words. It does not tell you which word is the payee."
+   ],
+   "metrics": {
+    "f": "words only",
+    "t": "-",
+    "c": "-"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "cheque 000740",
+      "tags": [
+       "handwriting",
+       "MICR line"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Prebuilt model",
+   "chapter": "technique",
+   "title": "A model that knows cheques",
+   "body": [
+    "**Azure Document Intelligence** has a ready model, `prebuilt-check.us`. It returns named fields: payer, payee, date, amount in numbers, amount in words, MICR and signatures.",
+    "You do not train anything."
+   ],
+   "metrics": {
+    "f": {
+     "value": "named fields",
+     "tone": "good"
+    },
+    "t": "-",
+    "c": "-"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "cheque"
+     },
+     "a": {
+      "type": "cloud",
+      "x": -0.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "prebuilt-check.us"
+     },
+     "r": {
+      "type": "panel",
+      "x": 5.0,
+      "y": -5.0,
+      "title": "Result",
+      "lines": [
+       "PayTo         John Smith",
+       "NumberAmount  150.00",
+       "WordAmount    150.00",
+       "CheckDate     2023-04-01",
+       "MICR          routing, account, no."
+      ]
+     }
+    },
+    "links": {
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     },
+     "a>r": {
+      "from": "a",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>a"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>r"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Two calls",
+   "chapter": "technique",
+   "title": "Send, then come back for the answer",
+   "body": [
+    "The API does not answer in one call. You **POST** the image and get an address. Then you **GET** that address until the result is ready.",
+    "Microsoft says to check at most once every 2 seconds, and to wait longer each time."
+   ],
+   "metrics": {
+    "f": "named fields",
+    "t": "about 8 s in all",
+    "c": "-"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "w>a": {
+      "from": "w",
+      "to": "a",
+      "label": "POST, then GET"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>a"
+      ],
+      "kind": "a",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "-w>a"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Not only US?",
+   "chapter": "problem",
+   "title": "This model is for US cheques",
+   "body": [
+    "The page lists only US English for this model. A UAE cheque with Arabic, or an Indian cheque with a different layout, may give missing or wrong fields.",
+    "Do not trust a demo. Test with at least a few hundred of your own cheques."
+   ],
+   "metrics": {
+    "f": {
+     "value": "maybe wrong",
+     "tone": "bad"
+    },
+    "t": "about 8 s in all",
+    "c": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.5,
+      "y": 1.5,
+      "color": "green",
+      "label": "US cheque",
+      "tags": [
+       {
+        "text": "supported",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": -0.5,
+      "y": 6.5,
+      "color": "red",
+      "label": "other country",
+      "tags": [
+       {
+        "text": "not listed",
+        "tone": "red"
+       }
+      ]
+     },
+     "m": {
+      "type": "cloud",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "prebuilt-check.us"
+     }
+    },
+    "links": {
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     },
+     "b>m": {
+      "from": "b",
+      "to": "m",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>m"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Check this before anything else in the project. All the scaling is useless if the model cannot read your cheques."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Custom model",
+   "chapter": "solution",
+   "title": "Train one for your own layout",
+   "body": [
+    "If the ready model fails, you can train a **custom extraction model** with your own labelled cheques. The steps around it stay the same.",
+    "Price sites report about 10 dollars per 1,000 pages for prebuilt, and about 30 for custom. Always check the official page for your region."
+   ],
+   "metrics": {
+    "f": {
+     "value": "your fields",
+     "tone": "good"
+    },
+    "t": "about 8 s in all",
+    "c": "about $10 or $30"
+   },
+   "scene": {
+    "entities": {
+     "l": {
+      "type": "papers",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "labelled cheques",
+      "height": 1.0
+     },
+     "t": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "train"
+     },
+     "m": {
+      "type": "cloud",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "your model"
+     }
+    },
+    "links": {
+     "l>t": {
+      "from": "l",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l>t",
+       "t>m"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Good photos",
+   "chapter": "technique",
+   "title": "Fix the picture before you pay",
+   "body": [
+    "A dark or tilted photo gives bad fields, and you pay for it anyway. A cheap check in the worker can reject bad images first.",
+    "The service takes PDF and common image types, from 50 x 50 up to 10,000 x 10,000 pixels."
+   ],
+   "metrics": {
+    "f": "your fields",
+    "t": "about 8 s in all",
+    "c": {
+     "value": "pay less for junk",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "red",
+      "label": "bad photo",
+      "tags": [
+       "dark + tilted"
+      ]
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "quality check"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 3.0,
+      "y": -7.0,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "b": {
+      "type": "person",
+      "x": 8.0,
+      "y": -2.0,
+      "color": "sand",
+      "label": "ask again"
+     }
+    },
+    "links": {
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "f>a": {
+      "from": "f",
+      "to": "a"
+     },
+     "f>b": {
+      "from": "f",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>f",
+       "f>a"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "c>f",
+       "f>b"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Batch mode",
+   "chapter": "tradeoff",
+   "title": "There is also a batch door",
+   "body": [
+    "The **batch API** takes up to 10,000 files in one request. That sounds perfect for 50,000 cheques.",
+    "But you get no single result until the whole batch is finished. Good for a night job, poor for a customer waiting today."
+   ],
+   "metrics": {
+    "f": "your fields",
+    "t": "whole batch",
+    "c": "pay less for junk"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "10,000 files",
+      "height": 2.0
+     },
+     "b": {
+      "type": "cloud",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "violet",
+      "label": "batch"
+     },
+     "r": {
+      "type": "papers",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "all together"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>r": {
+      "from": "b",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "a",
+      "rate": 3.0
+     },
+     {
+      "route": [
+       "b>r"
+      ],
+      "kind": "r",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Named fields, after a test on your own cheques",
+   "body": [
+    "Send, wait, collect. Prebuilt for US cheques, custom for others, batch for work that is not urgent.",
+    "The result looks clean. But is it correct? A bank cannot just hope."
+   ],
+   "metrics": {
+    "f": {
+     "value": "named fields",
+     "tone": "good"
+    },
+    "t": "about 8 s",
+    "c": "about $10 or $30"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Choose the model",
+      "lines": [
+       "US cheques     prebuilt-check.us",
+       "other layouts  custom model",
+       "not urgent     batch API",
+       "=always         test on your own cheques"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    5
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course; the 8 second timing is an example, measure your own"
+}

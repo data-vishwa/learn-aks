@@ -1,0 +1,923 @@
+{
+ "title": "Learning From Mistakes",
+ "summary": "Let a neuron teach itself taxi prices, one wrong guess at a time.",
+ "minutes": 9,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "w",
+   "label": "Weight"
+  },
+  {
+   "id": "g",
+   "label": "Guess"
+  },
+  {
+   "id": "l",
+   "label": "Loss"
+  }
+ ],
+ "legend": [
+  {
+   "id": "f",
+   "label": "forward: guess",
+   "color": "blue"
+  },
+  {
+   "id": "b",
+   "label": "backward: blame",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a loss measures",
+   "step": 2
+  },
+  {
+   "text": "How a network knows which way to change",
+   "step": 3
+  },
+  {
+   "text": "What the learning rate does",
+   "step": 6
+  },
+  {
+   "text": "How blame reaches early layers",
+   "step": 7
+  },
+  {
+   "text": "Why training uses small batches",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Stanford CS231n: Optimization (gradient descent)",
+   "url": "https://cs231n.github.io/optimization-1/"
+  },
+  {
+   "title": "Stanford CS231n: Backpropagation, Intuitions",
+   "url": "https://cs231n.github.io/optimization-2/"
+  },
+  {
+   "title": "Stanford CS231n: Neural Networks, Part 3",
+   "url": "https://cs231n.github.io/neural-networks-3/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "A wild guess",
+   "chapter": "setup",
+   "title": "It starts out wrong",
+   "body": [
+    "A neuron has to learn taxi fares. It multiplies the distance by one weight, which starts at 1.",
+    "A real 2 km ride cost 6.00. The neuron says 2 × 1 = 2.00. Bad, but now we have something to learn from."
+   ],
+   "metrics": {
+    "w": "1.00",
+    "g": {
+     "value": "2.00",
+     "tone": "bad"
+    },
+    "l": "?"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "2 km",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "weight 1.00"
+      ]
+     },
+     "g": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "guess",
+      "height": 0.4,
+      "tags": [
+       "2.00"
+      ]
+     },
+     "t": {
+      "type": "coins",
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "real fare",
+      "height": 1.2,
+      "tags": [
+       "6.00"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "k",
+      "to": "n"
+     },
+     "b": {
+      "from": "n",
+      "to": "g"
+     },
+     "c": {
+      "from": "g",
+      "to": "t",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Loss",
+   "chapter": "technique",
+   "title": "Turn “wrong” into one number",
+   "body": [
+    "The guess is 4.00 too low. Square that and you get 16, the **loss**. Zero means perfect, and big mistakes count much more than small ones.",
+    "Learning now has a clear goal: make this number smaller."
+   ],
+   "metrics": {
+    "w": "1.00",
+    "g": "2.00",
+    "l": {
+     "value": "16",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "+ Loss: (2 − 6)² = 16"
+   ],
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "2 km",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "weight 1.00"
+      ]
+     },
+     "g": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "guess",
+      "height": 0.4,
+      "tags": [
+       "2.00"
+      ]
+     },
+     "t": {
+      "type": "coins",
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "real fare",
+      "height": 1.2,
+      "tags": [
+       "6.00"
+      ]
+     },
+     "x": {
+      "type": "pyramid",
+      "x": 6,
+      "y": -1,
+      "color": "red",
+      "label": "loss 16",
+      "height": 2
+     }
+    },
+    "links": {
+     "a": {
+      "from": "k",
+      "to": "n"
+     },
+     "b": {
+      "from": "n",
+      "to": "g"
+     },
+     "c": {
+      "from": "g",
+      "to": "t",
+      "style": "dashed"
+     },
+     "d": {
+      "from": "g",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Which way?",
+   "chapter": "technique",
+   "title": "Ask which way is downhill",
+   "body": [
+    "Should the weight go up or down? Nudge it up slightly and see: the loss falls. Calculus gives the exact rate, called the **gradient**. Here it is −16.",
+    "Think of hiking down a hill blindfolded. You can’t see the valley, but you can feel the slope under your feet."
+   ],
+   "metrics": {
+    "w": "1.00",
+    "g": "2.00",
+    "l": {
+     "value": "16",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The gradient points uphill, so learning always steps the opposite way."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "pyramid",
+      "x": -3,
+      "y": 3,
+      "color": "red",
+      "label": "loss 16",
+      "height": 2
+     },
+     "y": {
+      "type": "person",
+      "x": 1,
+      "y": -1,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       "slope −16"
+      ]
+     },
+     "v": {
+      "type": "tile",
+      "x": 5,
+      "y": -5,
+      "color": "green",
+      "label": "valley: loss 0",
+      "state": "off"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "h",
+      "to": "y"
+     },
+     "b": {
+      "from": "y",
+      "to": "v",
+      "label": "downhill",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "b",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "One step",
+   "chapter": "solution",
+   "title": "Take a small step downhill",
+   "body": [
+    "Multiply the gradient by a small number, the **learning rate**. Here it is 0.05, so the weight moves by 0.05 × 16 = 0.8, from 1 to 1.8.",
+    "The guess improves to 3.60 and the loss drops from 16 to 5.76."
+   ],
+   "metrics": {
+    "w": "1.80",
+    "g": "3.60",
+    "l": "5.76"
+   },
+   "changes": [
+    "~ Weight: 1 → 1.8",
+    "~ Loss: 16 → 5.76"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "2 km",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "weight 1.80"
+      ]
+     },
+     "g": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "guess",
+      "height": 0.72,
+      "tags": [
+       "3.60"
+      ]
+     },
+     "t": {
+      "type": "coins",
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "real fare",
+      "height": 1.2,
+      "tags": [
+       "6.00"
+      ]
+     },
+     "x": {
+      "type": "pyramid",
+      "x": 6,
+      "y": -1,
+      "color": "orange",
+      "label": "loss 5.76",
+      "height": 0.9
+     }
+    },
+    "links": {
+     "a": {
+      "from": "k",
+      "to": "n"
+     },
+     "b": {
+      "from": "n",
+      "to": "g"
+     },
+     "c": {
+      "from": "g",
+      "to": "t",
+      "style": "dashed"
+     },
+     "d": {
+      "from": "g",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Again",
+   "chapter": "solution",
+   "title": "Repeat, and it closes in",
+   "body": [
+    "Guess, measure, step. The weight goes 1.80, 2.28, 2.57, heading for 3. The loss goes 5.76, 2.07, 0.75.",
+    "This loop is **gradient descent**. Nobody told the neuron that a kilometre costs 3.00. It got there from its mistakes."
+   ],
+   "metrics": {
+    "w": "2.57",
+    "g": "5.14",
+    "l": {
+     "value": "0.75",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "s0": {
+      "type": "cylinder",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "red",
+      "label": "start",
+      "height": 2.4,
+      "tags": [
+       "16"
+      ]
+     },
+     "s1": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "step 1",
+      "height": 0.9,
+      "tags": [
+       "5.76"
+      ]
+     },
+     "s2": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "sand",
+      "label": "step 2",
+      "height": 0.4,
+      "tags": [
+       "2.07"
+      ]
+     },
+     "s3": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "step 3",
+      "height": 0.16,
+      "tags": [
+       {
+        "text": "0.75",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "s0",
+      "to": "s1"
+     },
+     "b": {
+      "from": "s1",
+      "to": "s2"
+     },
+     "c": {
+      "from": "s2",
+      "to": "s3"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "b",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Too big",
+   "chapter": "tradeoff",
+   "title": "Leap too far and it gets worse",
+   "body": [
+    "Try a learning rate of 0.3. The weight jumps from 1 to 5.8, right past 3. The guess is 11.60 and the loss has doubled to 31.",
+    "Too small a rate wastes time instead. Picking it is one of the most important choices in training."
+   ],
+   "metrics": {
+    "w": {
+     "value": "5.80",
+     "tone": "bad"
+    },
+    "g": {
+     "value": "11.60",
+     "tone": "bad"
+    },
+    "l": {
+     "value": "31.36",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "~ Learning rate: 0.05 → 0.3"
+   ],
+   "sources": [
+    1,
+    3
+   ],
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "2 km",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "weight 5.80"
+      ]
+     },
+     "g": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "guess",
+      "height": 2.32,
+      "tags": [
+       {
+        "text": "11.60",
+        "tone": "red"
+       }
+      ]
+     },
+     "t": {
+      "type": "coins",
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "real fare",
+      "height": 1.2,
+      "tags": [
+       "6.00"
+      ]
+     },
+     "x": {
+      "type": "pyramid",
+      "x": 6,
+      "y": -1,
+      "color": "red",
+      "label": "loss 31",
+      "height": 3,
+      "state": "hot"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "k",
+      "to": "n"
+     },
+     "b": {
+      "from": "n",
+      "to": "g"
+     },
+     "c": {
+      "from": "g",
+      "to": "t",
+      "style": "dashed"
+     },
+     "d": {
+      "from": "g",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Blame",
+   "chapter": "technique",
+   "title": "With layers, pass the blame backward",
+   "body": [
+    "Now two neurons in a row, with weights 0.5 and 2. Again the guess is 2.00. Who is at fault?",
+    "**Backpropagation** starts at the loss and works back, multiplying slopes on the way. The second weight’s gradient is −8, the first’s is −32. One pass back, and every weight knows its share."
+   ],
+   "metrics": {
+    "w": "0.5 and 2",
+    "g": "2.00",
+    "l": {
+     "value": "16",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Backpropagation only works out the gradients. Gradient descent then uses them to change the weights."
+   },
+   "changes": [
+    "+ Second neuron"
+   ],
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "2 km",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "weight 0.5",
+      "tags": [
+       {
+        "text": "blame −32",
+        "tone": "red"
+       }
+      ]
+     },
+     "n2": {
+      "type": "sphere",
+      "x": 2,
+      "y": -2,
+      "color": "orange",
+      "label": "weight 2",
+      "tags": [
+       {
+        "text": "blame −8",
+        "tone": "red"
+       }
+      ]
+     },
+     "x": {
+      "type": "pyramid",
+      "x": 6,
+      "y": -6,
+      "color": "red",
+      "label": "loss 16",
+      "height": 2
+     }
+    },
+    "links": {
+     "a": {
+      "from": "k",
+      "to": "n"
+     },
+     "b": {
+      "from": "n",
+      "to": "n2"
+     },
+     "c": {
+      "from": "n2",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "-c",
+       "-b"
+      ],
+      "kind": "b",
+      "rate": 1.2
+     }
+    ]
+   }
+  },
+  {
+   "short": "Batches",
+   "chapter": "technique",
+   "title": "Learn from a handful at a time",
+   "body": [
+    "One ride may be odd: a traffic jam, a tip. Checking every ride before each step is slow.",
+    "So training takes a small random batch, averages the gradients, steps, and moves to the next batch. Each step is a bit noisy, but you get many more of them."
+   ],
+   "metrics": {
+    "w": "many",
+    "g": "many",
+    "l": "falls, noisily"
+   },
+   "sources": [
+    1,
+    3
+   ],
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "all rides",
+      "height": 1.6
+     },
+     "f": {
+      "type": "funnel",
+      "x": -2,
+      "y": 2,
+      "color": "sand",
+      "label": "random batch",
+      "icon": "🎲"
+     },
+     "n": {
+      "type": "gear",
+      "x": 2,
+      "y": -2,
+      "color": "orange",
+      "label": "network"
+     },
+     "x": {
+      "type": "pyramid",
+      "x": 6,
+      "y": -6,
+      "color": "orange",
+      "label": "average loss",
+      "height": 1
+     }
+    },
+    "links": {
+     "a": {
+      "from": "d",
+      "to": "f"
+     },
+     "b": {
+      "from": "f",
+      "to": "n"
+     },
+     "c": {
+      "from": "n",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "f",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "-c"
+      ],
+      "kind": "b",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Guess, measure, blame, adjust",
+   "body": [
+    "Those four moves, repeated many times, are how neural networks learn. The rules are the same for one weight or billions.",
+    "Next, a real network: 23,860 weights, real handwriting, and results measured on this computer."
+   ],
+   "metrics": {
+    "w": "→ 3",
+    "g": "→ 6.00",
+    "l": {
+     "value": "→ 0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": 0,
+      "y": -4,
+      "color": "blue",
+      "label": "1. guess"
+     },
+     "b": {
+      "type": "pyramid",
+      "x": 4,
+      "y": 0,
+      "color": "red",
+      "label": "2. measure loss",
+      "height": 1.4
+     },
+     "c": {
+      "type": "sphere",
+      "x": 0,
+      "y": 4,
+      "color": "orange",
+      "label": "3. pass blame back"
+     },
+     "d": {
+      "type": "gear",
+      "x": -4,
+      "y": 0,
+      "color": "green",
+      "label": "4. adjust weights"
+     }
+    },
+    "links": {
+     "p": {
+      "from": "a",
+      "to": "b"
+     },
+     "q": {
+      "from": "b",
+      "to": "c"
+     },
+     "r": {
+      "from": "c",
+      "to": "d"
+     },
+     "t": {
+      "from": "d",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "q",
+       "r"
+      ],
+      "kind": "b",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "t"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  }
+ ],
+ "illustrative": "the taxi fares, weights and step sizes are invented; every number is recalculated exactly"
+}

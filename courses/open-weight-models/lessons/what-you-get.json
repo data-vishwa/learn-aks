@@ -1,0 +1,711 @@
+{
+ "title": "What “Open Weights” Gives You",
+ "summary": "Download a real model, open the folder, and see exactly what is in there and what is missing.",
+ "minutes": 9,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "have",
+   "label": "You have"
+  },
+  {
+   "id": "run",
+   "label": "Runs on"
+  },
+  {
+   "id": "miss",
+   "label": "Missing"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "text",
+   "color": "sand"
+  },
+  {
+   "id": "f",
+   "label": "files",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How it differs from a paid API",
+   "step": 2
+  },
+  {
+   "text": "What the files hold",
+   "step": 3
+  },
+  {
+   "text": "What you can do with weights",
+   "step": 5
+  },
+  {
+   "text": "What publishers leave out",
+   "step": 6
+  },
+  {
+   "text": "Why the licence matters",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  },
+  {
+   "title": "Safetensors documentation",
+   "url": "https://huggingface.co/docs/safetensors/index"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Open Source Initiative: Open Weights",
+   "url": "https://opensource.org/ai/open-weights"
+  },
+  {
+   "title": "The Open Source AI Definition 1.0",
+   "url": "https://opensource.org/ai/open-source-ai-definition"
+  },
+  {
+   "title": "Qwen3-8B model page and files",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B"
+  },
+  {
+   "title": "Llama 3.1 Community License",
+   "url": "https://www.llama.com/llama3_1/license/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Closed door",
+   "chapter": "problem",
+   "title": "You can use it, but not look inside",
+   "body": [
+    "You send text to a model through a company’s website and text comes back. You cannot see its layers, keep a copy, or run it when the service is down."
+   ],
+   "metrics": {
+    "have": "text only",
+    "run": "their servers",
+    "miss": {
+     "value": "everything else",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "you": {
+      "type": "person",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "you"
+     },
+     "srv": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "grey",
+      "label": "their servers",
+      "tags": [
+       {
+        "text": "closed",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "you",
+      "to": "srv"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "t",
+      "rate": 0.8,
+      "bounce": true
+     }
+    ]
+   }
+  },
+  {
+   "short": "Download",
+   "chapter": "solution",
+   "title": "An open-weight model is a folder you can keep",
+   "body": [
+    "Now take Qwen3-8B, which anyone can download. The folder holds five large weight files, a tokenizer, and a small `config.json`.",
+    "All together: about 16.4 GB, nearly all of it weights."
+   ],
+   "metrics": {
+    "have": {
+     "value": "the weights",
+     "tone": "good"
+    },
+    "run": "your machine",
+    "miss": "to be seen"
+   },
+   "changes": [
+    "+ 5 weight files, 16.4 GB",
+    "+ config.json, 728 bytes"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "you": {
+      "type": "person",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "you"
+     },
+     "w": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "label": "weight files",
+      "height": 1.2,
+      "tags": [
+       "16.4 GB"
+      ]
+     },
+     "srv": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "model hub"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "srv",
+      "to": "w"
+     },
+     "b": {
+      "from": "w",
+      "to": "you"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "f",
+      "rate": 1.2
+     }
+    ]
+   }
+  },
+  {
+   "short": "Inside a file",
+   "chapter": "technique",
+   "title": "A weight file is named grids of numbers",
+   "body": [
+    "Open one and you find **tensors**: grids of numbers, each with a name and a shape.",
+    "`layers.0.self_attn.q_proj` is a 4,096 × 4,096 grid in the first layer. There are no sentences or stored web pages, just numbers."
+   ],
+   "metrics": {
+    "have": "named grids",
+    "run": "your machine",
+    "miss": "to be seen"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The names are a map of the model. By the end of this course you can read every line of it."
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "papers",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "weight file 1 of 5",
+      "height": 1.2
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.6,
+      "y": -2.6,
+      "title": "model-00001 (part of the list)",
+      "lines": [
+       "embed_tokens          151936 × 4096",
+       "layers.0 … q_proj       4096 × 4096",
+       "layers.0 … k_proj       1024 × 4096",
+       "layers.0 … up_proj     12288 × 4096"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Run it",
+   "chapter": "technique",
+   "title": "The config is the plan, the weights fill it in",
+   "body": [
+    "A weight file does nothing alone. Separate software reads `config.json`, builds 36 empty layers of the right size, then loads the numbers into them."
+   ],
+   "metrics": {
+    "have": "plan + numbers",
+    "run": "your machine",
+    "miss": "to be seen"
+   },
+   "changes": [
+    "+ Engine: reads the plan, loads the numbers"
+   ],
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -6,
+      "y": 2,
+      "color": "sand",
+      "label": "config.json",
+      "height": 0.14
+     },
+     "w": {
+      "type": "papers",
+      "x": -2,
+      "y": 6,
+      "color": "blue",
+      "label": "weights",
+      "height": 1.2
+     },
+     "g": {
+      "type": "gear",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "engine"
+     },
+     "r": {
+      "type": "robot",
+      "x": 4,
+      "y": -4,
+      "color": "violet",
+      "label": "running model"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "g"
+     },
+     "b": {
+      "from": "w",
+      "to": "g"
+     },
+     "d": {
+      "from": "g",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "f",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "f",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "f",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Your rights",
+   "chapter": "insight",
+   "title": "A copy you hold can be studied and changed",
+   "body": [
+    "With the weights you can run the model offline, look at any layer, shrink it, or train it further on your own examples (**fine-tuning**).",
+    "And your copy keeps working if the publisher moves on."
+   ],
+   "metrics": {
+    "have": {
+     "value": "run, study, tune",
+     "tone": "good"
+    },
+    "run": "your machine",
+    "miss": "to be seen"
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "robot",
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "your copy"
+     },
+     "a": {
+      "type": "screen",
+      "x": -4,
+      "y": 0,
+      "color": "sand",
+      "label": "run offline"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 0,
+      "y": -4,
+      "color": "green",
+      "label": "inspect",
+      "icon": "🔍"
+     },
+     "c": {
+      "type": "gear",
+      "x": 4,
+      "y": 0,
+      "color": "orange",
+      "label": "fine-tune"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "r",
+      "to": "a"
+     },
+     "y": {
+      "from": "r",
+      "to": "b"
+     },
+     "z": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "f",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "f",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "z"
+      ],
+      "kind": "f",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Not included",
+   "chapter": "problem",
+   "title": "The recipe is usually missing",
+   "body": [
+    "Weights are the finished cake. The Open Source Initiative points out what an open-weights release leaves out: training code, the dataset, and full details about that data.",
+    "So you can’t rebuild the model, or check what it learned from."
+   ],
+   "metrics": {
+    "have": "the result",
+    "run": "your machine",
+    "miss": {
+     "value": "data, code",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "“Open weights” and “open source AI” are different claims. The second also requires the code and detailed data information."
+   },
+   "sources": [
+    4,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "training data",
+      "state": "off",
+      "height": 0.8,
+      "tags": [
+       {
+        "text": "not shared",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "gear",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "training code",
+      "state": "off",
+      "tags": [
+       {
+        "text": "not shared",
+        "tone": "red"
+       }
+      ]
+     },
+     "w": {
+      "type": "papers",
+      "x": 2,
+      "y": -2,
+      "color": "blue",
+      "label": "weights",
+      "height": 1.2,
+      "tags": [
+       {
+        "text": "shared",
+        "tone": "green"
+       }
+      ]
+     },
+     "y": {
+      "type": "person",
+      "x": 6,
+      "y": -6,
+      "color": "sand",
+      "label": "you"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "d",
+      "to": "c",
+      "style": "off"
+     },
+     "b": {
+      "from": "c",
+      "to": "w",
+      "style": "off"
+     },
+     "k": {
+      "from": "w",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k"
+      ],
+      "kind": "f",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Licence",
+   "chapter": "tradeoff",
+   "title": "“Open” still comes with terms",
+   "body": [
+    "Qwen3-8B uses Apache 2.0, a standard open source licence. Llama 3.1 uses Meta’s own: companies whose products had over 700 million monthly users at release must ask Meta for a licence."
+   ],
+   "metrics": {
+    "have": "the weights",
+    "run": "your machine",
+    "miss": "depends on terms"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Read the licence file in the folder before you build on a model."
+   },
+   "sources": [
+    6,
+    7
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -3,
+      "y": 3,
+      "color": "green",
+      "label": "Apache 2.0",
+      "tags": [
+       "Qwen3-8B"
+      ]
+     },
+     "b": {
+      "type": "shield",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "custom licence",
+      "tags": [
+       "Llama 3.1"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Your job now",
+   "chapter": "tradeoff",
+   "title": "You are the operations team",
+   "body": [
+    "No bill per question, and your text stays with you. In exchange, you supply the memory, the updates and the safety checks.",
+    "For occasional use, or when you need the strongest model available, a hosted service may be the simpler choice."
+   ],
+   "metrics": {
+    "have": {
+     "value": "control",
+     "tone": "good"
+    },
+    "run": {
+     "value": "hardware you pay for",
+     "tone": "bad"
+    },
+    "miss": "a support desk"
+   },
+   "scene": {
+    "entities": {
+     "you": {
+      "type": "person",
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "you"
+     },
+     "s": {
+      "type": "server",
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "label": "your hardware",
+      "tags": [
+       {
+        "text": "16+ GB",
+        "tone": "red"
+       }
+      ]
+     },
+     "r": {
+      "type": "robot",
+      "x": 4,
+      "y": -4,
+      "color": "violet",
+      "label": "model",
+      "tags": [
+       {
+        "text": "private",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "you",
+      "to": "s"
+     },
+     "b": {
+      "from": "s",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "t",
+      "rate": 0.6,
+      "bounce": true
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Numbers and a plan, yours to keep",
+   "body": [
+    "An open-weight release gives you the finished numbers and the plan for using them. It rarely gives you the recipe.",
+    "Next: that 728-byte plan is enough to predict the size of the whole model."
+   ],
+   "metrics": {
+    "have": {
+     "value": "weights + config",
+     "tone": "good"
+    },
+    "run": "your machine",
+    "miss": {
+     "value": "data, code",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "What is in the folder",
+      "lines": [
+       "config.json      the plan",
+       "weights          the learned numbers",
+       "tokenizer        text ↔ token ids",
+       "licence          what you may do",
+       "= usually missing: training data and code"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ]
+}

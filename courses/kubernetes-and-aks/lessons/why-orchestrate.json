@@ -1,0 +1,726 @@
+{
+ "title": "Why We Need an Orchestrator",
+ "summary": "Try to run 30 containers by hand for one day, and write down every problem.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "cont",
+   "label": "Containers"
+  },
+  {
+   "id": "hand",
+   "label": "Done by hand"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The placing problem",
+   "step": 2
+  },
+  {
+   "text": "The healing problem",
+   "step": 3
+  },
+  {
+   "text": "The finding problem",
+   "step": 4
+  },
+  {
+   "text": "The updating problem",
+   "step": 5
+  },
+  {
+   "text": "What an orchestrator does",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Overview",
+   "url": "https://kubernetes.io/docs/concepts/overview/"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Start them",
+   "chapter": "setup",
+   "title": "30 containers on 5 machines",
+   "body": [
+    "Pine Shop has 6 services with 5 copies each. You log in to 5 machines and type `docker run` 30 times.",
+    "It works. It takes one hour, and you hope nothing changes."
+   ],
+   "metrics": {
+    "cont": "30",
+    "hand": "30 commands"
+   },
+   "scene": {
+    "entities": {
+     "o": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       "30 commands"
+      ]
+     },
+     "a": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "5 machines",
+      "w": 6.0,
+      "d": 6.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "o>a": {
+      "from": "o",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "o>a"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "Where?",
+   "chapter": "problem",
+   "title": "Where is space?",
+   "body": [
+    "You need one more search container. Machine 1 has CPU but no memory. Machine 3 has both, but it already runs three search copies.",
+    "You are playing a puzzle, and the pieces change every minute."
+   ],
+   "metrics": {
+    "cont": "30",
+    "hand": "placing"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "machine 1",
+      "tags": [
+       {
+        "text": "no memory",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "machine 2",
+      "tags": [
+       {
+        "text": "no CPU",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "orange",
+      "label": "machine 3",
+      "tags": [
+       "all search here"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Death",
+   "chapter": "problem",
+   "title": "Machine 3 dies at 2 am",
+   "body": [
+    "Six containers are gone. Somebody must notice, find free space, start six new ones and tell the others the new addresses.",
+    "If this takes 40 minutes, the shop is closed for 40 minutes."
+   ],
+   "metrics": {
+    "cont": {
+     "value": "24",
+     "tone": "bad"
+    },
+    "hand": {
+     "value": "placing, healing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "machine 1"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "machine 2"
+     },
+     "c": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "grey",
+      "label": "machine 3",
+      "state": "off",
+      "tags": [
+       {
+        "text": "dead",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Where are you",
+   "chapter": "problem",
+   "title": "How does cart find payment?",
+   "body": [
+    "The new payment container has a new address. Cart still calls the old one.",
+    "You need a phone book that is always correct, and somebody who shares the calls between 5 copies."
+   ],
+   "metrics": {
+    "cont": "24",
+    "hand": {
+     "value": "placing, healing, finding",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "cart"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "payment old",
+      "state": "off"
+     },
+     "c": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "payment new"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "Update",
+   "chapter": "problem",
+   "title": "New version without closing",
+   "body": [
+    "Version 2 must go to 5 copies while customers are buying. Stop one, start one, check, repeat. In the third copy there is an error, and now you must go back.",
+    "This is a long and tired evening."
+   ],
+   "metrics": {
+    "cont": "24",
+    "hand": {
+     "value": "5 kinds of work",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Update by hand",
+      "lines": [
+       "stop copy 1  start v2, check",
+       "stop copy 2  start v2, check",
+       "stop copy 3  error!",
+       "=now what?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Orchestrator",
+   "chapter": "solution",
+   "title": "Give the list to a machine",
+   "body": [
+    "An **orchestrator** does all of this: places, heals, connects, scales and updates containers on many machines.",
+    "Like the leader of an orchestra, it plays no instrument. Your containers do the work, it keeps them together. The best known one is **Kubernetes**."
+   ],
+   "metrics": {
+    "cont": "30",
+    "hand": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "orchestrator"
+     },
+     "a": {
+      "type": "zone",
+      "x": -2.5,
+      "y": 6.5,
+      "color": "blue",
+      "label": "machine 1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "machine 2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "c": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "machine 3",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "k>a": {
+      "from": "k",
+      "to": "a"
+     },
+     "k>b": {
+      "from": "k",
+      "to": "b"
+     },
+     "k>c": {
+      "from": "k",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "k>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "k>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Not for all",
+   "chapter": "tradeoff",
+   "title": "For two containers it is too much",
+   "body": [
+    "An orchestrator is a system you must learn and look after. For one small app, a simple hosting service is better.",
+    "It becomes useful when you have many containers, many machines, or when stopping is expensive."
+   ],
+   "metrics": {
+    "cont": "30",
+    "hand": "depends"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "2 containers",
+      "tags": [
+       {
+        "text": "simple hosting is fine",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "30 containers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp7": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp8": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Five problems, one tool",
+   "body": [
+    "Placing, healing, finding, updating, scaling. Remember these five. Each part of Kubernetes answers one of them."
+   ],
+   "metrics": {
+    "cont": {
+     "value": "30",
+     "tone": "good"
+    },
+    "hand": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Problem and later answer",
+      "lines": [
+       "placing   scheduler",
+       "healing   controllers",
+       "finding   Services and DNS",
+       "updating  Deployments",
+       "scaling   autoscalers"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

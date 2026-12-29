@@ -1,0 +1,698 @@
+{
+ "title": "Monolith vs Microservices on Kubernetes",
+ "summary": "Put both shapes of Pine Shop in the same cluster and watch what really changes.",
+ "minutes": 9,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "mono",
+   "label": "Monolith"
+  },
+  {
+   "id": "micro",
+   "label": "Microservices"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Kubernetes does not need microservices",
+   "step": 1
+  },
+  {
+   "text": "How the two shapes look in a cluster",
+   "step": 2
+  },
+  {
+   "text": "What scaling costs in each shape",
+   "step": 3
+  },
+  {
+   "text": "Why start time matters for scaling",
+   "step": 4
+  },
+  {
+   "text": "What a crash hits in each shape",
+   "step": 5
+  },
+  {
+   "text": "Where the monolith is better",
+   "step": 6
+  },
+  {
+   "text": "The number of objects",
+   "step": 7
+  },
+  {
+   "text": "How to split safely",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Overview",
+   "url": "https://kubernetes.io/docs/concepts/overview/"
+  },
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  },
+  {
+   "title": "Martin Fowler: Monolith First",
+   "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Can I?",
+   "chapter": "setup",
+   "title": "Can a monolith run on Kubernetes?",
+   "body": [
+    "Yes, without a problem. Put the full program in one image, write a Deployment with 3 copies, and it runs. It gets healing, rolling updates and probes.",
+    "Kubernetes does not ask for microservices. This is a common misunderstanding."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "1 Deployment",
+     "tone": "good"
+    },
+    "micro": "not yet"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "monolith, 3 copies",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Side by side",
+   "chapter": "technique",
+   "title": "The same shop in two shapes",
+   "body": [
+    "Left: one Deployment, big pods with 4 GB each. Right: four Deployments, small pods, each with its own Service, settings and probes.",
+    "Same customers, same features. We now do four tests on both."
+   ],
+   "metrics": {
+    "mono": "3 pods x 4 GB",
+    "micro": "8 pods x 0.5 GB"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "monolith",
+      "w": 4.6,
+      "d": 4.6
+     },
+     "x": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 5.0,
+      "color": "blue",
+      "size": 0.8
+     },
+     "y": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 3.0,
+      "color": "blue",
+      "size": 0.8
+     },
+     "w": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.5,
+      "color": "blue",
+      "size": 0.8
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "microservices",
+      "w": 4.6,
+      "d": 4.6
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp7": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Test 1: sale",
+   "chapter": "problem",
+   "title": "Search gets 6 times more traffic",
+   "body": [
+    "The monolith needs 6 copies of everything: 24 GB, and most of it is not used. The microservices add only 5 search pods: 2.5 GB more.",
+    "The more different the loads are, the bigger this difference."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "24 GB",
+     "tone": "bad"
+    },
+    "micro": {
+     "value": "6.5 GB",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Memory on sale day",
+      "lines": [
+       "monolith, 6 x 4 GB   24 GB",
+       "micro, 13 x 0.5 GB  6.5 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Test 2: speed",
+   "chapter": "technique",
+   "title": "How fast does a new pod help?",
+   "body": [
+    "The monolith image is 3 GB and needs 2 minutes to start. A search pod is 90 MB and is ready in 10 seconds.",
+    "Autoscaling reacts to the load. If a pod needs 2 minutes, it often comes too late."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "2 min",
+     "tone": "bad"
+    },
+    "micro": {
+     "value": "10 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "monolith: 2 min",
+      "height": 2.6
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "search: 10 s",
+      "height": 0.2
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Test 3: crash",
+   "chapter": "problem",
+   "title": "The report code has a memory leak",
+   "body": [
+    "Monolith: each pod that opens a report dies, with cart and payment inside. Kubernetes restarts it, but customers lose their session.",
+    "Microservices: only the report pods die. The shop sells, the report page shows an error."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "shop affected",
+     "tone": "bad"
+    },
+    "micro": {
+     "value": "one page affected",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "monolith: all parts hit",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "only reports down",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "r": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -9.5,
+      "color": "red",
+      "label": "reports",
+      "size": 0.7,
+      "state": "off"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Test 4: bugs",
+   "chapter": "tradeoff",
+   "title": "Now the monolith wins",
+   "body": [
+    "A customer says: my order is wrong. Monolith: one log, one debugger, found in 20 minutes. Microservices: the request went through 5 services, and you need tracing to follow it.",
+    "Also one page now makes 6 network calls, so it can be slower."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "20 min",
+     "tone": "good"
+    },
+    "micro": {
+     "value": "needs tracing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "block",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "one log",
+      "height": 1.2
+     },
+     "a": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -2.5,
+      "color": "orange",
+      "size": 0.6
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -1.5,
+      "color": "orange",
+      "size": 0.6
+     },
+     "c": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -6.5,
+      "color": "orange",
+      "size": 0.6
+     },
+     "d": {
+      "type": "hex",
+      "x": 7.5,
+      "y": -5.5,
+      "color": "orange",
+      "label": "5 logs",
+      "size": 0.6
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Microservices give freedom to teams and take simplicity from everyone."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Objects",
+   "chapter": "technique",
+   "title": "Count what you must manage",
+   "body": [
+    "Monolith: 1 image, 1 Deployment, 1 Service, 1 pipeline. For 8 microservices: 8 of each, plus network rules between them, plus tracing.",
+    "Kubernetes makes this **possible**. It does not make it free."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "4 things",
+     "tone": "good"
+    },
+    "micro": "32 and more"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Things to manage",
+      "lines": [
+       "images              1 / 8",
+       "Deployments         1 / 8",
+       "Services            1 / 8",
+       "pipelines           1 / 8",
+       "rules between them  0 / many"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Step by step",
+   "chapter": "solution",
+   "title": "Move one part at a time",
+   "body": [
+    "You do not need a big jump. Put the monolith on Kubernetes first. Then cut out the part that hurts most, for example search, and let the gateway send `/search` to the new service.",
+    "This slow way is called the **strangler** pattern. You may stop at any time."
+   ],
+   "metrics": {
+    "mono": "smaller",
+    "micro": {
+     "value": "only where useful",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "gateway"
+     },
+     "m": {
+      "type": "block",
+      "x": -1.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "monolith",
+      "height": 1.3
+     },
+     "s": {
+      "type": "hex",
+      "x": 4.5,
+      "y": 1.5,
+      "color": "violet",
+      "label": "search service"
+     }
+    },
+    "links": {
+     "g>m": {
+      "from": "g",
+      "to": "m",
+      "label": "all other"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s",
+      "label": "/search"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>m"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "g>s"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Choose by pain, not by fashion",
+   "body": [
+    "Different loads, many teams, need to isolate failures: split. Small team and one rhythm: stay with the monolith, and still enjoy Kubernetes."
+   ],
+   "metrics": {
+    "mono": {
+     "value": "fine for small teams",
+     "tone": "good"
+    },
+    "micro": {
+     "value": "fine with a reason",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "On Kubernetes",
+      "lines": [
+       "scaling       micro is cheaper",
+       "start time    micro is faster",
+       "crash         micro is safer",
+       "finding bugs  monolith is easier",
+       "objects       monolith has fewer"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course; the resource numbers are chosen to show the pattern"
+}

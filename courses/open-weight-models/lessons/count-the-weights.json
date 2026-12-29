@@ -1,0 +1,559 @@
+{
+ "title": "Count the Weights",
+ "summary": "Use four numbers from a config file to calculate a model’s size, and match the published figure exactly.",
+ "minutes": 10,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "part",
+   "label": "This part"
+  },
+  {
+   "id": "sum",
+   "label": "Counted so far"
+  }
+ ],
+ "legend": [
+  {
+   "id": "n",
+   "label": "numbers",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Which config numbers matter",
+   "step": 2
+  },
+  {
+   "text": "Where the weights sit in a layer",
+   "step": 5
+  },
+  {
+   "text": "Why depth multiplies everything",
+   "step": 6
+  },
+  {
+   "text": "How to turn a count into gigabytes",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B model page and files",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  }
+ ],
+ "steps": [
+  {
+   "short": "What is 8B?",
+   "chapter": "problem",
+   "title": "“8B” on the label. Eight billion what?",
+   "body": [
+    "Qwen3-8B has about eight billion **parameters**, also called weights: the individual numbers learned in training.",
+    "Is that a marketing figure? The plan is public, so let’s count them."
+   ],
+   "metrics": {
+    "part": "–",
+    "sum": "0"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "robot",
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "Qwen3-8B",
+      "tags": [
+       "8.2B claimed"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "The plan",
+   "chapter": "setup",
+   "title": "Four numbers describe most of the model",
+   "body": [
+    "**Width** is how many numbers represent each token. **Depth** is how many layers are stacked. The other two are the vocabulary size and the width inside the feed-forward part."
+   ],
+   "metrics": {
+    "part": "the config",
+    "sum": "0"
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -3.4,
+      "y": 3.4,
+      "color": "sand",
+      "label": "config.json",
+      "height": 0.14
+     },
+     "p": {
+      "type": "panel",
+      "x": 2,
+      "y": -2,
+      "title": "Qwen3-8B config",
+      "lines": [
+       "hidden_size         4096   width",
+       "num_hidden_layers     36   depth",
+       "vocab_size        151936",
+       "intermediate_size  12288"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Word table",
+   "chapter": "technique",
+   "title": "One row for every token",
+   "body": [
+    "The first grid is a table: one row for each of 151,936 tokens, 4,096 numbers per row.",
+    "151,936 × 4,096 = 622 million weights, before any layer has run."
+   ],
+   "metrics": {
+    "part": "622M",
+    "sum": "0.62B"
+   },
+   "changes": [
+    "+ Embedding table"
+   ],
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "embedding table",
+      "height": 0.9,
+      "tags": [
+       "622,329,856"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Attention",
+   "chapter": "technique",
+   "title": "Each layer: four attention grids",
+   "body": [
+    "A layer has two working parts. **Attention** uses four grids, named Q, K, V and O. Here K and V are a quarter of the size of the others; a later lesson shows why.",
+    "Together: 42 million."
+   ],
+   "metrics": {
+    "part": "41.9M per layer",
+    "sum": "0.62B + layers"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "Q": {
+      "type": "cylinder",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "orange",
+      "label": "Q",
+      "height": 1.6,
+      "tags": [
+       "16.8M"
+      ]
+     },
+     "K": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "K",
+      "height": 0.4,
+      "tags": [
+       "4.2M"
+      ]
+     },
+     "V": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "orange",
+      "label": "V",
+      "height": 0.4,
+      "tags": [
+       "4.2M"
+      ]
+     },
+     "O": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "orange",
+      "label": "O",
+      "height": 1.6,
+      "tags": [
+       "16.8M"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Feed-forward",
+   "chapter": "insight",
+   "title": "The other part is 3.6 times bigger",
+   "body": [
+    "The **feed-forward** part widens 4,096 numbers to 12,288 and back, using three grids: 3 × 4,096 × 12,288 = 151 million.",
+    "Attention gets the fame. Feed-forward holds 78% of the layer."
+   ],
+   "metrics": {
+    "part": "151M per layer",
+    "sum": "0.62B + layers"
+   },
+   "changes": [
+    "+ 3 feed-forward grids"
+   ],
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "orange",
+      "label": "attention",
+      "height": 0.6,
+      "tags": [
+       "41.9M"
+      ]
+     },
+     "f": {
+      "type": "cylinder",
+      "x": 3,
+      "y": -3,
+      "color": "green",
+      "label": "feed-forward",
+      "height": 2.16,
+      "tags": [
+       "151.0M"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Times 36",
+   "chapter": "technique",
+   "title": "Now repeat it 36 times",
+   "body": [
+    "Add a few thousand numbers for normalising, and one layer has 192,946,432 weights.",
+    "All 36 layers have the same shape but different numbers inside. 36 × 193 million = 6.95 billion."
+   ],
+   "metrics": {
+    "part": "6.95B",
+    "sum": "7.57B"
+   },
+   "changes": [
+    "+ 36 layers"
+   ],
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "one": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "one layer",
+      "height": 0.16,
+      "tags": [
+       "193M"
+      ]
+     },
+     "all": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2.4,
+      "tags": [
+       "6.95B"
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "one",
+      "to": "all",
+      "label": "× 36"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l"
+      ],
+      "kind": "n",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Last grid",
+   "chapter": "technique",
+   "title": "One last table, and the count matches",
+   "body": [
+    "At the end, another 622-million grid turns the final 4,096 numbers into a score for every token. Then 4,096 more for a last normalisation.",
+    "Total: **8,190,735,360**, exactly what the model’s page reports."
+   ],
+   "metrics": {
+    "part": "622M",
+    "sum": {
+     "value": "8.19B ✓",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "papers",
+      "x": -5,
+      "y": 5,
+      "color": "sand",
+      "label": "word table",
+      "height": 0.5,
+      "tags": [
+       "0.62B"
+      ]
+     },
+     "all": {
+      "type": "coins",
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2.4,
+      "tags": [
+       "6.95B"
+      ]
+     },
+     "h": {
+      "type": "papers",
+      "x": 5,
+      "y": -5,
+      "color": "violet",
+      "label": "output grid",
+      "height": 0.5,
+      "tags": [
+       "0.62B"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "t",
+      "to": "all"
+     },
+     "b": {
+      "from": "all",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "n",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "To gigabytes",
+   "chapter": "technique",
+   "title": "Multiply by the bytes per number",
+   "body": [
+    "The files store each weight in 16 bits, or 2 bytes. 8.19 billion × 2 = 16.4 GB, which is the size of the download.",
+    "Store each weight in fewer bits and the file shrinks. That is a later lesson."
+   ],
+   "metrics": {
+    "part": "2 bytes each",
+    "sum": {
+     "value": "16.4 GB",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Quick rule: billions of weights × 2 = gigabytes at 16 bits."
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "weights",
+      "height": 1.2,
+      "tags": [
+       "8.19B"
+      ]
+     },
+     "g": {
+      "type": "server",
+      "x": 3,
+      "y": -3,
+      "color": "green",
+      "label": "memory needed",
+      "tags": [
+       "16.4 GB"
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "w",
+      "to": "g",
+      "label": "× 2 bytes"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l"
+      ],
+      "kind": "n",
+      "rate": 2
+     }
+    ]
+   }
+  },
+  {
+   "short": "Limits",
+   "chapter": "tradeoff",
+   "title": "Size is not skill",
+   "body": [
+    "The count tells you memory and roughly how much work each word takes. It says nothing about the training data or how well the training went.",
+    "Two models with the same count can behave very differently. Compare them on your own task."
+   ],
+   "metrics": {
+    "part": "size",
+    "sum": {
+     "value": "quality unknown",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "robot",
+      "x": -3,
+      "y": 3,
+      "color": "violet",
+      "label": "model A",
+      "tags": [
+       "8B"
+      ]
+     },
+     "b": {
+      "type": "robot",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "model B",
+      "tags": [
+       "8B"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "You can now size a model from its config",
+   "body": [
+    "Layers dominate, and inside each layer the feed-forward part dominates.",
+    "Next we follow one word through those layers, starting at the first table."
+   ],
+   "metrics": {
+    "part": "all of it",
+    "sum": {
+     "value": "8,190,735,360",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Qwen3-8B, counted",
+      "lines": [
+       "word table              622,329,856",
+       "36 × attention        1,509,949,440",
+       "36 × feed-forward     5,435,817,984",
+       "norms                       308,224",
+       "output grid             622,329,856",
+       "= total                 8,190,735,360"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ]
+}

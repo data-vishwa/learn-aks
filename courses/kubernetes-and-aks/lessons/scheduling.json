@@ -1,0 +1,716 @@
+{
+ "title": "Scheduling",
+ "summary": "How a pod gets its node, and five ways to influence the decision.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "fit",
+   "label": "Possible nodes"
+  },
+  {
+   "id": "pod",
+   "label": "Pod is"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How the scheduler decides",
+   "step": 1
+  },
+  {
+   "text": "How to choose a kind of node",
+   "step": 2
+  },
+  {
+   "text": "What taints and tolerations do",
+   "step": 3
+  },
+  {
+   "text": "Why copies must be apart",
+   "step": 4
+  },
+  {
+   "text": "How to survive losing a zone",
+   "step": 5
+  },
+  {
+   "text": "What priority does",
+   "step": 6
+  },
+  {
+   "text": "How rules can block a pod",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Scheduler",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+   "title": "Microsoft: AKS system node pools",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/use-system-pools"
+  },
+  {
+   "title": "Kubernetes: Topology Spread Constraints",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+  },
+  {
+   "title": "Kubernetes: Debug Pods",
+   "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Two steps",
+   "chapter": "technique",
+   "title": "Filter, then score",
+   "body": [
+    "The scheduler takes one waiting pod. First it removes all nodes that cannot take it: **filter**. Then it gives points to the rest: **score**. The best wins.",
+    "If no node is left after the filter, the pod stays **Pending**."
+   ],
+   "metrics": {
+    "fit": "6 → 2 → 1",
+    "pod": {
+     "value": "placed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "pod",
+      "size": 0.8
+     },
+     "f": {
+      "type": "funnel",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "filter"
+     },
+     "s": {
+      "type": "pyramid",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "violet",
+      "label": "score"
+     },
+     "n": {
+      "type": "server",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "best node"
+     }
+    },
+    "links": {
+     "p>f": {
+      "from": "p",
+      "to": "f"
+     },
+     "f>s": {
+      "from": "f",
+      "to": "s"
+     },
+     "s>n": {
+      "from": "s",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>f",
+       "f>s",
+       "s>n"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Selector",
+   "chapter": "technique",
+   "title": "1. nodeSelector: only this kind",
+   "body": [
+    "Image recognition needs a GPU. Nodes with a GPU have a label, and the pod says `nodeSelector: gpu=true`.",
+    "**Node affinity** is the same idea with more words, for example \"prefer SSD, but others are fine\"."
+   ],
+   "metrics": {
+    "fit": "1",
+    "pod": "placed"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "needs GPU"
+     },
+     "a": {
+      "type": "server",
+      "x": -2.0,
+      "y": -7.0,
+      "color": "grey",
+      "label": "normal",
+      "state": "off"
+     },
+     "b": {
+      "type": "server",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "green",
+      "label": "gpu=true"
+     },
+     "c": {
+      "type": "server",
+      "x": 7.0,
+      "y": 2.0,
+      "color": "grey",
+      "label": "normal",
+      "state": "off"
+     }
+    },
+    "links": {
+     "p>b": {
+      "from": "p",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Taints",
+   "chapter": "technique",
+   "title": "2. Taint: stay away",
+   "body": [
+    "The other direction: the node says no. A **taint** pushes pods away. Only pods with a matching **toleration** may come.",
+    "So your expensive GPU node is not filled with small web pods."
+   ],
+   "metrics": {
+    "fit": "only with toleration",
+    "pod": "placed"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -7.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "web",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 7.0,
+      "color": "green",
+      "label": "AI pod",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "toleration",
+        "tone": "green"
+       }
+      ]
+     },
+     "t": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "taint"
+     },
+     "n": {
+      "type": "server",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "GPU node"
+     }
+    },
+    "links": {
+     "a>t": {
+      "from": "a",
+      "to": "t"
+     },
+     "b>t": {
+      "from": "b",
+      "to": "t"
+     },
+     "t>n": {
+      "from": "t",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>t"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "b>t",
+       "t>n"
+      ],
+      "kind": "t",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Apart",
+   "chapter": "problem",
+   "title": "3. All eggs in one basket",
+   "body": [
+    "All 3 web pods landed on node 1. The node dies, and the shop is closed, although you had 3 copies.",
+    "**Pod anti-affinity** says \"not beside another web pod\"."
+   ],
+   "metrics": {
+    "fit": "3",
+    "pod": {
+     "value": "all on one",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "b": {
+      "type": "zone",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "grey",
+      "label": "node 2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "node 3",
+      "w": 3.4,
+      "d": 3.4
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Spread",
+   "chapter": "solution",
+   "title": "4. Spread over buildings",
+   "body": [
+    "Azure regions often have several **availability zones**, separate buildings. **Topology spread constraints** share the pods evenly over zones or nodes.",
+    "Lose one building, and two thirds of the shop still work."
+   ],
+   "metrics": {
+    "fit": "3",
+    "pod": {
+     "value": "spread",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "zone 1",
+      "w": 3.8,
+      "d": 3.8
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "zone 2",
+      "w": 3.8,
+      "d": 3.8
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "zone 3",
+      "w": 3.8,
+      "d": 3.8
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Priority",
+   "chapter": "technique",
+   "title": "5. Who is more important?",
+   "body": [
+    "With a **PriorityClass**, payment can be more important than the report job. If there is no space, Kubernetes removes the less important pod to make room.",
+    "Use only few levels. If everything is important, nothing is."
+   ],
+   "metrics": {
+    "fit": "3",
+    "pod": {
+     "value": "placed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "payment",
+      "tags": [
+       "high"
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "sand",
+      "label": "full node",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "r": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "grey",
+      "label": "report",
+      "state": "off",
+      "tags": [
+       "must leave"
+      ]
+     }
+    },
+    "links": {
+     "a>n": {
+      "from": "a",
+      "to": "n"
+     },
+     "n>r": {
+      "from": "n",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>n"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "n>r"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "Too clever",
+   "chapter": "tradeoff",
+   "title": "Many rules, no place left",
+   "body": [
+    "Needs GPU, not beside itself, only zone 2, 8 GB free. Each rule is fine alone. Together no node fits, and the pod waits for ever.",
+    "Prefer soft rules, \"I would like\", and keep hard rules, \"I must\", for real needs."
+   ],
+   "metrics": {
+    "fit": {
+     "value": "0",
+     "tone": "bad"
+    },
+    "pod": {
+     "value": "Pending",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "pod",
+      "tags": [
+       {
+        "text": "4 hard rules",
+        "tone": "red"
+       }
+      ]
+     },
+     "f": {
+      "type": "funnel",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "red",
+      "label": "0 nodes left"
+     }
+    },
+    "links": {
+     "p>f": {
+      "from": "p",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>f"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "kubectl describe pod shows how many nodes failed for each reason."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Attract, push away, spread",
+   "body": [
+    "Requests decide if it fits. Selectors attract, taints push away, spread separates, priority decides in a crisis."
+   ],
+   "metrics": {
+    "fit": {
+     "value": "enough",
+     "tone": "good"
+    },
+    "pod": {
+     "value": "placed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Which tool?",
+      "lines": [
+       "only GPU nodes        nodeSelector, affinity",
+       "keep others away      taint",
+       "not all in one place  spread",
+       "more important        PriorityClass"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its numbers and its timings are invented for the course"
+}

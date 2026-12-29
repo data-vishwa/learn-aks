@@ -1,0 +1,843 @@
+{
+ "title": "Adding Nodes",
+ "summary": "When pods have no room, machines must come. See the delay, and how to hide it.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "want",
+   "label": "Pods wanted"
+  },
+  {
+   "id": "run",
+   "label": "Pods running"
+  },
+  {
+   "id": "node",
+   "label": "Nodes ready"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What triggers a new node",
+   "step": 2
+  },
+  {
+   "text": "Why nodes are the slow part",
+   "step": 3
+  },
+  {
+   "text": "How placeholder pods save minutes",
+   "step": 4
+  },
+  {
+   "text": "Two ways to add nodes",
+   "step": 5
+  },
+  {
+   "text": "Three limits that stop scaling",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Cluster autoscaler settings",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  },
+  {
+   "title": "Microsoft: Node auto-provisioning",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "No room",
+   "chapter": "problem",
+   "title": "17 pods with nowhere to go",
+   "body": [
+    "KEDA wants 24 readers. The single worker node has room for 7. The other 17 stay **Pending**.",
+    "Pod autoscaling is finished with its job. It cannot buy machines."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": {
+     "value": "7",
+     "tone": "bad"
+    },
+    "node": "1"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "node 1: full",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np6": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "w": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "grey",
+      "label": "Pending: 17",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "wp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp7": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp8": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Autoscaler",
+   "chapter": "technique",
+   "title": "The cluster autoscaler looks for Pending",
+   "body": [
+    "The **cluster autoscaler** checks about every 10 seconds. If a pod cannot be placed because there is no room, it adds nodes to the pool, up to your maximum.",
+    "It looks at requests of waiting pods, not at CPU graphs."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": "7",
+    "node": "1, 3 coming"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "grey",
+      "label": "Pending: 17",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "wp0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp1": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp2": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp3": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp4": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp5": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp6": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp7": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp8": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "a": {
+      "type": "gear",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "cluster autoscaler"
+     },
+     "n": {
+      "type": "server",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "+3 nodes",
+      "tags": [
+       "ordered"
+      ]
+     }
+    },
+    "links": {
+     "w>a": {
+      "from": "w",
+      "to": "a"
+     },
+     "a>n": {
+      "from": "a",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>a",
+       "a>n"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "The wait",
+   "chapter": "insight",
+   "title": "A pod takes seconds, a node takes minutes",
+   "body": [
+    "A new node is a new virtual machine. It must be created, started, joined, and then download our image. We assume 3 minutes.",
+    "In our simulation 24 pods are wanted after 45 seconds, but they really run after about **4 minutes**."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": "7, then 24",
+    "node": {
+     "value": "1, then 4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "After 50,000 cheques land",
+      "lines": [
+       "0:00  1 pod",
+       "0:35  7 pods, node 1 full",
+       "0:45  24 pods wanted",
+       "3:50  all 4 nodes ready",
+       "=4:10  24 pods running"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Keep space",
+   "chapter": "solution",
+   "title": "Hide the wait with an empty chair",
+   "body": [
+    "Run a few low priority **placeholder pods** that do nothing but hold space. When real readers come, the placeholders are pushed out and the readers start at once.",
+    "The pushed pods become Pending and order the next node."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": {
+     "value": "14 at once",
+     "tone": "good"
+    },
+    "node": "2"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np6": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "s": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "node 2: placeholders",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "sp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "sp6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {
+     "n>s": {
+      "from": "n",
+      "to": "s",
+      "label": "readers move in"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "n>s"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "This costs one extra node all day. Good before a known surge, wasteful on a normal day."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Two engines",
+   "chapter": "technique",
+   "title": "Cluster autoscaler or node auto-provisioning",
+   "body": [
+    "The cluster autoscaler adds equal machines to a pool you defined. **Node auto-provisioning**, based on Karpenter, looks at the waiting pods and chooses a fitting VM size itself.",
+    "The second one is the default in AKS Automatic. You use one of them, not both."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": "14 at once",
+    "node": "2"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "cluster autoscaler",
+      "tags": [
+       "your fixed size"
+      ]
+     },
+     "b": {
+      "type": "robot",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "auto-provisioning",
+      "tags": [
+       "picks the size"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Blocked",
+   "chapter": "problem",
+   "title": "\"Scale up failed\"",
+   "body": [
+    "Three things often stop new nodes: the Azure **vCPU quota** is used up, the subnet has no free addresses, or the pool already reached its own maximum.",
+    "After several failures the autoscaler can also pause that pool for up to 30 minutes."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": {
+     "value": "7",
+     "tone": "bad"
+    },
+    "node": {
+     "value": "1, stuck",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "autoscaler"
+     },
+     "q": {
+      "type": "shield",
+      "x": -3.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "vCPU quota"
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "red",
+      "label": "subnet full"
+     },
+     "m": {
+      "type": "shield",
+      "x": 4.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "pool maximum"
+     },
+     "n": {
+      "type": "server",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "new node",
+      "state": "off"
+     }
+    },
+    "links": {
+     "a>q": {
+      "from": "a",
+      "to": "q"
+     },
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>q"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>s"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "You find these limits on surge day, unless you test before."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Going home",
+   "chapter": "tradeoff",
+   "title": "Nodes leave slowly, on purpose",
+   "body": [
+    "A node goes only after it is under half used for 10 minutes, and no node was added in the last 10. So you pay a little after the rush.",
+    "This protects you when a second wave comes."
+   ],
+   "metrics": {
+    "want": "1",
+    "run": "1",
+    "node": "4, then 1"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "grey",
+      "label": "node 2: empty 10 min",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "grey",
+      "label": "node 3: empty 10 min",
+      "w": 4.0,
+      "d": 4.0
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Two loops, one after another",
+   "body": [
+    "Queue grows, KEDA asks for pods, pods wait, the autoscaler asks for machines. Each loop knows only its own step.",
+    "It all works, so why stop at 24 pods? Because the next wall is not ours. It belongs to Azure AI."
+   ],
+   "metrics": {
+    "want": "24",
+    "run": {
+     "value": "24",
+     "tone": "good"
+    },
+    "node": {
+     "value": "4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The chain",
+      "lines": [
+       "queue grows       KEDA",
+       "more pods         HPA",
+       "no room           cluster autoscaler",
+       "=first real delay  new nodes, minutes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented; pod and node timings come from our small simulation using the documented defaults; 3 minutes per new node is an assumption, measure yours"
+}

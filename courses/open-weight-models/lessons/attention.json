@@ -1,0 +1,720 @@
+{
+ "title": "Attention: Looking Back",
+ "summary": "Watch the word “bank” find out it is next to a river.",
+ "minutes": 9,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "bank",
+   "label": "“bank” means"
+  },
+  {
+   "id": "cost",
+   "label": "Comparisons"
+  }
+ ],
+ "legend": [
+  {
+   "id": "q",
+   "label": "query",
+   "color": "orange"
+  },
+  {
+   "id": "v",
+   "label": "value",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Q, K and V do",
+   "step": 2
+  },
+  {
+   "text": "How scores become a mix",
+   "step": 4
+  },
+  {
+   "text": "Why tokens only look back",
+   "step": 5
+  },
+  {
+   "text": "What many heads are for",
+   "step": 6
+  },
+  {
+   "text": "Why long text gets expensive",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Vaswani et al., Attention Is All You Need",
+   "url": "https://arxiv.org/abs/1706.03762"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Jain and Wallace, Attention is not Explanation",
+   "url": "https://arxiv.org/abs/1902.10186"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Which bank?",
+   "chapter": "problem",
+   "title": "One vector, two meanings",
+   "body": [
+    "The sentence so far: *She sat on the river bank*. The vector for “bank” came straight from the table, so it still covers both rivers and money.",
+    "The clue is the word right before it, but nothing has connected the two yet."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river or money?",
+     "tone": "bad"
+    },
+    "cost": "0"
+   },
+   "scene": {
+    "entities": {
+     "She": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "She"
+     },
+     "sat": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "sat"
+     },
+     "river": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "river"
+     },
+     "bank": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "orange",
+      "label": "bank"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Ask and offer",
+   "chapter": "technique",
+   "title": "Each token asks, and each one offers",
+   "body": [
+    "Attention makes three smaller vectors from every token, using the grids Q, K and V:",
+    "**Query**: what am I looking for? **Key**: what do I have? **Value**: what will I pass on?"
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river or money?",
+     "tone": "bad"
+    },
+    "cost": "0"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "hex",
+      "x": -4,
+      "y": 0,
+      "color": "orange",
+      "label": "bank"
+     },
+     "q": {
+      "type": "cloud",
+      "x": -0.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "query",
+      "icon": "❓",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "k": {
+      "type": "cloud",
+      "x": 2,
+      "y": -2,
+      "color": "sand",
+      "label": "key",
+      "icon": "🔑",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "v": {
+      "type": "cloud",
+      "x": 4.5,
+      "y": 0.5,
+      "color": "green",
+      "label": "value",
+      "icon": "📦",
+      "size": 0.7,
+      "height": 1.2
+     }
+    },
+    "links": {
+     "x": {
+      "from": "b",
+      "to": "q"
+     },
+     "y": {
+      "from": "b",
+      "to": "k"
+     },
+     "z": {
+      "from": "b",
+      "to": "v"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "q",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "z"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Score",
+   "chapter": "technique",
+   "title": "Compare one query with every key",
+   "body": [
+    "The query from “bank” is compared with each token’s key. A good match gives a high score, and the scores are scaled to add up to 100%.",
+    "“river” matches best."
+   ],
+   "metrics": {
+    "bank": "leaning river",
+    "cost": "4"
+   },
+   "changes": [
+    "+ One score per token"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "She": {
+      "type": "cylinder",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "She",
+      "height": 0.2857142857142857,
+      "tags": [
+       "8%"
+      ]
+     },
+     "sat": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "sat",
+      "height": 0.35714285714285715,
+      "tags": [
+       "10%"
+      ]
+     },
+     "river": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "river",
+      "height": 2.2142857142857144,
+      "tags": [
+       "62%"
+      ]
+     },
+     "bank": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "bank",
+      "height": 0.7142857142857143,
+      "tags": [
+       "20%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Mix",
+   "chapter": "solution",
+   "title": "Take a weighted mix of the values",
+   "body": [
+    "Now blend the values using those percentages: 62% from “river”, a little from the rest. The O grid shapes the result, and it is added to the vector for “bank”.",
+    "The same word now carries different numbers."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": "4"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "hex",
+      "x": -4.4,
+      "y": 0,
+      "color": "green",
+      "label": "river",
+      "tags": [
+       "62%"
+      ]
+     },
+     "s": {
+      "type": "hex",
+      "x": -1.6,
+      "y": 4.4,
+      "color": "blue",
+      "label": "the others",
+      "tags": [
+       "38%"
+      ]
+     },
+     "m": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "attention",
+      "icon": "👀"
+     },
+     "b": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "orange",
+      "label": "bank",
+      "tags": [
+       {
+        "text": "river bank",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "r",
+      "to": "m"
+     },
+     "y": {
+      "from": "s",
+      "to": "m"
+     },
+     "z": {
+      "from": "m",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "z"
+      ],
+      "kind": "v",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Only back",
+   "chapter": "technique",
+   "title": "No peeking at what comes next",
+   "body": [
+    "These models are trained to predict the next token, so each token may use itself and earlier ones only. Later positions are **masked** out.",
+    "That is why “bank” can use “river”, but “river” could not use “bank”."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": "4"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "river"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "bank"
+     },
+     "c": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "grey",
+      "label": "next word",
+      "state": "off",
+      "tags": [
+       {
+        "text": "masked",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "b",
+      "to": "a",
+      "label": "looks back"
+     },
+     "y": {
+      "from": "b",
+      "to": "c",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "q",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "32 heads",
+   "chapter": "technique",
+   "title": "Do it 32 times in parallel",
+   "body": [
+    "One set of scores can follow one kind of link. So the 4,096 numbers are handled by 32 **heads** of 128 each, every head with its own Q, K and V.",
+    "Different heads can attend to different things. Their results are joined at the end."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": "4 × 32 heads"
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "hex",
+      "x": -5,
+      "y": 0,
+      "color": "orange",
+      "label": "bank"
+     },
+     "h0": {
+      "type": "sphere",
+      "x": -1.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "head 1",
+      "icon": "👀",
+      "height": 1.2
+     },
+     "h1": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "head 2",
+      "icon": "👀",
+      "height": 1.2
+     },
+     "h2": {
+      "type": "sphere",
+      "x": 1.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "head 32",
+      "icon": "👀",
+      "height": 1.2
+     },
+     "o": {
+      "type": "hex",
+      "x": 5,
+      "y": 0,
+      "color": "violet",
+      "label": "joined"
+     }
+    },
+    "links": {
+     "i0": {
+      "from": "b",
+      "to": "h0"
+     },
+     "i1": {
+      "from": "b",
+      "to": "h1"
+     },
+     "i2": {
+      "from": "b",
+      "to": "h2"
+     },
+     "o0": {
+      "from": "h0",
+      "to": "o"
+     },
+     "o1": {
+      "from": "h1",
+      "to": "o"
+     },
+     "o2": {
+      "from": "h2",
+      "to": "o"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i0",
+       "o0"
+      ],
+      "kind": "q",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "i1",
+       "o1"
+      ],
+      "kind": "q",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "i2",
+       "o2"
+      ],
+      "kind": "q",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Cost",
+   "chapter": "tradeoff",
+   "title": "Every token compares with all before it",
+   "body": [
+    "1,000 tokens need about half a million comparisons per head in each layer. 10,000 tokens need 50 million.",
+    "Ten times the text, a hundred times the comparisons. Much of modern model design tries to tame this."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "×100 for ×10 text",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "n tokens make n(n+1)/2 pairs: 500,500 and 50,005,000."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "sand",
+      "label": "1,000 tokens",
+      "height": 0.16,
+      "tags": [
+       "0.5M"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "red",
+      "label": "10,000 tokens",
+      "height": 2.6,
+      "tags": [
+       {
+        "text": "50M",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Careful",
+   "chapter": "insight",
+   "title": "The scores are not an explanation",
+   "body": [
+    "It is tempting to read a 62% score as “the model decided because of *river*”. A 2019 study of earlier language models found that attention weights often don’t line up with what truly drives the output.",
+    "Treat attention maps as hints."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": "–"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "sphere",
+      "x": -3,
+      "y": 3,
+      "color": "orange",
+      "label": "attention map",
+      "icon": "👀"
+     },
+     "y": {
+      "type": "person",
+      "x": 3,
+      "y": -3,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       {
+        "text": "“so that’s why”",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "m",
+      "to": "y",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Attention moves information between tokens",
+   "body": [
+    "Queries find keys, and values get mixed in. It is the only place in the layer where tokens exchange information.",
+    "Next: the part that works on each token alone, and holds most of the weights."
+   ],
+   "metrics": {
+    "bank": {
+     "value": "river bank",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "grows fast",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Attention in one layer",
+      "lines": [
+       "Q · K      who matters to me?",
+       "scale      scores add up to 100%",
+       "mix V      collect what they offer",
+       "O          shape it, add it back",
+       "= 32 heads do this side by side"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the attention scores are invented; some words are left out of the drawing"
+}

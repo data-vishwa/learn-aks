@@ -1,0 +1,761 @@
+{
+ "title": "Node Pools",
+ "summary": "Group your machines by job, choose their size, and pay for fewer of them.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "sys",
+   "label": "System pool"
+  },
+  {
+   "id": "usr",
+   "label": "User pools"
+  }
+ ],
+ "legend": [],
+ "goals": [
+  {
+   "text": "What a node pool is",
+   "step": 1
+  },
+  {
+   "text": "What the system pool is for",
+   "step": 2
+  },
+  {
+   "text": "System pool versus user pool",
+   "step": 3
+  },
+  {
+   "text": "When to add a pool",
+   "step": 4
+  },
+  {
+   "text": "How to choose the VM size",
+   "step": 5
+  },
+  {
+   "text": "When spot nodes are fine",
+   "step": 6
+  },
+  {
+   "text": "What an ephemeral OS disk is",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Microsoft: AKS system node pools",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/use-system-pools"
+  },
+  {
+   "title": "Kubernetes: Scheduler",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+   "title": "Microsoft: AKS node resource reservations",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-resource-reservations"
+  },
+  {
+   "title": "Microsoft: AKS storage concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-storage"
+  }
+ ],
+ "steps": [
+  {
+   "short": "One group",
+   "chapter": "setup",
+   "title": "A pool is a group of equal machines",
+   "body": [
+    "A **node pool** is a group of nodes with the same VM size and settings. Each cluster has at least one.",
+    "Want 2 more machines? You change the count of the pool. Want another size? You add another pool."
+   ],
+   "metrics": {
+    "sys": "?",
+    "usr": "?"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node pool: 4 CPU machines",
+      "w": 7.0,
+      "d": 6.0
+     },
+     "a": {
+      "type": "server",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "b": {
+      "type": "server",
+      "x": -1.0,
+      "y": -1.0,
+      "color": "blue",
+      "size": 0.7,
+      "height": 1.2
+     },
+     "c": {
+      "type": "server",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "size": 0.7,
+      "height": 1.2
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "System pool",
+   "chapter": "technique",
+   "title": "The pool that keeps the cluster alive",
+   "body": [
+    "The **system pool** runs the cluster's own pods, like CoreDNS and metrics-server. It needs at least 2 nodes, and 3 is recommended.",
+    "It must be Linux and each VM needs at least 4 vCPUs."
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3 nodes",
+     "tone": "good"
+    },
+    "usr": "?"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "system pool: 3 nodes",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "sp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "g": {
+      "type": "shield",
+      "x": -5.0,
+      "y": -5.0,
+      "color": "orange",
+      "label": "protect me"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "User pool",
+   "chapter": "technique",
+   "title": "The pool for your apps",
+   "body": [
+    "Your apps go to **user pools**. They can grow, shrink, and even have zero nodes. On the system pool you set the taint `CriticalAddonsOnly=true:NoSchedule`, so your apps stay out.",
+    "Now a sale day cannot push out CoreDNS."
+   ],
+   "metrics": {
+    "sys": "3 nodes",
+    "usr": {
+     "value": "0 to many",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "teal",
+      "label": "system pool",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "sp0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "sp3": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "u": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "user pool: shop",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "up0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "up6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "g": {
+      "type": "shield",
+      "x": -8.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "taint"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Many kinds",
+   "chapter": "technique",
+   "title": "More pools for special needs",
+   "body": [
+    "Pine Shop has: `general` with normal machines, `memory` for search, and `gpu` for an image model. Pods find their pool with nodeSelector, and taints keep others away.",
+    "Each pool scales alone. The GPU pool is zero at night."
+   ],
+   "metrics": {
+    "sys": "3 nodes",
+    "usr": "3 pools"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "general",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap5": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "memory",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "gpu: 0 at night",
+      "w": 4.0,
+      "d": 4.0
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Size",
+   "chapter": "tradeoff",
+   "title": "Four small or one big?",
+   "body": [
+    "Every node keeps some CPU and memory for itself, so many tiny nodes waste more. One very big node is efficient, but if it dies, much is gone, and you can only grow in big steps.",
+    "Most teams use medium machines, for example 4 to 16 vCPUs, and at least 3 of them."
+   ],
+   "metrics": {
+    "sys": "3 nodes",
+    "usr": {
+     "value": "medium size",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "green",
+      "label": "4 x 4 vCPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "orange",
+      "label": "1 x 16 vCPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Spot",
+   "chapter": "technique",
+   "title": "Cheap machines with a risk",
+   "body": [
+    "**Spot** nodes use free Azure capacity for less money. Azure can take them back any time. Only user pools can be spot.",
+    "Good for batch jobs and tests that can start again. Not good for payment."
+   ],
+   "metrics": {
+    "sys": "3 nodes",
+    "usr": "normal + spot"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "normal: payment",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "spot: photo jobs",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Never put something on spot that must finish today."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "OS disk",
+   "chapter": "technique",
+   "title": "The small disk under each node",
+   "body": [
+    "Every node has a disk for its system and for images. An **ephemeral** OS disk sits on the machine itself. It is faster and Microsoft strongly recommends it when the VM size allows it.",
+    "The OS disk size cannot be changed later, only with a new pool."
+   ],
+   "metrics": {
+    "sys": "3 nodes",
+    "usr": "normal + spot"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "ephemeral disk",
+      "tags": [
+       {
+        "text": "on the machine, faster",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "managed disk",
+      "tags": [
+       "over the network"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Pools by job",
+   "body": [
+    "System pool small and protected, user pools flexible, special pools only with a reason.",
+    "Next: how these machines are connected in Azure."
+   ],
+   "metrics": {
+    "sys": {
+     "value": "3 nodes",
+     "tone": "good"
+    },
+    "usr": {
+     "value": "0 to many",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pine Shop pools",
+      "lines": [
+       "system          3 nodes, tainted",
+       "general         3 to 10 nodes",
+       "gpu             0 to 2 nodes",
+       "=change of size  new pool, move, delete old"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its team and its numbers are invented for the course"
+}

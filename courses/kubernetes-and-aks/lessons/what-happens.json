@@ -1,0 +1,758 @@
+{
+ "title": "What Happens When You Apply",
+ "summary": "Follow one Deployment from your keyboard to three running containers, step by step.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "step",
+   "label": "Now working"
+  },
+  {
+   "id": "pod",
+   "label": "Pods"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The three checks",
+   "step": 2
+  },
+  {
+   "text": "Who creates the pods",
+   "step": 3
+  },
+  {
+   "text": "Who chooses the node",
+   "step": 4
+  },
+  {
+   "text": "Who starts the container",
+   "step": 5
+  },
+  {
+   "text": "Why it survives restarts",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Cluster Architecture",
+   "url": "https://kubernetes.io/docs/concepts/architecture/"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Kubernetes: Scheduler",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Controllers",
+   "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+  },
+  {
+   "title": "Kubernetes: Debug Pods",
+   "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Enter",
+   "chapter": "setup",
+   "title": "You press Enter",
+   "body": [
+    "You run `kubectl apply -f web.yaml` with 3 replicas. A few seconds later 3 containers run.",
+    "Between these two moments, seven parts work one after another. None of them has the full plan."
+   ],
+   "metrics": {
+    "step": "you",
+    "pod": "0"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       "kubectl apply"
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "3 pods?",
+      "w": 4.0,
+      "d": 4.0
+     }
+    },
+    "links": {
+     "u>z": {
+      "from": "u",
+      "to": "z",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Check",
+   "chapter": "technique",
+   "title": "1. The API server checks",
+   "body": [
+    "The API server asks: who is this (**authentication**), may he do it (**authorization**), and is the object fine (**admission**)?",
+    "If all is good, it writes the Deployment into etcd. For you the command is already finished here."
+   ],
+   "metrics": {
+    "step": "API server",
+    "pod": "0"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "you"
+     },
+     "a": {
+      "type": "server",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "s": {
+      "type": "shield",
+      "x": -5.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "who? may he? valid?"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "etcd",
+      "tags": [
+       "Deployment saved"
+      ]
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "a>e": {
+      "from": "a",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a",
+       "a>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Loop one",
+   "chapter": "technique",
+   "title": "2. Deployment makes a ReplicaSet",
+   "body": [
+    "The Deployment controller sees a new Deployment without a ReplicaSet, and creates one. Then the ReplicaSet controller sees \"want 3, have 0\" and creates 3 pod objects.",
+    "These pods are only records now. No container is running."
+   ],
+   "metrics": {
+    "step": "controllers",
+    "pod": "3 Pending"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "orange",
+      "label": "Deployment loop"
+     },
+     "r": {
+      "type": "gear",
+      "x": -0.5,
+      "y": 0.5,
+      "color": "teal",
+      "label": "ReplicaSet loop"
+     },
+     "z": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "grey",
+      "label": "3 pod records",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>z": {
+      "from": "r",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r",
+       "r>z"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Place",
+   "chapter": "technique",
+   "title": "3. The scheduler gives each a node",
+   "body": [
+    "The scheduler finds 3 pods without a node. It chooses a node for each and writes the name into the pod.",
+    "Still nothing is running. But now each pod has an address."
+   ],
+   "metrics": {
+    "step": "scheduler",
+    "pod": "3 Pending, placed"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "gear",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "scheduler"
+     },
+     "a": {
+      "type": "zone",
+      "x": -2.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "node 1",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -2.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "sand",
+      "label": "node 2",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "node 3",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b"
+     },
+     "s>c": {
+      "from": "s",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "s>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "s>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Start",
+   "chapter": "technique",
+   "title": "4. Each kubelet starts its pod",
+   "body": [
+    "The kubelet on node 1 sees a pod with its name. It prepares the network and the volumes, pulls the image and starts the container.",
+    "All three nodes do this at the same time, without knowing each other."
+   ],
+   "metrics": {
+    "step": "kubelets",
+    "pod": "3 starting"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -2.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "node 1",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "sand",
+      "label": "node 2",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "node 3",
+      "w": 3.2,
+      "d": 3.2
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -2.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦"
+     }
+    },
+    "links": {
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    5
+   ]
+  },
+  {
+   "short": "Report",
+   "chapter": "solution",
+   "title": "5. Status goes back",
+   "body": [
+    "The containers run, the health check is good, and the kubelets report. The ReplicaSet loop now sees \"want 3, have 3\" and rests.",
+    "If you type `kubectl get pods`, you see 3 times Running."
+   ],
+   "metrics": {
+    "step": {
+     "value": "nobody, all fine",
+     "tone": "good"
+    },
+    "pod": {
+     "value": "3 Running",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "3 pods Running",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "a": {
+      "type": "server",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "violet",
+      "label": "API server"
+     },
+     "u": {
+      "type": "person",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       "get pods"
+      ]
+     }
+    },
+    "links": {
+     "z>a": {
+      "from": "z",
+      "to": "a",
+      "label": "status"
+     },
+     "a>u": {
+      "from": "a",
+      "to": "u"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>a",
+       "a>u"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    6
+   ]
+  },
+  {
+   "short": "Loosely tied",
+   "chapter": "insight",
+   "title": "Nobody gives orders to anybody",
+   "body": [
+    "Look again: no part called the next one. Each only watched the API server and reacted when something in its area changed.",
+    "That is why the system survives restarts. A part that was away simply looks at the current state and continues."
+   ],
+   "metrics": {
+    "step": "nobody, all fine",
+    "pod": "3 Running"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -0.5,
+      "y": -0.5,
+      "color": "violet",
+      "label": "API server"
+     },
+     "b": {
+      "type": "gear",
+      "x": -6.5,
+      "y": 2.5,
+      "color": "orange",
+      "label": "controllers"
+     },
+     "c": {
+      "type": "gear",
+      "x": 2.5,
+      "y": -6.5,
+      "color": "blue",
+      "label": "scheduler"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.0,
+      "y": 4.0,
+      "color": "teal",
+      "label": "kubelets"
+     }
+    },
+    "links": {
+     "b>a": {
+      "from": "b",
+      "to": "a",
+      "label": "watch"
+     },
+     "c>a": {
+      "from": "c",
+      "to": "a",
+      "label": "watch"
+     },
+     "d>a": {
+      "from": "d",
+      "to": "a",
+      "label": "watch"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "d>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Kubernetes is not a chain of commands. It is a group of watchers around one notice board."
+   },
+   "sources": [
+    6
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The path in five steps",
+   "body": [
+    "Check, create, place, start, report. When something hangs, ask at which step it stopped. That gives you the right place to look."
+   ],
+   "metrics": {
+    "step": {
+     "value": "done",
+     "tone": "good"
+    },
+    "pod": {
+     "value": "3 Running",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Stuck? Where?",
+      "lines": [
+       "error at apply    API server checks",
+       "no pods           controller",
+       "Pending           scheduler",
+       "ImagePullBackOff  kubelet, registry",
+       "CrashLoopBackOff  your program"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    6,
+    7
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

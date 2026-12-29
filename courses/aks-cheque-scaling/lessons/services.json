@@ -1,0 +1,723 @@
+{
+ "title": "Services and Gateways",
+ "summary": "Give changing pods one stable name, and let branches in from outside.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "find",
+   "label": "How callers find it"
+  },
+  {
+   "id": "out",
+   "label": "Open to outside"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why pods need a Service",
+   "step": 2
+  },
+  {
+   "text": "How labels connect things",
+   "step": 3
+  },
+  {
+   "text": "ClusterIP versus LoadBalancer",
+   "step": 4
+  },
+  {
+   "text": "What a gateway does",
+   "step": 5
+  },
+  {
+   "text": "Ingress or Gateway API",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Service",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  {
+   "title": "Kubernetes: Gateway API",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+  },
+  {
+   "title": "Kubernetes: Ingress",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Lost address",
+   "chapter": "problem",
+   "title": "The address changed again",
+   "body": [
+    "Harbour Bank also has an **upload API** where branches send cheque images. It runs in 3 pods, and the mobile app uses pod address 10.0.1.7.",
+    "After the update that pod is gone, and uploads fail."
+   ],
+   "metrics": {
+    "find": {
+     "value": "pod address",
+     "tone": "bad"
+    },
+    "out": "no"
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "branch app"
+     },
+     "a": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "10.0.1.7",
+      "size": 0.8,
+      "state": "off",
+      "tags": [
+       {
+        "text": "gone",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "10.0.2.3",
+      "size": 0.8
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "10.0.2.4",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "b>a": {
+      "from": "b",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>a"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Service",
+   "chapter": "technique",
+   "title": "A Service is a name that stays",
+   "body": [
+    "A **Service** has a fixed name and a fixed internal address. Callers use `upload-api`, and the Service sends each request to one of the pods behind it.",
+    "Pods can come and go. The name does not change."
+   ],
+   "metrics": {
+    "find": {
+     "value": "upload-api",
+     "tone": "good"
+    },
+    "out": "no"
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "branch app"
+     },
+     "a": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "10.0.1.7",
+      "size": 0.8,
+      "state": "off"
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "10.0.2.3",
+      "size": 0.8
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "10.0.2.4",
+      "size": 0.8
+     },
+     "s": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 1.0,
+      "color": "teal",
+      "label": "Service upload-api",
+      "size": 1.2
+     }
+    },
+    "links": {
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     },
+     "s>c": {
+      "from": "s",
+      "to": "c"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>s",
+       "s>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>s",
+       "s>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Labels",
+   "chapter": "technique",
+   "title": "It finds pods by label",
+   "body": [
+    "The Service does not keep a list of pods. It has a **selector**, for example `app: upload-api`. Every ready pod with that label is included automatically.",
+    "When autoscaling adds a pod, traffic reaches it with no extra work."
+   ],
+   "metrics": {
+    "find": "upload-api",
+    "out": "no"
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "branch app"
+     },
+     "a": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "10.0.3.8",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "app: upload-api",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "10.0.2.3",
+      "size": 0.8,
+      "tags": [
+       "app: upload-api"
+      ]
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "10.0.2.4",
+      "size": 0.8
+     },
+     "s": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 1.0,
+      "color": "teal",
+      "label": "Service upload-api",
+      "size": 1.2
+     }
+    },
+    "links": {
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     },
+     "s>c": {
+      "from": "s",
+      "to": "c"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     },
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>s",
+       "s>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>s",
+       "s>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>s",
+       "s>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "If a Service sends no traffic, check that labels and selector really match."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Inside only",
+   "chapter": "problem",
+   "title": "But it only works inside the cluster",
+   "body": [
+    "The normal type is **ClusterIP**, reachable only from inside. That is right for internal calls, but the branches are outside.",
+    "The type **LoadBalancer** asks Azure for a load balancer with its own address. One per Service becomes messy."
+   ],
+   "metrics": {
+    "find": "upload-api",
+    "out": {
+     "value": "not yet",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "branch app"
+     },
+     "w": {
+      "type": "shield",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "cluster edge",
+      "tags": [
+       {
+        "text": "no entry",
+        "tone": "red"
+       }
+      ]
+     },
+     "s": {
+      "type": "tile",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "teal",
+      "label": "upload-api",
+      "size": 1.2
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -6.0,
+      "color": "blue",
+      "size": 0.7
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -3.0,
+      "color": "blue",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "b>w": {
+      "from": "b",
+      "to": "w"
+     },
+     "s>c": {
+      "from": "s",
+      "to": "c"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>w"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "One front door",
+   "chapter": "solution",
+   "title": "One gateway for everything",
+   "body": [
+    "A **gateway** is one entry point that looks at the web address and path, then forwards to the right Service. It is also a good place for TLS certificates.",
+    "`/upload` goes to the upload API, `/status` goes to the status API."
+   ],
+   "metrics": {
+    "find": "upload-api",
+    "out": {
+     "value": "one door",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "person",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "sand",
+      "label": "branch app"
+     },
+     "g": {
+      "type": "shield",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "gateway",
+      "tags": [
+       "TLS"
+      ]
+     },
+     "s1": {
+      "type": "tile",
+      "x": 0.0,
+      "y": -4.0,
+      "color": "teal",
+      "label": "upload-api"
+     },
+     "s2": {
+      "type": "tile",
+      "x": 4.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "status-api"
+     },
+     "p1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -7.5,
+      "color": "blue",
+      "size": 0.7
+     },
+     "p2": {
+      "type": "hex",
+      "x": 7.5,
+      "y": -3.5,
+      "color": "violet",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "b>g": {
+      "from": "b",
+      "to": "g"
+     },
+     "g>s1": {
+      "from": "g",
+      "to": "s1",
+      "label": "/upload"
+     },
+     "g>s2": {
+      "from": "g",
+      "to": "s2",
+      "label": "/status"
+     },
+     "s1>p1": {
+      "from": "s1",
+      "to": "p1"
+     },
+     "s2>p2": {
+      "from": "s2",
+      "to": "p2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>g",
+       "g>s1",
+       "s1>p1"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b>g",
+       "g>s2",
+       "s2>p2"
+      ],
+      "kind": "u",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Which API",
+   "chapter": "insight",
+   "title": "Ingress is the old way, Gateway API the new",
+   "body": [
+    "You will see **Ingress** in many tutorials. It still works, but its API is frozen, so no new features come. The Kubernetes project recommends the **Gateway API** for new work.",
+    "For a new project in 2026, start with the Gateway API."
+   ],
+   "metrics": {
+    "find": "upload-api",
+    "out": "Gateway API"
+   },
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "building",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "Ingress",
+      "height": 1.4,
+      "tags": [
+       "frozen"
+      ]
+     },
+     "g": {
+      "type": "building",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "Gateway API",
+      "tags": [
+       {
+        "text": "recommended",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "i>g": {
+      "from": "i",
+      "to": "g",
+      "label": "move here"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i>g"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Our worker",
+   "chapter": "tradeoff",
+   "title": "The cheque reader needs no Service at all",
+   "body": [
+    "Nobody calls the cheque reader. It pulls work from a queue by itself. So it has no Service and no open port.",
+    "Fewer doors means less to protect. Do not add a Service just because tutorials always do."
+   ],
+   "metrics": {
+    "find": "not needed",
+    "out": {
+     "value": "no",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "queue"
+     },
+     "w": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "cheque reader",
+      "tags": [
+       {
+        "text": "no open port",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w",
+      "label": "it pulls"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>w"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Programs that pull work need no Service. Programs that are called do."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Stable name inside, one door outside",
+   "body": [
+    "Service for a steady name, labels to connect, gateway for the outside world, and nothing for workers that only pull.",
+    "Next: where do passwords and settings go?"
+   ],
+   "metrics": {
+    "find": {
+     "value": "by name",
+     "tone": "good"
+    },
+    "out": {
+     "value": "one door",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who needs what",
+      "lines": [
+       "upload API     Service + gateway",
+       "status API     Service + gateway",
+       "cheque reader  nothing, it pulls"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

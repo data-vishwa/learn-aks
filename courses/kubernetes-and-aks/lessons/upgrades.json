@@ -1,0 +1,662 @@
+{
+ "title": "Upgrades",
+ "summary": "Keep Kubernetes young without closing the shop.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ver",
+   "label": "Version"
+  },
+  {
+   "id": "web",
+   "label": "Web pods"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why you must upgrade often",
+   "step": 1
+  },
+  {
+   "text": "The order of an upgrade",
+   "step": 2
+  },
+  {
+   "text": "Cordon and drain",
+   "step": 3
+  },
+  {
+   "text": "What a disruption budget does",
+   "step": 4
+  },
+  {
+   "text": "How a budget blocks an upgrade",
+   "step": 5
+  },
+  {
+   "text": "What a removed API is",
+   "step": 6
+  },
+  {
+   "text": "Version upgrade versus node image",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Upgrade an AKS cluster",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/upgrade-aks-cluster"
+  },
+  {
+   "title": "Kubernetes: Disruptions",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "It ages",
+   "chapter": "problem",
+   "title": "Versions have an end",
+   "body": [
+    "Kubernetes gets some new versions each year, and old ones lose support. Then there are no security fixes any more.",
+    "On AKS you may not jump: 1.33 to 1.34 to 1.35, one after another. If you wait long, you have a long way."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "1.33",
+     "tone": "bad"
+    },
+    "web": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "red",
+      "label": "1.33",
+      "tags": [
+       "you"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "sand",
+      "label": "1.34"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "sand",
+      "label": "1.35"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "1.36"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Order",
+   "chapter": "technique",
+   "title": "Control plane first, nodes after",
+   "body": [
+    "The control plane is upgraded first, then the node pools. Nodes may be up to 3 minor versions behind, but never in front.",
+    "So you can do the brain on Monday and the pools during the week, one by one."
+   ],
+   "metrics": {
+    "ver": "mixed, allowed",
+    "web": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "control plane",
+      "tags": [
+       "1st"
+      ]
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "teal",
+      "label": "system pool",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "blue",
+      "label": "user pool",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -7.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp4": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "2nd"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c",
+      "label": "3rd"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Drain",
+   "chapter": "technique",
+   "title": "How one node is replaced",
+   "body": [
+    "A new node joins. The old one is **cordoned**, so no new pods come. Then it is **drained**: its pods stop politely and start on other nodes. Then it is deleted.",
+    "Your app only sees some restarts, if it stops cleanly."
+   ],
+   "metrics": {
+    "ver": "mixed, allowed",
+    "web": "moving"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "old node",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "new node",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "pods move"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Budget",
+   "chapter": "solution",
+   "title": "PodDisruptionBudget",
+   "body": [
+    "Two of your three web pods are on the same node. A **PodDisruptionBudget** with `minAvailable: 2` says: always keep 2. So the drain takes one, waits for its replacement, then takes the next.",
+    "It protects in planned work, not in a power cut."
+   ],
+   "metrics": {
+    "ver": "mixed, allowed",
+    "web": {
+     "value": "2 or 3",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "drain: one by one",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "keep 2"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "other nodes",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Stuck",
+   "chapter": "tradeoff",
+   "title": "Too strict, and nothing moves",
+   "body": [
+    "With 3 pods and `minAvailable: 3`, no pod may leave. The upgrade waits and fails. The same with one single pod and `minAvailable: 1`.",
+    "Leave always room for one. And run at least 2 copies of everything important."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "stuck",
+     "tone": "bad"
+    },
+    "web": "3"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "shield",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "keep 3 of 3"
+     },
+     "u": {
+      "type": "gear",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "grey",
+      "label": "upgrade",
+      "state": "off",
+      "tags": [
+       {
+        "text": "stuck",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "s>u": {
+      "from": "s",
+      "to": "u"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>u"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "One copy plus a strict budget is the most common reason for a blocked upgrade."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Old API",
+   "chapter": "problem",
+   "title": "Files that stop working",
+   "body": [
+    "Some Kubernetes versions remove old API versions. A file with an old `apiVersion` worked for years, and after the upgrade it is refused.",
+    "Check for removed APIs before each upgrade, first on a test cluster."
+   ],
+   "metrics": {
+    "ver": "new",
+    "web": "3"
+   },
+   "scene": {
+    "entities": {
+     "f": {
+      "type": "papers",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "old apiVersion"
+     },
+     "a": {
+      "type": "server",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "new API server",
+      "tags": [
+       {
+        "text": "not known any more",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "f>a": {
+      "from": "f",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "f>a"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "Two updates",
+   "chapter": "technique",
+   "title": "Version and node image are different",
+   "body": [
+    "The Kubernetes version changes some times a year. The **node image**, the Linux below it with security fixes, comes much more often.",
+    "AKS can do both automatically in a time window that you choose. Use it, at least for node images."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "up to date",
+     "tone": "good"
+    },
+    "web": "3"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Two kinds",
+      "lines": [
+       "Kubernetes version  new features, may break",
+       "node image          security fixes, low risk",
+       "=both                in a maintenance window"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Often, small, tested",
+   "body": [
+    "Test cluster, control plane, pools one by one, budgets with room for one, and a quiet night."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "supported",
+     "tone": "good"
+    },
+    "web": {
+     "value": "3",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Checklist",
+      "lines": [
+       "1  removed APIs checked",
+       "2  test cluster first",
+       "3  2+ copies, sane budgets",
+       "4  free quota and addresses",
+       "5  control plane, then pools"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its load and its timings are invented for the course"
+}

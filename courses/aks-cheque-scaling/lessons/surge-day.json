@@ -1,0 +1,1042 @@
+{
+ "title": "Surge Day, Minute by Minute",
+ "summary": "50,000 cheques land at 11:00:00. Watch every loop you have learned do its part.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "Waiting"
+  },
+  {
+   "id": "run",
+   "label": "Pods running"
+  },
+  {
+   "id": "node",
+   "label": "Nodes"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What the queue does at the first second",
+   "step": 2
+  },
+  {
+   "text": "What happens in the first minute",
+   "step": 3
+  },
+  {
+   "text": "Which part was slow",
+   "step": 4
+  },
+  {
+   "text": "Why it stops at 24 pods",
+   "step": 5
+  },
+  {
+   "text": "Why the dead node lost nothing",
+   "step": 6
+  },
+  {
+   "text": "When the day is really finished",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  },
+  {
+   "title": "KEDA: Azure Service Bus scaler",
+   "url": "https://keda.sh/docs/2.17/scalers/azure-service-bus/"
+  },
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler settings",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler"
+  },
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  }
+ ],
+ "steps": [
+  {
+   "short": "10:59",
+   "chapter": "setup",
+   "title": "Quiet morning",
+   "body": [
+    "One reader pod on one node. About one cheque every few seconds. Three system nodes hold DNS and KEDA.",
+    "Minimum 1 pod, maximum 24, `messageCount` 120. Nobody is looking at the screen."
+   ],
+   "metrics": {
+    "q": "about 0",
+    "run": "1",
+    "node": "1"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "green",
+      "label": "queue",
+      "height": 0.3
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "c",
+      "rate": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "short": "11:00:00",
+   "chapter": "problem",
+   "title": "The file lands",
+   "body": [
+    "A company sends its whole month in one transfer. The upload side saves 50,000 images and puts 50,000 tickets in the queue.",
+    "Nothing breaks. The line is just very long. One pod continues with its 30 a minute."
+   ],
+   "metrics": {
+    "q": {
+     "value": "50,000",
+     "tone": "bad"
+    },
+    "run": "1",
+    "node": "1"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.6,
+      "tags": [
+       {
+        "text": "50k",
+        "tone": "red"
+       }
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "11:00:45",
+   "chapter": "technique",
+   "title": "KEDA asks for 24",
+   "body": [
+    "KEDA sees the long queue at its next check. The HPA goes 5, 10, 20, 24 in steps of 15 seconds. Node 1 is full with 7 pods.",
+    "17 pods are Pending. The cluster autoscaler has already ordered 3 more nodes."
+   ],
+   "metrics": {
+    "q": "49,900",
+    "run": "7",
+    "node": "1, 3 coming"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.6
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "w": {
+      "type": "zone",
+      "x": 5.0,
+      "y": 5.0,
+      "color": "grey",
+      "label": "17 Pending",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "wp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp2": {
+      "type": "hex",
+      "x": 5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp3": {
+      "type": "hex",
+      "x": 5.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp4": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp5": {
+      "type": "hex",
+      "x": 3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp6": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp7": {
+      "type": "hex",
+      "x": 3.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "wp8": {
+      "type": "hex",
+      "x": 6.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "c",
+      "rate": 2.0
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "short": "11:03:50",
+   "chapter": "technique",
+   "title": "New machines join",
+   "body": [
+    "The nodes are ready. They download the image, and that is why we kept it small.",
+    "Between 11:01 and 11:04 we were slow, only 7 pods. That gap cost about 3 minutes. Placeholder pods could have hidden most of it."
+   ],
+   "metrics": {
+    "q": "49,200",
+    "run": "7 → 24",
+    "node": {
+     "value": "4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.6
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "nodes 1 to 4",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "c",
+      "rate": 3.0
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "11:04:10",
+   "chapter": "solution",
+   "title": "Full speed, by design not the maximum",
+   "body": [
+    "24 pods run and send 12 cheques a second. Azure AI allows 15, so there is air for retries.",
+    "The shared limiter holds everyone at 12. A few 429 errors come, the pods wait and try again."
+   ],
+   "metrics": {
+    "q": "49,000",
+    "run": {
+     "value": "24",
+     "tone": "good"
+    },
+    "node": {
+     "value": "4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.4
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "nodes 1 to 4",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "12 per second"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "a",
+      "rate": 5.0
+     }
+    ]
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "11:30",
+   "chapter": "problem",
+   "title": "One node dies",
+   "body": [
+    "A machine fails, with 6 readers and up to 24 half-done cheques. Within a minute their locks end, and other pods take the tickets.",
+    "Two of them were already saved. The unique key refuses the second save. New pods start on the other nodes, with a new machine after some minutes."
+   ],
+   "metrics": {
+    "q": "30,400",
+    "run": "18, then 24",
+    "node": "3, then 4"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.4
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "18 readers left",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "12 per second"
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "x": {
+      "type": "server",
+      "x": 6.5,
+      "y": 5.5,
+      "color": "grey",
+      "label": "dead node",
+      "state": "off",
+      "tags": [
+       {
+        "text": "24 retried",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "a",
+      "rate": 5.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "12:13",
+   "chapter": "solution",
+   "title": "The queue is empty",
+   "body": [
+    "Without the broken node it would be done at 12:12. With it, a few minutes more. The HPA waits for calm, and the pods finish their work and leave.",
+    "Some 10 minutes later the empty nodes are gone. Only node 1 stays."
+   ],
+   "metrics": {
+    "q": {
+     "value": "0",
+     "tone": "good"
+    },
+    "run": "1",
+    "node": {
+     "value": "4, then 1",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "green",
+      "label": "queue",
+      "height": 0.3
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "c",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "12:15",
+   "chapter": "tradeoff",
+   "title": "And 2,000 cheques wait for people",
+   "body": [
+    "The machines did 48,000 alone. 2,000 are on the review screen, which is about 33 hours of work.",
+    "The five extra reviewers, planned last week, finish by evening. Without them this success would be a failure for 2,000 customers."
+   ],
+   "metrics": {
+    "q": "0",
+    "run": "1",
+    "node": "1"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "cylinder",
+      "x": -5.5,
+      "y": 2.5,
+      "color": "green",
+      "label": "48,000 done",
+      "height": 2.4
+     },
+     "r": {
+      "type": "papers",
+      "x": 2.0,
+      "y": 1.0,
+      "color": "orange",
+      "label": "2,000 to review",
+      "height": 1.6
+     },
+     "p": {
+      "type": "person",
+      "x": 6.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "5 reviewers"
+     }
+    },
+    "links": {
+     "r>p": {
+      "from": "r",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>p"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "The day is finished when the last cheque is decided, not when the queue is empty."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Many small loops, one calm day",
+   "body": [
+    "Nobody typed a command. Each loop did only its small part, and the design held, because the limits were calculated before."
+   ],
+   "metrics": {
+    "q": {
+     "value": "0",
+     "tone": "good"
+    },
+    "run": {
+     "value": "1",
+     "tone": "good"
+    },
+    "node": {
+     "value": "1",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The surge in 6 lines",
+      "lines": [
+       "11:00:00     50,000 tickets",
+       "11:00:45     24 pods wanted, 7 run",
+       "11:03:50     4 nodes ready",
+       "11:04:10     24 pods, 12 per second",
+       "about 12:15  queue empty",
+       "=evening      last review finished"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    4,
+    5
+   ]
+  }
+ ],
+ "illustrative": "volumes are invented; the timings come from a simulation with the documented KEDA, HPA and autoscaler defaults, 8 s per cheque and 3 minutes per new node"
+}

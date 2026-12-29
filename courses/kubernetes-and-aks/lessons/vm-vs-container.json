@@ -1,0 +1,475 @@
+{
+ "title": "From Machines to Containers",
+ "summary": "Follow the history: one app per machine, then virtual machines, then containers.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "use",
+   "label": "Machine used"
+  },
+  {
+   "id": "start",
+   "label": "Start time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a virtual machine is",
+   "step": 2
+  },
+  {
+   "text": "What a container is",
+   "step": 4
+  },
+  {
+   "text": "Why containers run the same everywhere",
+   "step": 5
+  },
+  {
+   "text": "Why we use both together",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Kubernetes: Overview",
+   "url": "https://kubernetes.io/docs/concepts/overview/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "One each",
+   "chapter": "problem",
+   "title": "One app on one machine",
+   "body": [
+    "Long ago every app got its own machine, because two apps on one machine disturbed each other. One needs Java 8, another needs Java 17.",
+    "Most of these machines were almost idle, but you paid for all."
+   ],
+   "metrics": {
+    "use": {
+     "value": "about 5%",
+     "tone": "bad"
+    },
+    "start": {
+     "value": "weeks to buy",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "shop",
+      "tags": [
+       "8% busy"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "email",
+      "tags": [
+       "5% busy"
+      ]
+     },
+     "c": {
+      "type": "server",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "reports",
+      "tags": [
+       "2% busy"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "VMs",
+   "chapter": "technique",
+   "title": "Cut one machine into several",
+   "body": [
+    "A **virtual machine** (VM) is a pretend computer inside a real one. A program called the **hypervisor** divides the hardware.",
+    "Each VM has its own complete operating system, so apps are well separated. Azure rents you exactly this."
+   ],
+   "metrics": {
+    "use": {
+     "value": "about 50%",
+     "tone": "good"
+    },
+    "start": "minutes"
+   },
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "tile",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "grey",
+      "label": "real machine + hypervisor",
+      "size": 2.0
+     },
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 1.5,
+      "color": "orange",
+      "label": "VM 1",
+      "height": 1.6,
+      "tags": [
+       "own OS"
+      ]
+     },
+     "b": {
+      "type": "building",
+      "x": -3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "VM 2",
+      "height": 1.6,
+      "tags": [
+       "own OS"
+      ]
+     },
+     "c": {
+      "type": "building",
+      "x": 1.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "VM 3",
+      "height": 1.6,
+      "tags": [
+       "own OS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Heavy",
+   "chapter": "problem",
+   "title": "Each VM carries a full system",
+   "body": [
+    "Three VMs means three operating systems to boot, patch and feed with memory. A small 50 MB program travels with several gigabytes of system.",
+    "For 40 small services this is a lot of luggage."
+   ],
+   "metrics": {
+    "use": "about 50%",
+    "start": {
+     "value": "minutes",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "VM: system + app",
+      "height": 2.6
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "the app itself",
+      "height": 0.2
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Container",
+   "chapter": "solution",
+   "title": "Share the system, separate the app",
+   "body": [
+    "A **container** is a normal process that is put in its own closed space. It has its own files and its own network, but shares the **kernel** of the machine, the core of the operating system.",
+    "No second system to boot, so it starts very quickly."
+   ],
+   "metrics": {
+    "use": {
+     "value": "high",
+     "tone": "good"
+    },
+    "start": {
+     "value": "seconds",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "tile",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "grey",
+      "label": "one machine, one kernel",
+      "size": 2.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "shop",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "email",
+      "size": 0.8
+     },
+     "c": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "reports",
+      "size": 0.8
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Same all over",
+   "chapter": "solution",
+   "title": "It runs the same everywhere",
+   "body": [
+    "The container brings its own Java, its libraries and its files. So it behaves the same on a laptop, in test and in Azure.",
+    "The famous sentence \"but it works on my machine\" mostly disappears."
+   ],
+   "metrics": {
+    "use": "high",
+    "start": "seconds"
+   },
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "coins",
+      "x": -2.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "one package",
+      "height": 0.8
+     },
+     "a": {
+      "type": "screen",
+      "x": -2.0,
+      "y": 6.0,
+      "color": "green",
+      "label": "laptop"
+     },
+     "b": {
+      "type": "server",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "test"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 6.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "Azure"
+     }
+    },
+    "links": {
+     "i>a": {
+      "from": "i",
+      "to": "a"
+     },
+     "i>b": {
+      "from": "i",
+      "to": "b"
+     },
+     "i>c": {
+      "from": "i",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i>a"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "i>b"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "i>c"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "A container packs the app together with everything it expects to find."
+   }
+  },
+  {
+   "short": "Thinner wall",
+   "chapter": "tradeoff",
+   "title": "VMs still have their place",
+   "body": [
+    "Because containers share the kernel, the wall between them is thinner than between VMs. For very sensitive or unknown code, people still use separate VMs.",
+    "In practice you use both: containers running **inside** VMs. AKS works exactly this way."
+   ],
+   "metrics": {
+    "use": {
+     "value": "high",
+     "tone": "good"
+    },
+    "start": "seconds"
+   },
+   "scene": {
+    "entities": {
+     "v": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "one VM",
+      "w": 6.0,
+      "d": 6.0
+     },
+     "vp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "vp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "vp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "vp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "vp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "s": {
+      "type": "shield",
+      "x": -4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "strong wall outside"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three steps in history",
+   "body": [
+    "Real machine, virtual machine, container. Each step uses the hardware better and starts faster.",
+    "Now open a container and see what is really in it."
+   ],
+   "metrics": {
+    "use": {
+     "value": "high",
+     "tone": "good"
+    },
+    "start": {
+     "value": "seconds",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who brings what",
+      "lines": [
+       "real machine  own hardware",
+       "VM            own operating system",
+       "container     own files, shared kernel"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course; start times are typical, not measured"
+}

@@ -1,0 +1,433 @@
+{
+ "title": "When Not to Use AKS",
+ "summary": "The most useful lesson: check if a simpler service would do the same job for you.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "ops",
+   "label": "Work for the team"
+  },
+  {
+   "id": "fit",
+   "label": "Fits our case"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Container Apps offers",
+   "step": 2
+  },
+  {
+   "text": "What carries over to any platform",
+   "step": 3
+  },
+  {
+   "text": "Four good reasons for AKS",
+   "step": 4
+  },
+  {
+   "text": "How to keep the door open",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Scaling in Azure Container Apps",
+   "url": "https://learn.microsoft.com/en-us/azure/container-apps/scale-app"
+  },
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Honest look",
+   "chapter": "problem",
+   "title": "We run one worker on a big platform",
+   "body": [
+    "Look at what we have: one upload API, one status API and one worker that is busy on some days. For this we run system nodes, upgrades, policies and drills.",
+    "The team has 4 people. Is this right?"
+   ],
+   "metrics": {
+    "ops": {
+     "value": "high",
+     "tone": "bad"
+    },
+    "fit": "maybe too big"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "violet",
+      "label": "AKS platform",
+      "height": 2.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "1 worker",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Container Apps",
+   "chapter": "technique",
+   "title": "The same idea without nodes",
+   "body": [
+    "**Azure Container Apps** runs your containers and can scale them with KEDA rules, also on a Service Bus queue. You do not see nodes and you do not upgrade a cluster.",
+    "The same image, the same queue and almost the same scaling rule."
+   ],
+   "metrics": {
+    "ops": {
+     "value": "low",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "good",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "orange",
+      "label": "queue"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Container Apps",
+      "tags": [
+       "KEDA rules inside"
+      ]
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "q>c": {
+      "from": "q",
+      "to": "c"
+     },
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>c",
+       "c>a"
+      ],
+      "kind": "c",
+      "rate": 2.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Not wasted",
+   "chapter": "insight",
+   "title": "What you learned still counts",
+   "body": [
+    "Queue first, locks, unique keys, the AI limit, the clean stop, the review line: all of it is the same on Container Apps.",
+    "The hard part of 50,000 cheques was never Kubernetes. It was the design around it."
+   ],
+   "metrics": {
+    "ops": "same design",
+    "fit": {
+     "value": "any",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Same on every platform",
+      "lines": [
+       "queue before work",
+       "one cheque, one unique key",
+       "pods = AI limit / pod speed",
+       "finish before you stop",
+       "plan the reviewers"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The platform changes. The limits and the duplicates do not."
+   }
+  },
+  {
+   "short": "Choose AKS if",
+   "chapter": "technique",
+   "title": "When AKS is the right answer",
+   "body": [
+    "AKS makes sense when you have many services from many teams, special network rules, your own models on GPUs, or a platform team that already runs it.",
+    "Then one more worker costs almost nothing, because the platform is already there."
+   ],
+   "metrics": {
+    "ops": {
+     "value": "shared by many",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "good",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "AKS",
+      "height": 2.4
+     },
+     "b": {
+      "type": "person",
+      "x": -7.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "many teams"
+     },
+     "c": {
+      "type": "shield",
+      "x": -2.5,
+      "y": 7.5,
+      "color": "orange",
+      "label": "strict network"
+     },
+     "d": {
+      "type": "gear",
+      "x": 3.0,
+      "y": -7.0,
+      "color": "teal",
+      "label": "GPU models"
+     },
+     "e": {
+      "type": "hex",
+      "x": 7.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "40 services"
+     }
+    },
+    "links": {
+     "b>a": {
+      "from": "b",
+      "to": "a"
+     },
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     },
+     "d>a": {
+      "from": "d",
+      "to": "a"
+     },
+     "e>a": {
+      "from": "e",
+      "to": "a"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Start simple",
+   "chapter": "solution",
+   "title": "You can move later",
+   "body": [
+    "Because everything is in a container and the state is outside, moving is not a new project. Start on Container Apps, and go to AKS when a real reason comes.",
+    "If your bank already has a good AKS platform, start there."
+   ],
+   "metrics": {
+    "ops": {
+     "value": "grows with need",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "good",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "start here"
+     },
+     "b": {
+      "type": "building",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "violet",
+      "label": "move when needed",
+      "height": 2.0
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "same image"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Write down the reason for AKS in one sentence. If you cannot, you do not need it yet."
+   }
+  },
+  {
+   "short": "Watch out",
+   "chapter": "tradeoff",
+   "title": "Simple also has limits",
+   "body": [
+    "With a simpler service you control less: the machines, some network details, the exact scaling. Its limits also change from time to time.",
+    "Check the current quotas and network options against the rules of your bank before you decide. This course did not test them for you."
+   ],
+   "metrics": {
+    "ops": "low",
+    "fit": "check first"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "your bank's rules"
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.5,
+      "y": -2.5,
+      "title": "Check first",
+      "lines": [
+       "network options",
+       "maximum copies",
+       "region",
+       "audit logs"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The whole course in one picture",
+   "body": [
+    "You can now explain how 5,000 becomes 50,000: accept fast, line up, scale on the line, respect the AI limit, never pay twice, plan the people, and pick the smallest platform that fits."
+   ],
+   "metrics": {
+    "ops": "your choice",
+    "fit": {
+     "value": "you can judge",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50,000 cheques, the short version",
+      "lines": [
+       "1  queue takes the shock",
+       "2  KEDA reads the line",
+       "3  AI limit sets the maximum",
+       "4  nodes arrive in minutes",
+       "5  unique key protects money",
+       "6  people finish the last 4%",
+       "=and maybe you do not need AKS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "volumes are invented; the timings come from a simulation with the documented KEDA, HPA and autoscaler defaults, 8 s per cheque and 3 minutes per new node; the scores are our judgement, not a measurement"
+}

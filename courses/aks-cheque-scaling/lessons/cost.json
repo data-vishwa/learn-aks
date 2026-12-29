@@ -1,0 +1,450 @@
+{
+ "title": "What 10x Costs",
+ "summary": "Find out which part of the bill really grows, and what you can do about it.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "ai",
+   "label": "AI per day"
+  },
+  {
+   "id": "node",
+   "label": "Worker node hours"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Which cost grows with cheques",
+   "step": 2
+  },
+  {
+   "text": "Why autoscaling saves money",
+   "step": 3
+  },
+  {
+   "text": "How to cut the AI bill",
+   "step": 4
+  },
+  {
+   "text": "Costs that never sleep",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Superdupr: Document Intelligence pricing, Oct 2026",
+   "url": "https://superdupr.com/blog/azure-document-intelligence-pricing"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler settings",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The question",
+   "chapter": "setup",
+   "title": "\"Will the bill also be 10x?\"",
+   "body": [
+    "The finance head hears 50,000 cheques and is worried. The honest answer has two parts, because Azure AI and the machines behave in different ways."
+   ],
+   "metrics": {
+    "ai": "?",
+    "node": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "person",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "finance head",
+      "tags": [
+       "10x bill?"
+      ]
+     },
+     "c": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "?",
+      "height": 2.4
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "AI is linear",
+   "chapter": "technique",
+   "title": "The AI bill is exactly 10x",
+   "body": [
+    "You pay per page. At the reported price of about 10 dollars per 1,000 pages for a prebuilt model, 5,000 cheques cost about **$50** and 50,000 cost about **$500**.",
+    "Scaling well does not change this. The number of cheques decides it."
+   ],
+   "metrics": {
+    "ai": "$50 → $500",
+    "node": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "5,000",
+      "height": 0.3,
+      "tags": [
+       "$50"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "50,000",
+      "height": 3.0,
+      "tags": [
+       "$500"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Check the official Azure price page for your region and your contract before you use these numbers."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Nodes are not",
+   "chapter": "insight",
+   "title": "The machine bill grows only a little",
+   "body": [
+    "On the surge day our worker pool goes from 1 node to 4 for a bit more than an hour, then back. In our simulation it is about **28 node hours** in the day.",
+    "Keeping 4 nodes always on is 96 node hours, every day."
+   ],
+   "metrics": {
+    "ai": "$500",
+    "node": {
+     "value": "28 (or 96)",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "autoscaled: 28 h",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "always 4 nodes: 96 h",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "bp7": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Pay for junk",
+   "chapter": "technique",
+   "title": "Biggest saving: do not send bad files",
+   "body": [
+    "If 6% of the files are blurry, empty or copies, you pay the AI for all of them. A cheap check before the call saves 3,000 calls on surge day, about $30.",
+    "Also never retry a broken file 10 times."
+   ],
+   "metrics": {
+    "ai": {
+     "value": "$470",
+     "tone": "good"
+    },
+    "node": "28 (or 96)"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "50,000",
+      "height": 2.4
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "teal",
+      "label": "quality + copy check"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "47,000 to AI"
+     }
+    },
+    "links": {
+     "a>f": {
+      "from": "a",
+      "to": "f"
+     },
+     "f>c": {
+      "from": "f",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>f",
+       "f>c"
+      ],
+      "kind": "c",
+      "rate": 2.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "Custom is 3x",
+   "chapter": "tradeoff",
+   "title": "A custom model costs more per cheque",
+   "body": [
+    "If your cheques need a custom model, the reported price is about 30 dollars per 1,000. The surge day becomes about **$1,500**, and the quiet day $150.",
+    "Compare it with the hours your people save, not with zero."
+   ],
+   "metrics": {
+    "ai": "$500 or $1,500",
+    "node": "28 (or 96)"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "prebuilt",
+      "height": 1.0,
+      "tags": [
+       "$500"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "custom",
+      "height": 3.0,
+      "tags": [
+       "$1500"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Fixed part",
+   "chapter": "technique",
+   "title": "The quiet days have a price too",
+   "body": [
+    "Three system nodes, the control plane tier, the gateway, logs and the database run all year, also when no cheque comes.",
+    "For a small load this fixed part can be larger than the AI bill. Remember this for the last lesson."
+   ],
+   "metrics": {
+    "ai": "$50 quiet",
+    "node": "24 + system"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "3 system nodes",
+      "height": 1.6
+     },
+     "b": {
+      "type": "building",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "violet",
+      "label": "control plane",
+      "height": 1.0
+     },
+     "c": {
+      "type": "building",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "orange",
+      "label": "logs",
+      "height": 1.2
+     },
+     "d": {
+      "type": "building",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "database",
+      "height": 1.4
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "AI follows cheques, nodes follow scaling",
+   "body": [
+    "Tell finance: the AI part grows with volume, the machine part only a little, and the fixed part does not move.",
+    "With 20 surge days a year it is about 2.7 million cheques, so near $27,000 for prebuilt AI at the reported price."
+   ],
+   "metrics": {
+    "ai": "$27,250 a year",
+    "node": "small"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "One year, 20 surge days",
+      "lines": [
+       "345 x 5,000          1,725,000",
+       "20 x 50,000          1,000,000",
+       "total cheques        2,725,000",
+       "=AI at $10 per 1,000    $27,250"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented for the course; node hours come from our simulation, AI prices from a third-party price page"
+}

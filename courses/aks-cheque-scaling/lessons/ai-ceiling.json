@@ -1,0 +1,736 @@
+{
+ "title": "The Azure AI Ceiling",
+ "summary": "More pods can make you slower. Find the real limit and design to it.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "send",
+   "label": "We send"
+  },
+  {
+   "id": "ok",
+   "label": "Azure AI allows"
+  },
+  {
+   "id": "err",
+   "label": "429 errors"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The default Azure AI limit",
+   "step": 2
+  },
+  {
+   "text": "How to calculate the maximum pods",
+   "step": 3
+  },
+  {
+   "text": "The second limit people forget",
+   "step": 4
+  },
+  {
+   "text": "Why one common rate limit helps",
+   "step": 5
+  },
+  {
+   "text": "How to raise the limit",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  },
+  {
+   "title": "KEDA: ScaledObject spec",
+   "url": "https://keda.sh/docs/2.17/reference/scaledobject-spec/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "40 pods?",
+   "chapter": "problem",
+   "title": "Let us try 40 pods",
+   "body": [
+    "At 24 pods we finish 50,000 cheques in about 70 minutes. A manager asks: why not 40 pods?",
+    "Each pod sends one cheque every 2 seconds. So 40 pods send **20 per second**."
+   ],
+   "metrics": {
+    "send": "20/s",
+    "ok": "?",
+    "err": "?"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "40 pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "z>a": {
+      "from": "z",
+      "to": "a",
+      "label": "20 per second"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>a"
+      ],
+      "kind": "a",
+      "rate": 5.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "The wall",
+   "chapter": "insight",
+   "title": "15 per second is the default",
+   "body": [
+    "A standard Document Intelligence resource accepts **15 analyze requests per second** by default. The other 5 get error **429, too many requests**.",
+    "They are retried, the retries also count, and now you have even more traffic."
+   ],
+   "metrics": {
+    "send": "20/s and more",
+    "ok": "15/s",
+    "err": {
+     "value": "every second",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "40 pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "15 per second"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "z>g": {
+      "from": "z",
+      "to": "g"
+     },
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>g",
+       "g>a"
+      ],
+      "kind": "a",
+      "rate": 3.0
+     },
+     {
+      "route": [
+       "z>g",
+       "-z>g"
+      ],
+      "kind": "x",
+      "rate": 1.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Work backwards",
+   "chapter": "technique",
+   "title": "The AI limit decides the pod count",
+   "body": [
+    "Do not use the full 15. Keep space for retries and take about 80%, so 12 per second. One pod does 0.5 per second.",
+    "12 ÷ 0.5 = **24 pods**. That is where our maximum came from."
+   ],
+   "metrics": {
+    "send": "12/s",
+    "ok": {
+     "value": "15/s",
+     "tone": "good"
+    },
+    "err": {
+     "value": "rare",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "From limit to pods",
+      "lines": [
+       "AI limit          15 / s",
+       "we use 80%        12 / s",
+       "one pod sends    0.5 / s",
+       "=maxReplicaCount       24"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Set the maximum pods from the slowest thing behind them, not from your budget."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Hidden limit",
+   "chapter": "problem",
+   "title": "Asking \"is it ready?\" also counts",
+   "body": [
+    "Every GET counts against a second limit, 50 per second by default. If each cheque is checked 2 times, 12 cheques a second make 24 GETs. Fine.",
+    "If a developer polls 5 times per cheque, that is 60. Over the limit, and nobody understands why."
+   ],
+   "metrics": {
+    "send": "12/s",
+    "ok": "15/s",
+    "err": "depends on polling"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "2 checks per cheque",
+      "lines": [
+       "12 x 2  24 / s",
+       "limit   50 / s",
+       "=result    fine"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "5 checks per cheque",
+      "lines": [
+       "12 x 5  60 / s",
+       "limit   50 / s",
+       "=result     429"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Wait 2 s, then 5, then 13. The answer also has a retry-after header. Use it."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Shared brake",
+   "chapter": "technique",
+   "title": "24 pods need one common brake",
+   "body": [
+    "If each pod only watches itself, a restart can send all of them at the same second. A **shared rate limiter**, for example a small counter in Redis, gives permits: 12 every second, no more.",
+    "A pod without a permit waits."
+   ],
+   "metrics": {
+    "send": {
+     "value": "12/s",
+     "tone": "good"
+    },
+    "ok": "15/s",
+    "err": {
+     "value": "rare",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "24 pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "12 permits / s"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "z>r": {
+      "from": "z",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>r",
+       "r>a"
+      ],
+      "kind": "a",
+      "rate": 2.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "Raise it",
+   "chapter": "solution",
+   "title": "Ask Azure for more, before you need it",
+   "body": [
+    "The limit can be raised. Switch on **autoscale** for the resource, then open a support request with your target. It is free, but it takes time and needs a reason.",
+    "With 30 per second allowed we could use 24, and 50,000 cheques take about 35 minutes."
+   ],
+   "metrics": {
+    "send": "24/s",
+    "ok": {
+     "value": "30/s",
+     "tone": "good"
+    },
+    "err": "rare"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "limit 15",
+      "height": 1.2,
+      "tags": [
+       "70 min"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "limit 30",
+      "height": 2.4,
+      "tags": [
+       {
+        "text": "35 min",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "support request"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Jump or ramp",
+   "chapter": "tradeoff",
+   "title": "Even a high limit dislikes a jump",
+   "body": [
+    "Microsoft advises to increase the load slowly, because the service also needs time to grow. Going from 0 to full in one second gives errors even when the daily total is fine.",
+    "Our nodes need 4 minutes to arrive, so we ramp up naturally. A slow start is useful here."
+   ],
+   "metrics": {
+    "send": "rising",
+    "ok": "30/s",
+    "err": {
+     "value": "few",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "minute 1",
+      "height": 0.5,
+      "tags": [
+       "3 / s"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "green",
+      "label": "minute 3",
+      "height": 0.9,
+      "tags": [
+       "5 / s"
+      ]
+     },
+     "c": {
+      "type": "coins",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "green",
+      "label": "minute 4",
+      "height": 1.8,
+      "tags": [
+       "10 / s"
+      ]
+     },
+     "d": {
+      "type": "coins",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "minute 5",
+      "height": 2.2,
+      "tags": [
+       "12 / s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Find the slowest part, then size to it",
+   "body": [
+    "Pods are easy to add. The AI limit is the real ceiling, then the people who review. Raise the ceiling first, and only then add pods."
+   ],
+   "metrics": {
+    "send": "12/s",
+    "ok": {
+     "value": "15/s",
+     "tone": "good"
+    },
+    "err": {
+     "value": "rare",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50,000 cheques",
+      "lines": [
+       "24 pods at 12 / s  70 min",
+       "48 pods at 24 / s  35 min",
+       "40 pods, limit 15  errors"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented; pod and node timings come from our small simulation using the documented defaults"
+}

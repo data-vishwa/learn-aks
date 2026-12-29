@@ -1,0 +1,706 @@
+{
+ "title": "Pod Life and Health",
+ "summary": "Read the status words, and set the three probes so Kubernetes knows the truth.",
+ "minutes": 9,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "st",
+   "label": "Status"
+  },
+  {
+   "id": "do",
+   "label": "Kubernetes does"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What each phase means",
+   "step": 1
+  },
+  {
+   "text": "How to read a crash loop",
+   "step": 2
+  },
+  {
+   "text": "What the liveness probe does",
+   "step": 4
+  },
+  {
+   "text": "What the readiness probe does",
+   "step": 5
+  },
+  {
+   "text": "What the startup probe does",
+   "step": 6
+  },
+  {
+   "text": "The most common probe mistake",
+   "step": 7
+  },
+  {
+   "text": "How to stop without errors",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Phases",
+   "chapter": "technique",
+   "title": "Pending, Running, Succeeded, Failed",
+   "body": [
+    "**Pending**: accepted, but waiting for a node or an image. **Running**: at least one container works. **Succeeded** and **Failed**: all containers ended, good or bad.",
+    "This is the first word to read when you look at a pod."
+   ],
+   "metrics": {
+    "st": "Pending → Running",
+    "do": "waits"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "Pending"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Running"
+     },
+     "c": {
+      "type": "tile",
+      "x": 2.5,
+      "y": -6.5,
+      "color": "blue",
+      "label": "Succeeded"
+     },
+     "d": {
+      "type": "tile",
+      "x": 7.0,
+      "y": -2.0,
+      "color": "red",
+      "label": "Failed"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Crash loop",
+   "chapter": "problem",
+   "title": "CrashLoopBackOff",
+   "body": [
+    "The program starts and stops, again and again. Kubernetes restarts it, but waits longer each time: 10 s, 20 s, 40 s, up to 5 minutes.",
+    "Common reasons: a missing setting, a wrong password, or a real bug. Read `kubectl logs --previous`."
+   ],
+   "metrics": {
+    "st": {
+     "value": "CrashLoopBackOff",
+     "tone": "bad"
+    },
+    "do": "restarts slowly"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "web",
+      "tags": [
+       {
+        "text": "CrashLoopBackOff",
+        "tone": "red"
+       }
+      ]
+     },
+     "w": {
+      "type": "panel",
+      "x": 3.0,
+      "y": -3.0,
+      "title": "Wait before restart",
+      "lines": [
+       "1st       10 s",
+       "2nd       20 s",
+       "3rd       40 s",
+       "=maximum  5 min"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Running?",
+   "chapter": "problem",
+   "title": "Running does not mean working",
+   "body": [
+    "The web pod shows Running. But it hangs: every page gives an error. Kubernetes only sees that the process exists.",
+    "You must teach it how to ask. For this there are three kinds of **probe**."
+   ],
+   "metrics": {
+    "st": {
+     "value": "Running, but broken",
+     "tone": "bad"
+    },
+    "do": "nothing"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "customer",
+      "tags": [
+       {
+        "text": "error page",
+        "tone": "red"
+       }
+      ]
+     },
+     "p": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "web",
+      "tags": [
+       "Running"
+      ]
+     }
+    },
+    "links": {
+     "u>p": {
+      "from": "u",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>p"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Liveness",
+   "chapter": "technique",
+   "title": "Liveness: restart me if I hang",
+   "body": [
+    "Kubernetes calls for example `/healthz` every 10 seconds. If it fails several times in a row, the container is restarted.",
+    "Keep the question simple: is my own program alive? Nothing more."
+   ],
+   "metrics": {
+    "st": "restarting",
+    "do": "restarts it"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "p": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "web",
+      "tags": [
+       {
+        "text": "no answer x3",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "k>p": {
+      "from": "k",
+      "to": "p",
+      "label": "/healthz"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>p"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Readiness",
+   "chapter": "technique",
+   "title": "Readiness: do not send me customers yet",
+   "body": [
+    "After the start, web needs 15 seconds to fill its cache. The **readiness** probe says \"not ready\", so no customer is sent to it. It is *not* restarted.",
+    "It works for the whole life, so a busy pod can also ask for a break."
+   ],
+   "metrics": {
+    "st": "Running, 1 of 2 ready",
+    "do": "holds traffic"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "tile",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "Service",
+      "size": 1.1
+     },
+     "a": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "web 1",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "ready",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "sand",
+      "label": "web 2",
+      "size": 0.8,
+      "tags": [
+       "not ready"
+      ]
+     }
+    },
+    "links": {
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>a"
+      ],
+      "kind": "u",
+      "rate": 1.2
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Startup",
+   "chapter": "technique",
+   "title": "Startup: some programs wake up slowly",
+   "body": [
+    "An old Java app needs 90 seconds to start. The liveness probe would kill it before it is ready, for ever.",
+    "The **startup** probe runs first, and the other two wait until it succeeds."
+   ],
+   "metrics": {
+    "st": "starting",
+    "do": "waits"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "startup",
+      "tags": [
+       "up to 120 s"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "liveness"
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "readiness"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "then"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c",
+      "label": "then"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "The trap",
+   "chapter": "tradeoff",
+   "title": "A wrong probe is worse than none",
+   "body": [
+    "Never let the liveness probe check the database. If the database is slow for one minute, all pods are restarted together, and a small problem becomes a full stop.",
+    "Liveness asks only about itself. Readiness may ask a bit more."
+   ],
+   "metrics": {
+    "st": {
+     "value": "all restarting",
+     "tone": "bad"
+    },
+    "do": {
+     "value": "makes it worse",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "slow database"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "all pods restart",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {
+     "d>z": {
+      "from": "d",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>z"
+      ],
+      "kind": "x",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A liveness probe that depends on another system can stop your whole app."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Goodbye",
+   "chapter": "technique",
+   "title": "How a pod is stopped",
+   "body": [
+    "Kubernetes sends a signal called **SIGTERM**, \"please finish\", and waits 30 seconds by default. Then it kills the program.",
+    "A good app stops taking new work, finishes the current work and exits. Many apps forget this, and customers see errors during each update."
+   ],
+   "metrics": {
+    "st": "Terminating",
+    "do": "waits, then kills"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "SIGTERM",
+      "tags": [
+       "please finish"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "up to 30 s"
+     },
+     "c": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "SIGKILL",
+      "tags": [
+       {
+        "text": "forced",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three probes, three actions",
+   "body": [
+    "Startup gives time, liveness restarts, readiness holds the traffic. And every app should listen to SIGTERM.",
+    "Now we are ready to run many pods."
+   ],
+   "metrics": {
+    "st": {
+     "value": "honest",
+     "tone": "good"
+    },
+    "do": {
+     "value": "the right thing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "If it fails",
+      "lines": [
+       "startup    restart, others wait",
+       "liveness   restart the container",
+       "readiness  no traffic, no restart",
+       "=on stop    SIGTERM, 30 s, kill"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

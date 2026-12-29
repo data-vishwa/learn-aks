@@ -1,0 +1,610 @@
+{
+ "title": "RBAC, Who May Do What",
+ "summary": "Give people and programs only the rights they need, and nothing by accident.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "who",
+   "label": "Who"
+  },
+  {
+   "id": "may",
+   "label": "May do"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The three parts of a rule",
+   "step": 2
+  },
+  {
+   "text": "Role and RoleBinding",
+   "step": 3
+  },
+  {
+   "text": "Role versus ClusterRole",
+   "step": 4
+  },
+  {
+   "text": "What a service account is",
+   "step": 5
+  },
+  {
+   "text": "Why there are no deny rules",
+   "step": 6
+  },
+  {
+   "text": "Which small rights are dangerous",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: RBAC",
+   "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+  },
+  {
+   "title": "Kubernetes: Secrets",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+  },
+  {
+   "title": "Microsoft: AKS access and identity",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-identity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "All admin",
+   "chapter": "problem",
+   "title": "Everybody is administrator",
+   "body": [
+    "At the start all 12 developers have full admin rights. On Friday someone deletes a namespace. He thought he was in the test cluster.",
+    "It was no bad person, only a normal human with too much power."
+   ],
+   "metrics": {
+    "who": "12 people",
+    "may": {
+     "value": "everything",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "developer",
+      "tags": [
+       {
+        "text": "full admin",
+        "tone": "red"
+       }
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "namespace deleted",
+      "w": 4.0,
+      "d": 4.0
+     }
+    },
+    "links": {
+     "a>n": {
+      "from": "a",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>n"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "Three words",
+   "chapter": "technique",
+   "title": "Who, what, on which",
+   "body": [
+    "**RBAC** means role based access control. A rule has three parts: **who** (a person, a group, a program), **may do what** (get, list, create, delete), on **which objects** (pods, secrets).",
+    "Example: search team, may get and list, pods."
+   ],
+   "metrics": {
+    "who": "12 people",
+    "may": "get, list pods"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "who"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "may do what",
+      "tags": [
+       "get + list"
+      ]
+     },
+     "c": {
+      "type": "papers",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "on which",
+      "tags": [
+       "pods"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Role + Binding",
+   "chapter": "technique",
+   "title": "Two objects make one rule",
+   "body": [
+    "A **Role** says what is allowed. A **RoleBinding** gives this Role to somebody. Separate, so you can use the same Role for many people.",
+    "Without a binding a Role does nothing."
+   ],
+   "metrics": {
+    "who": {
+     "value": "search team",
+     "tone": "good"
+    },
+    "may": "get, list pods"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "shield",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "Role: read pods"
+     },
+     "b": {
+      "type": "envelope",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "RoleBinding"
+     },
+     "p": {
+      "type": "person",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "sand",
+      "label": "search team"
+     }
+    },
+    "links": {
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "b>p": {
+      "from": "b",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>b",
+       "b>p"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Room or house",
+   "chapter": "technique",
+   "title": "One namespace, or the full cluster",
+   "body": [
+    "**Role** and **RoleBinding** work inside one namespace. **ClusterRole** and **ClusterRoleBinding** work for the whole cluster, also for things without a namespace, like nodes.",
+    "Choose the small one whenever possible."
+   ],
+   "metrics": {
+    "who": "search team",
+    "may": "get, list pods"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "green",
+      "label": "Role: only in shop",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "ClusterRole: everywhere",
+      "w": 6.0,
+      "d": 6.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp7": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp8": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Programs",
+   "chapter": "technique",
+   "title": "Pods have an identity too",
+   "body": [
+    "A program in a pod can also call the API server. Its identity is a **service account**. Each namespace has one called `default`.",
+    "Most apps never need the API server, so give them no rights at all."
+   ],
+   "metrics": {
+    "who": "service account",
+    "may": "get, list pods"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "web pod",
+      "tags": [
+       "service account"
+      ]
+     },
+     "a": {
+      "type": "server",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "s": {
+      "type": "shield",
+      "x": -4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "no rights needed"
+     }
+    },
+    "links": {
+     "p>a": {
+      "from": "p",
+      "to": "a",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>a"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Only plus",
+   "chapter": "insight",
+   "title": "There is no \"forbidden\"",
+   "body": [
+    "RBAC only adds rights. You cannot write \"everything, but not delete\". If two bindings give you rights, you have both together.",
+    "So start from zero and add. Taking away from a big role does not work."
+   ],
+   "metrics": {
+    "who": "service account",
+    "may": "the sum of all"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Rights add up",
+      "lines": [
+       "binding 1  read pods",
+       "binding 2  delete pods",
+       "=you have   read + delete"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "If someone can do too much, look for the binding that gives it. There is no rule to block it."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Hidden power",
+   "chapter": "tradeoff",
+   "title": "Small rights can be big",
+   "body": [
+    "Who may **create pods** in a namespace can start a pod that reads the Secrets of this namespace. Who may read Secrets has all passwords.",
+    "So these two rights are nearly admin. Check who has them."
+   ],
+   "metrics": {
+    "who": "service account",
+    "may": {
+     "value": "more than it looks",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "may create pods"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "own pod"
+     },
+     "c": {
+      "type": "envelope",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "all Secrets"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Test it: kubectl auth can-i delete pods --as asha -n shop"
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Start from zero, add small",
+   "body": [
+    "Role, binding, namespace, service account. In AKS you connect this with your company accounts, so people who leave lose access automatically.",
+    "We have the full Kubernetes now. Time for AKS."
+   ],
+   "metrics": {
+    "who": {
+     "value": "by group",
+     "tone": "good"
+    },
+    "may": {
+     "value": "only what is needed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pine Shop access",
+      "lines": [
+       "developers     read all in shop",
+       "pipeline       change Deployments",
+       "platform team  admin",
+       "web pod        nothing"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its numbers and its timings are invented for the course"
+}

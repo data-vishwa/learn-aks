@@ -1,0 +1,516 @@
+{
+ "title": "Requests and Limits",
+ "summary": "Two numbers per pod decide where it fits, how fast it runs and who is killed first.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "cpu",
+   "label": "CPU asked"
+  },
+  {
+   "id": "mem",
+   "label": "Memory asked"
+  },
+  {
+   "id": "fit",
+   "label": "Pods per node"
+  }
+ ],
+ "legend": [],
+ "goals": [
+  {
+   "text": "What a request means",
+   "step": 2
+  },
+  {
+   "text": "CPU limit versus memory limit",
+   "step": 3
+  },
+  {
+   "text": "How many pods really fit",
+   "step": 4
+  },
+  {
+   "text": "The order pods are evicted",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Resource Management",
+   "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+  },
+  {
+   "title": "Microsoft: AKS node resource reservations",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-resource-reservations"
+  },
+  {
+   "title": "Kubernetes: Pod QoS Classes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "No numbers",
+   "chapter": "problem",
+   "title": "Nobody said how much they need",
+   "body": [
+    "The cheque reader pods have no numbers at all. The scheduler thinks they need almost nothing and puts 20 of them on one node.",
+    "At 11 am all are busy, the node has no memory left, and pods start dying."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "none",
+     "tone": "bad"
+    },
+    "mem": {
+     "value": "none",
+     "tone": "bad"
+    },
+    "fit": {
+     "value": "20 (too many)",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "one node, no memory left",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Request",
+   "chapter": "technique",
+   "title": "A request is a reservation",
+   "body": [
+    "A **request** says \"keep this much for me\". The scheduler uses only requests, not real use, to decide if a pod fits.",
+    "We measured one reader and ask for half a CPU, written `500m`, and `1Gi` of memory."
+   ],
+   "metrics": {
+    "cpu": "0.5",
+    "mem": "1 GiB",
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "r": {
+      "type": "panel",
+      "x": 2.0,
+      "y": -2.0,
+      "title": "resources",
+      "lines": [
+       "requests:",
+       "  cpu: 500m",
+       "  memory: 1Gi"
+      ]
+     }
+    },
+    "links": {
+     "p>r": {
+      "from": "p",
+      "to": "r"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Limit",
+   "chapter": "technique",
+   "title": "A limit is a wall",
+   "body": [
+    "A **limit** is the maximum. The two resources behave very differently at the wall.",
+    "Too much CPU: the pod is **throttled**, only slowed down. Too much memory: the container is killed, shown as **OOMKilled**."
+   ],
+   "metrics": {
+    "cpu": "0.5",
+    "mem": "1 GiB",
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "CPU at limit",
+      "height": 2.0,
+      "tags": [
+       "slowed"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "memory at limit",
+      "height": 2.0,
+      "tags": [
+       {
+        "text": "OOMKilled",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Memory over the limit kills the container. The cheque it was reading must be safe somewhere else."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Node room",
+   "chapter": "technique",
+   "title": "A node never gives you 100%",
+   "body": [
+    "A 4 CPU node does not offer 4 CPUs. AKS keeps some for itself: 140 millicores of CPU on this size. Add our own monitoring agents, say 360 more.",
+    "So 3,500 millicores are left. At 500 each, that is **7 readers per node**."
+   ],
+   "metrics": {
+    "cpu": "0.5",
+    "mem": "1 GiB",
+    "fit": {
+     "value": "7",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "4 CPU node",
+      "lines": [
+       "total              4,000m",
+       "AKS keeps           -140m",
+       "our agents          -360m",
+       "left for pods      3,500m",
+       "=pods at 500m each       7"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Who dies first",
+   "chapter": "technique",
+   "title": "Numbers also decide the order of eviction",
+   "body": [
+    "When a node is short of memory, Kubernetes evicts by **QoS class**. Pods with no numbers go first. Pods with request below limit go next. Pods with request equal to limit are safest.",
+    "Our upload API should be in the last group."
+   ],
+   "metrics": {
+    "cpu": "0.5",
+    "mem": "1 GiB",
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "red",
+      "label": "BestEffort",
+      "height": 1.0,
+      "tags": [
+       {
+        "text": "first out",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "Burstable",
+      "height": 1.5,
+      "tags": [
+       "second"
+      ]
+     },
+     "c": {
+      "type": "shield",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "Guaranteed",
+      "height": 2.0,
+      "tags": [
+       {
+        "text": "last out",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "The waste",
+   "chapter": "tradeoff",
+   "title": "Asking too much is also a mistake",
+   "body": [
+    "If every reader asks for 2 CPUs but uses 0.4, a node holds 1 pod in place of 7. You pay for seven times the machines and most of them sleep.",
+    "Waiting on Azure AI needs very little CPU, so real numbers are often lower than people guess."
+   ],
+   "metrics": {
+    "cpu": "2 or 0.5",
+    "mem": "1 GiB",
+    "fit": "1 or 7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "asks 2 CPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "asks 0.5 CPU",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Watch real use for a week, set the request near the busy level, and check again after each big change."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Reserve honestly, cap memory",
+   "body": [
+    "Request for placing, limit for protecting. CPU over the limit is slow, memory over the limit is dead.",
+    "These numbers also drive autoscaling later. A wrong request makes both the pod count and the node count wrong."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "0.5",
+     "tone": "good"
+    },
+    "mem": {
+     "value": "1 GiB",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "7",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Our cheque reader",
+      "lines": [
+       "CPU request          500m",
+       "memory request        1Gi",
+       "memory limit          1Gi",
+       "=fits per 4 CPU node     7"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course; pod sizes and system overhead are examples, measure your own"
+}

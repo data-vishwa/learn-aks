@@ -1,0 +1,782 @@
+{
+ "title": "Namespaces and Labels",
+ "summary": "Keep order when a cluster has hundreds of objects and several teams.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "obj",
+   "label": "Objects seen"
+  },
+  {
+   "id": "by",
+   "label": "Sorted by"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a namespace is",
+   "step": 2
+  },
+  {
+   "text": "What you can limit per namespace",
+   "step": 3
+  },
+  {
+   "text": "What a namespace does not protect",
+   "step": 4
+  },
+  {
+   "text": "What labels are for",
+   "step": 5
+  },
+  {
+   "text": "How objects find each other",
+   "step": 6
+  },
+  {
+   "text": "Label versus annotation",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Namespaces",
+   "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+  },
+  {
+   "title": "Kubernetes: Network Policies",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+  },
+  {
+   "title": "Kubernetes: Labels and Selectors",
+   "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/"
+  },
+  {
+   "title": "Kubernetes: Service",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Chaos",
+   "chapter": "problem",
+   "title": "300 objects in one list",
+   "body": [
+    "Three teams use one cluster. `kubectl get pods` prints 300 lines. Two teams both have something called `web`, and one deletes the other's by mistake.",
+    "The cluster needs rooms and stickers."
+   ],
+   "metrics": {
+    "obj": {
+     "value": "300",
+     "tone": "bad"
+    },
+    "by": {
+     "value": "nothing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "everything in one place",
+      "w": 8.0,
+      "d": 8.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Rooms",
+   "chapter": "technique",
+   "title": "A namespace is a room",
+   "body": [
+    "A **namespace** divides one cluster into parts. Names must be unique only inside one namespace, so `shop/web` and `blog/web` can both exist.",
+    "A new cluster already has four, for example `default` and `kube-system`."
+   ],
+   "metrics": {
+    "obj": {
+     "value": "only yours",
+     "tone": "good"
+    },
+    "by": {
+     "value": "namespace",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "shop",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "blog",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "grey",
+      "label": "kube-system",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Budgets",
+   "chapter": "technique",
+   "title": "Rooms can have rules",
+   "body": [
+    "On a namespace you can say who may enter, and how much CPU and memory it may use in total, with a **ResourceQuota**.",
+    "So one team cannot use all machines by mistake."
+   ],
+   "metrics": {
+    "obj": "only yours",
+    "by": {
+     "value": "namespace + quota",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "shop",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap5": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "s": {
+      "type": "shield",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "orange",
+      "label": "max 20 CPU"
+     },
+     "b": {
+      "type": "zone",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "blog",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Not a wall",
+   "chapter": "tradeoff",
+   "title": "A namespace is not a security wall",
+   "body": [
+    "By default, a pod in `blog` can call a pod in `shop`, and all share the same nodes. A namespace is order, not protection.",
+    "For protection you add access rules and network rules. For really separate customers, use separate clusters."
+   ],
+   "metrics": {
+    "obj": "only yours",
+    "by": {
+     "value": "order, not safety",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "blog",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "shop",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "still possible"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Test and production in two namespaces of one cluster still share nodes and mistakes."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Stickers",
+   "chapter": "technique",
+   "title": "Labels are stickers on objects",
+   "body": [
+    "A **label** is a small key and value: `app: web`, `env: prod`, `team: search`. One object can have many.",
+    "Then you can ask: show me all pods with `app=web` and `env=prod`."
+   ],
+   "metrics": {
+    "obj": "only yours",
+    "by": "labels"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "web",
+      "tags": [
+       "env: prod",
+       "app: web"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "web",
+      "tags": [
+       "env: test",
+       "app: web"
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "search",
+      "tags": [
+       "env: prod",
+       "app: search"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "The glue",
+   "chapter": "insight",
+   "title": "Labels hold Kubernetes together",
+   "body": [
+    "A Deployment finds its pods by label. A Service finds its pods by label. Network rules too. There is no fixed wire between them.",
+    "That is very flexible. But one spelling mistake in a label, and the Service has zero pods."
+   ],
+   "metrics": {
+    "obj": "only yours",
+    "by": "labels"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "tile",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "teal",
+      "label": "Service: app=web",
+      "size": 1.1
+     },
+     "a": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "pod",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "app: web",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "grey",
+      "label": "pod",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "app: wbe",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>a"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "If two objects do not find each other, compare the label with the selector first."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Annotations",
+   "chapter": "technique",
+   "title": "Notes for tools: annotations",
+   "body": [
+    "An **annotation** looks like a label, but nobody searches by it. It is a note for people or tools, for example \"use this Azure identity\".",
+    "In AKS you will see many of them, because they control Azure features."
+   ],
+   "metrics": {
+    "obj": "only yours",
+    "by": "labels"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "envelope",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "label",
+      "tags": [
+       "used to find"
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "annotation",
+      "tags": [
+       "used to inform"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Rooms and stickers",
+   "body": [
+    "Namespaces divide, labels connect. Agree on 4 or 5 labels for the whole company early. It saves much searching later."
+   ],
+   "metrics": {
+    "obj": {
+     "value": "only yours",
+     "tone": "good"
+    },
+    "by": {
+     "value": "both",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Good first labels",
+      "lines": [
+       "app      web",
+       "env      prod",
+       "team     search",
+       "version  1.4.2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

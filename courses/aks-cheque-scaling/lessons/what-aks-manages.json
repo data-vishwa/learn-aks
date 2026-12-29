@@ -1,0 +1,507 @@
+{
+ "title": "What AKS Manages",
+ "summary": "See which half of Kubernetes Azure runs for you, and which half stays your job.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "you",
+   "label": "Your work"
+  },
+  {
+   "id": "sla",
+   "label": "API uptime promise"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Azure runs for you",
+   "step": 2
+  },
+  {
+   "text": "Where your nodes live",
+   "step": 3
+  },
+  {
+   "text": "Free, Standard or Premium",
+   "step": 4
+  },
+  {
+   "text": "AKS Automatic versus Standard",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Microsoft: AKS pricing tiers",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers"
+  },
+  {
+   "title": "Microsoft: Node auto-provisioning",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Do it yourself",
+   "chapter": "problem",
+   "title": "Running the brain is a full job",
+   "body": [
+    "If Harbour Bank builds its own cluster, it must install the API server and etcd on several machines, back them up, patch them and renew certificates.",
+    "The team has 4 people. They wanted to read cheques."
+   ],
+   "metrics": {
+    "you": {
+     "value": "everything",
+     "tone": "bad"
+    },
+    "sla": "none"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "team of 4",
+      "tags": [
+       {
+        "text": "tired",
+        "tone": "red"
+       }
+      ]
+     },
+     "a": {
+      "type": "server",
+      "x": -2.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "API servers"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "etcd + backup"
+     },
+     "s": {
+      "type": "gear",
+      "x": 4.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "schedulers"
+     }
+    },
+    "links": {
+     "t>a": {
+      "from": "t",
+      "to": "a"
+     },
+     "t>e": {
+      "from": "t",
+      "to": "e"
+     },
+     "t>s": {
+      "from": "t",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>a"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "t>s"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Managed half",
+   "chapter": "technique",
+   "title": "Azure takes the control plane",
+   "body": [
+    "**Azure Kubernetes Service (AKS)** is Kubernetes where Azure runs the control plane: API server, etcd, scheduler and controllers.",
+    "You talk to the API server as usual, but you never log in to those machines."
+   ],
+   "metrics": {
+    "you": {
+     "value": "nodes and apps",
+     "tone": "good"
+    },
+    "sla": "depends on tier"
+   },
+   "scene": {
+    "entities": {
+     "az": {
+      "type": "building",
+      "x": -3.5,
+      "y": 2.5,
+      "color": "violet",
+      "label": "Azure runs",
+      "tags": [
+       "control plane"
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -2.5,
+      "color": "sand",
+      "label": "you run: nodes + apps",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "az>n": {
+      "from": "az",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "az>n"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Your half",
+   "chapter": "technique",
+   "title": "The nodes are VMs in your account",
+   "body": [
+    "The nodes are normal Azure virtual machines. AKS puts them in a second resource group together with disks and network parts.",
+    "Change them through AKS, not by hand. Hand changes can be lost when a node is replaced."
+   ],
+   "metrics": {
+    "you": "nodes and apps",
+    "sla": "depends on tier"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "node resource group (made by AKS)",
+      "w": 8.0,
+      "d": 8.0
+     },
+     "a": {
+      "type": "server",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "node VM"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "node VM"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "disk"
+     },
+     "d": {
+      "type": "gear",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "teal",
+      "label": "load balancer"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Tiers",
+   "chapter": "technique",
+   "title": "Pick a tier for the promise you need",
+   "body": [
+    "**Free** has no paid uptime promise, good for learning. **Standard** promises 99.95% for the API server with availability zones, 99.9% without. **Premium** adds long term support for old versions.",
+    "For money movement, Free is not a serious choice."
+   ],
+   "metrics": {
+    "you": "nodes and apps",
+    "sla": {
+     "value": "99.95%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "grey",
+      "label": "Free",
+      "height": 1.0,
+      "tags": [
+       "no SLA"
+      ]
+     },
+     "b": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Standard",
+      "height": 2.0,
+      "tags": [
+       {
+        "text": "99.95% with zones",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "building",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "Premium",
+      "height": 2.6,
+      "tags": [
+       "+ long support"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "This promise covers the API server. It does not cover your own code, or Azure AI."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Two modes",
+   "chapter": "technique",
+   "title": "Automatic or Standard mode",
+   "body": [
+    "**AKS Automatic** comes with choices already made: nodes, scaling, security rules and upgrades. **AKS Standard** mode gives you all the controls.",
+    "Do not mix this up with the Standard *price tier*. The same word is used for two things."
+   ],
+   "metrics": {
+    "you": "less or more",
+    "sla": "99.95%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "robot",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "Automatic",
+      "tags": [
+       "good defaults"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "Standard",
+      "tags": [
+       "all the knobs"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "What we pick",
+   "chapter": "tradeoff",
+   "title": "Less control or more work",
+   "body": [
+    "Automatic saves a small team a lot of time, but it decides more for you. Standard lets you match strict bank network rules, and then you own those settings.",
+    "This course shows the Standard settings, because seeing the knobs teaches you what Automatic does silently."
+   ],
+   "metrics": {
+    "you": "chosen",
+    "sla": "99.95%"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "sphere",
+      "x": -2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "Harbour Bank"
+     },
+     "a": {
+      "type": "panel",
+      "x": -1.5,
+      "y": 6.5,
+      "title": "Automatic if",
+      "lines": [
+       "small team",
+       "normal network"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 6.5,
+      "y": -1.5,
+      "title": "Standard if",
+      "lines": [
+       "special network rules",
+       "special node needs"
+      ]
+     }
+    },
+    "links": {
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "If you have no strong reason for Standard, try Automatic first."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Azure owns the brain, you own the rest",
+   "body": [
+    "AKS removes the hardest machines from your list. Your code, your pod settings, your node sizes, your scaling rules and your access rules are still yours.",
+    "Next we choose the machines."
+   ],
+   "metrics": {
+    "you": {
+     "value": "nodes and apps",
+     "tone": "good"
+    },
+    "sla": {
+     "value": "99.95%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who does it?",
+      "lines": [
+       "API server, etcd     Azure",
+       "node size and count  you",
+       "pod requests         you",
+       "scaling rules        you",
+       "=your code bugs       also you"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

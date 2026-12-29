@@ -1,0 +1,550 @@
+{
+ "title": "Rules and Human Review",
+ "summary": "Decide which cheques can pass alone, and why people become the next bottleneck.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "auto",
+   "label": "Pass alone"
+  },
+  {
+   "id": "man",
+   "label": "To people"
+  },
+  {
+   "id": "h",
+   "label": "Review hours"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What confidence means and does not",
+   "step": 1
+  },
+  {
+   "text": "Checks that cost nothing",
+   "step": 2
+  },
+  {
+   "text": "How to split the work",
+   "step": 3
+  },
+  {
+   "text": "Why people become the bottleneck",
+   "step": 5
+  },
+  {
+   "text": "How to shorten the review line",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Bank check model fields",
+   "url": "https://github.com/Azure-Samples/document-intelligence-code-samples/blob/main/schema/2024-11-30-ga/bank-check.md"
+  },
+  {
+   "title": "Microsoft: Bank check model",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-bank-check?view=doc-intel-4.0.0"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Sure or not?",
+   "chapter": "setup",
+   "title": "Every field comes with a confidence",
+   "body": [
+    "Azure AI gives each field a **confidence** number between 0 and 1. For cheque 000740 the amount is 0.98 and the payee is 0.61.",
+    "High does not mean correct. It means the model feels sure."
+   ],
+   "metrics": {
+    "auto": "?",
+    "man": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cheque 000740",
+      "lines": [
+       "amount   0.98",
+       "date     0.95",
+       "account  0.97",
+       "=payee    0.61"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Free checks",
+   "chapter": "technique",
+   "title": "Let the cheque check itself",
+   "body": [
+    "A cheque writes the amount two times, in numbers and in words. If they agree, that is strong evidence. The model returns both.",
+    "Also check: is the date valid, does the account exist, is the signature present?"
+   ],
+   "metrics": {
+    "auto": "?",
+    "man": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "envelope",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "sand",
+      "label": "numbers: 150.00"
+     },
+     "b": {
+      "type": "envelope",
+      "x": -1.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "words: one fifty"
+     },
+     "s": {
+      "type": "shield",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "do they agree?"
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>s"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "A rule that compares two fields is often stronger than one high confidence."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Two roads",
+   "chapter": "technique",
+   "title": "Pass, or go to a person",
+   "body": [
+    "If all rules pass and important fields are above your limit, the cheque moves on. If not, it goes to a **review screen**, where a person sees the image and corrects the field.",
+    "Big amounts can always go to a person, even with perfect confidence."
+   ],
+   "metrics": {
+    "auto": "96%",
+    "man": "4%"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "f": {
+      "type": "shield",
+      "x": -0.5,
+      "y": 0.5,
+      "color": "orange",
+      "label": "rules"
+     },
+     "o": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -7.0,
+      "color": "green",
+      "label": "approved"
+     },
+     "p": {
+      "type": "person",
+      "x": 7.5,
+      "y": -1.5,
+      "color": "sand",
+      "label": "reviewer"
+     }
+    },
+    "links": {
+     "r>f": {
+      "from": "r",
+      "to": "f"
+     },
+     "f>o": {
+      "from": "f",
+      "to": "o"
+     },
+     "f>p": {
+      "from": "f",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>f",
+       "f>o"
+      ],
+      "kind": "r",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "r>f",
+       "f>p"
+      ],
+      "kind": "x",
+      "rate": 0.15
+     }
+    ]
+   }
+  },
+  {
+   "short": "A normal day",
+   "chapter": "setup",
+   "title": "4% is easy on a quiet day",
+   "body": [
+    "With 5,000 cheques, 4% means 200 for review. One person checks about 60 in an hour, so it is a bit more than 3 hours of work.",
+    "One reviewer is enough."
+   ],
+   "metrics": {
+    "auto": "4,800",
+    "man": "200",
+    "h": {
+     "value": "3.3",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "orange",
+      "label": "200 to review",
+      "height": 0.4
+     },
+     "p": {
+      "type": "person",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "sand",
+      "label": "1 reviewer",
+      "tags": [
+       {
+        "text": "3.3 hours",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>p": {
+      "from": "q",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>p"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "The surge",
+   "chapter": "problem",
+   "title": "10x cheques means 10x people",
+   "body": [
+    "On surge day 4% is 2,000 cheques. That is more than 33 hours of checking. Pods grow from 1 to 24 in minutes. Reviewers do not.",
+    "The machine part finishes at 12:12, and the customers still wait."
+   ],
+   "metrics": {
+    "auto": "48,000",
+    "man": {
+     "value": "2,000",
+     "tone": "bad"
+    },
+    "h": {
+     "value": "33.3",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "2k to review",
+      "height": 2.6
+     },
+     "p": {
+      "type": "person",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "sand",
+      "label": "1 reviewer",
+      "tags": [
+       {
+        "text": "33 hours",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>p": {
+      "from": "q",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>p"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "After you scale the machines, the slowest part becomes the people."
+   }
+  },
+  {
+   "short": "What helps",
+   "chapter": "solution",
+   "title": "Sort the line, do not lower the bar",
+   "body": [
+    "Five reviewers finish in under 7 hours, so arrange extra people before the known busy days. Show urgent and large cheques first.",
+    "Send only the doubtful field, not the whole cheque. Each correction can also teach a custom model."
+   ],
+   "metrics": {
+    "auto": "48,000",
+    "man": "2,000",
+    "h": {
+     "value": "6.7 with 5 people",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "sorted: urgent first",
+      "height": 1.4
+     },
+     "a": {
+      "type": "person",
+      "x": -1.5,
+      "y": -4.5,
+      "color": "sand"
+     },
+     "b": {
+      "type": "person",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "5 reviewers"
+     },
+     "c": {
+      "type": "person",
+      "x": 4.5,
+      "y": 1.5,
+      "color": "sand"
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "q>c": {
+      "from": "q",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>a"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "q>b"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "q>c"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "The danger",
+   "chapter": "tradeoff",
+   "title": "Lowering the limit is tempting",
+   "body": [
+    "At 5 pm someone will say: make the confidence limit lower, just for today. The line gets short, and wrong payments get through.",
+    "Decide the limits on a calm day, with your risk team, and write down who may change them."
+   ],
+   "metrics": {
+    "auto": "48,000",
+    "man": "fewer",
+    "h": {
+     "value": "less, but risky",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "limit lowered",
+      "height": 1.0
+     },
+     "a": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "wrong payments"
+     }
+    },
+    "links": {
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>a"
+      ],
+      "kind": "x",
+      "rate": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Rules first, people for doubt",
+   "body": [
+    "Compare fields, use confidence as a hint, send doubt to people, and plan the people for surge day.",
+    "The pipeline is complete and correct. Now we make it grow by itself."
+   ],
+   "metrics": {
+    "auto": {
+     "value": "96%",
+     "tone": "good"
+    },
+    "man": "4%",
+    "h": {
+     "value": "planned",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Review on two days",
+      "lines": [
+       "normal, 5,000      200",
+       "surge, 50,000    2,000",
+       "hours, 1 person   33.3",
+       "=hours, 5 people    6.7"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course; the 4% review rate and 60 checks an hour are assumptions"
+}

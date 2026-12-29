@@ -1,0 +1,549 @@
+{
+ "title": "HPA, the Pod Autoscaler",
+ "summary": "Learn the one formula behind pod autoscaling, and why CPU is the wrong signal for our workers.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "cpu",
+   "label": "Average CPU"
+  },
+  {
+   "id": "pods",
+   "label": "Pods"
+  },
+  {
+   "id": "q",
+   "label": "Queue"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The HPA formula",
+   "step": 2
+  },
+  {
+   "text": "Why requests matter to HPA",
+   "step": 3
+  },
+  {
+   "text": "How fast HPA can grow",
+   "step": 4
+  },
+  {
+   "text": "Why CPU fails for waiting work",
+   "step": 5
+  },
+  {
+   "text": "Which signal fits which work",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  },
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "By hand",
+   "chapter": "setup",
+   "title": "Somebody must edit replicas",
+   "body": [
+    "We know scaling is one number. Until now Asha changes it by hand. At 11 am she is in a meeting.",
+    "The **Horizontal Pod Autoscaler**, HPA, is a loop that changes this number for you."
+   ],
+   "metrics": {
+    "cpu": "?",
+    "pods": "2",
+    "q": "0"
+   },
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "gear",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "HPA"
+     },
+     "d": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "Deployment"
+     },
+     "z": {
+      "type": "zone",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "upload API",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "h>d": {
+      "from": "h",
+      "to": "d",
+      "label": "replicas"
+     },
+     "d>z": {
+      "from": "d",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "h>d",
+       "d>z"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The formula",
+   "chapter": "technique",
+   "title": "Wanted = now × real ÷ target",
+   "body": [
+    "The upload API runs 2 pods at 90% CPU. Your target is 60%. So 2 × 90 ÷ 60 = 3 pods.",
+    "The HPA does this check every 15 seconds and always rounds up. If the gap is under 10%, it does nothing."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "90% → 60%",
+     "tone": "good"
+    },
+    "pods": "3",
+    "q": "0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.0,
+      "y": 3.0,
+      "title": "HPA maths",
+      "lines": [
+       "pods now       2",
+       "real CPU     90%",
+       "target CPU   60%",
+       "=2 x 90 / 60    3"
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "upload API",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Percent of?",
+   "chapter": "technique",
+   "title": "It needs your request number",
+   "body": [
+    "60% means 60% of the CPU **request**, not of the machine. If the pod has no request, the HPA cannot calculate anything for CPU.",
+    "And if the request is wrong, the scaling is wrong too."
+   ],
+   "metrics": {
+    "cpu": "90% → 60%",
+    "pods": "3",
+    "q": "0"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "CPU request",
+      "lines": [
+       "500m = 100%",
+       "300m = 60%"
+      ]
+     },
+     "h": {
+      "type": "gear",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "orange",
+      "label": "HPA"
+     }
+    },
+    "links": {
+     "r>h": {
+      "from": "r",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>h"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Set honest requests first. Turn on autoscaling after that."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Speed",
+   "chapter": "technique",
+   "title": "Quick going up, slow coming down",
+   "body": [
+    "Going up, the default allows doubling, or 4 more pods if that is larger, every 15 seconds. Coming down, it looks at the last 5 minutes and uses the highest wish.",
+    "This stops the count from jumping up and down."
+   ],
+   "metrics": {
+    "cpu": "90% → 60%",
+    "pods": {
+     "value": "1 → 24 in 1 min",
+     "tone": "good"
+    },
+    "q": "0"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "green",
+      "label": "start",
+      "height": 0.2,
+      "tags": [
+       "1"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "green",
+      "label": "15 s",
+      "height": 0.8,
+      "tags": [
+       "5"
+      ]
+     },
+     "c": {
+      "type": "coins",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "30 s",
+      "height": 1.6,
+      "tags": [
+       "10"
+      ]
+     },
+     "d": {
+      "type": "coins",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "green",
+      "label": "45 s",
+      "height": 3.0,
+      "tags": [
+       "20"
+      ]
+     },
+     "e": {
+      "type": "coins",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "orange",
+      "label": "60 s",
+      "height": 3.6,
+      "tags": [
+       "24 max"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Wrong signal",
+   "chapter": "problem",
+   "title": "Queue 26,000, CPU 8%",
+   "body": [
+    "Now use the HPA on our cheque readers. They spend most time waiting for Azure AI, so the CPU is only 8%.",
+    "The HPA sees 8% and thinks: too many pods. The queue explodes, and the autoscaler wants to **remove** workers."
+   ],
+   "metrics": {
+    "cpu": "8%",
+    "pods": {
+     "value": "1",
+     "tone": "bad"
+    },
+    "q": {
+     "value": "26,000",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "red",
+      "label": "queue",
+      "height": 3.0,
+      "tags": [
+       {
+        "text": "26k waiting",
+        "tone": "red"
+       }
+      ]
+     },
+     "h": {
+      "type": "gear",
+      "x": -3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "HPA",
+      "tags": [
+       {
+        "text": "remove one!",
+        "tone": "red"
+       }
+      ]
+     },
+     "w": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "reader",
+      "tags": [
+       "CPU 8%"
+      ]
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     },
+     "w>h": {
+      "from": "w",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>w"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "w>h"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Right signal",
+   "chapter": "insight",
+   "title": "Measure the work, not the worker",
+   "body": [
+    "For work that waits, CPU tells you nothing. The question is: how much is in the line?",
+    "The HPA can use outside numbers too, but somebody must bring the queue length to it. That somebody is **KEDA**."
+   ],
+   "metrics": {
+    "cpu": "ignored",
+    "pods": "soon",
+    "q": "26,000"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "queue",
+      "height": 2.0
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "KEDA"
+     },
+     "h": {
+      "type": "gear",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "HPA"
+     }
+    },
+    "links": {
+     "q>k": {
+      "from": "q",
+      "to": "k",
+      "label": "how many?"
+     },
+     "k>h": {
+      "from": "k",
+      "to": "h",
+      "label": "26,000"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>k",
+       "k>h"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Scale web services on requests or CPU. Scale workers on the queue."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A simple loop, a careful signal",
+   "body": [
+    "One formula, every 15 seconds, fast up and slow down. Good for the upload API, wrong for the cheque reader when it looks at CPU."
+   ],
+   "metrics": {
+    "cpu": "for APIs",
+    "pods": "1 to 24",
+    "q": "for workers"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "HPA in five lines",
+      "lines": [
+       "formula  now x real / target",
+       "checks   every 15 s",
+       "ignores  gaps under 10%",
+       "up       double or +4 per 15 s",
+       "down     after 5 calm minutes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented; pod and node timings come from our small simulation using the documented defaults; CPU values are examples"
+}

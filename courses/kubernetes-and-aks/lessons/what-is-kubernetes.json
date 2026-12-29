@@ -1,0 +1,660 @@
+{
+ "title": "What Is Kubernetes?",
+ "summary": "The big picture first: what it is, what it is not, and the one idea behind everything.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "want",
+   "label": "You want"
+  },
+  {
+   "id": "have",
+   "label": "Running"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Kubernetes is",
+   "step": 1
+  },
+  {
+   "text": "Control plane and nodes",
+   "step": 2
+  },
+  {
+   "text": "Desired state and current state",
+   "step": 3
+  },
+  {
+   "text": "Why healing needs no command",
+   "step": 4
+  },
+  {
+   "text": "Object, spec and status",
+   "step": 5
+  },
+  {
+   "text": "What Kubernetes does not do",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Overview",
+   "url": "https://kubernetes.io/docs/concepts/overview/"
+  },
+  {
+   "title": "Kubernetes: Cluster Architecture",
+   "url": "https://kubernetes.io/docs/concepts/architecture/"
+  },
+  {
+   "title": "Kubernetes: Controllers",
+   "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+  },
+  {
+   "title": "Kubernetes: Objects",
+   "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The name",
+   "chapter": "setup",
+   "title": "A pilot for your containers",
+   "body": [
+    "**Kubernetes** is a Greek word for the person who steers a ship. People write **K8s**, because there are 8 letters between K and s.",
+    "Google made it open source in 2014. It runs containers on many machines, on any cloud or in your own building."
+   ],
+   "metrics": {
+    "want": "?",
+    "have": "?"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "gear",
+      "x": -2.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "Kubernetes"
+     },
+     "a": {
+      "type": "zone",
+      "x": -2.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "machine",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 7.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "machine",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 4.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "c": {
+      "type": "zone",
+      "x": 7.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "machine",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "k>a": {
+      "from": "k",
+      "to": "a"
+     },
+     "k>b": {
+      "from": "k",
+      "to": "b"
+     },
+     "k>c": {
+      "from": "k",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>a"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "k>c"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cluster",
+   "chapter": "technique",
+   "title": "A cluster is a team of machines",
+   "body": [
+    "A **cluster** is a group of machines that work as one. One side is the **control plane**: it decides. The other side are the **nodes**: they run your containers.",
+    "You never say \"run this on machine 3\". You tell the cluster, and it finds a place."
+   ],
+   "metrics": {
+    "want": "?",
+    "have": "?"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "building",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "violet",
+      "label": "control plane",
+      "tags": [
+       "decides"
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "nodes: run your apps",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np6": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "c>n": {
+      "from": "c",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>n"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Desired state",
+   "chapter": "insight",
+   "title": "You say what, not how",
+   "body": [
+    "You write: \"I want 3 copies of web version 1.4.2\". This is the **desired state**. Kubernetes looks at what is really running, the **current state**, and works until both are equal.",
+    "Like a thermostat: you set 22 degrees and leave."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": "1"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "panel",
+      "x": -4.5,
+      "y": 4.5,
+      "title": "You want",
+      "lines": [
+       "web 1.4.2",
+       "3 copies"
+      ]
+     },
+     "t": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "loop"
+     },
+     "z": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "running: 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "w>t": {
+      "from": "w",
+      "to": "t"
+     },
+     "t>z": {
+      "from": "t",
+      "to": "z",
+      "label": "start 2 more"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>t"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "t>z"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Everything in Kubernetes is this one loop: compare, act, compare again."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "It heals",
+   "chapter": "solution",
+   "title": "One dies, the loop repairs",
+   "body": [
+    "A copy crashes. Now 2 are running and 3 are wanted. The loop starts a new one.",
+    "Nobody gave a command for repair. Healing, scaling and updating are all the same loop with other numbers."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": {
+     "value": "3",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "loop",
+      "tags": [
+       "want 3 / have 2"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "copy",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "grey",
+      "label": "copy",
+      "size": 0.8,
+      "state": "off",
+      "tags": [
+       {
+        "text": "crashed",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 5.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "copy",
+      "size": 0.8
+     },
+     "d": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -9.0,
+      "color": "green",
+      "label": "new",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "t>d": {
+      "from": "t",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>d"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Objects",
+   "chapter": "technique",
+   "title": "Everything is an object",
+   "body": [
+    "You describe your wish with **objects**: a Deployment, a Service, a ConfigMap. Each has a **spec**, what you want, and a **status**, what is true now.",
+    "Learning Kubernetes mostly means learning about 15 objects and which problem each one solves."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "Deployment",
+      "tags": [
+       "keeps copies"
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "Service",
+      "tags": [
+       "gives a name"
+      ]
+     },
+     "c": {
+      "type": "papers",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "ConfigMap",
+      "tags": [
+       "holds settings"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "What it is not",
+   "chapter": "tradeoff",
+   "title": "It does not do these for you",
+   "body": [
+    "Kubernetes does not build your code, does not give you a database, and does not decide how you collect logs. It is a base, and you add these parts.",
+    "That is why people combine it with other tools, and why a managed service like AKS helps."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": "3"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Not included",
+      "lines": [
+       "building your code",
+       "a database or a queue",
+       "log storage and alerts",
+       "fixing bugs in your app"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Kubernetes keeps a broken program running very reliably. It cannot make it correct."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "One team, one loop, many objects",
+   "body": [
+    "A cluster is a team of machines. You write objects with your wish, and loops make it true.",
+    "Now we open the brain and look at each part."
+   ],
+   "metrics": {
+    "want": "3",
+    "have": {
+     "value": "3",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "In four lines",
+      "lines": [
+       "cluster     machines as one team",
+       "object      a wish you write down",
+       "controller  loop that makes it true",
+       "node        machine that runs it"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

@@ -1,0 +1,566 @@
+{
+ "title": "What Is AKS?",
+ "summary": "Now that you know Kubernetes, see exactly which part Azure takes over, and which stays with you.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "az",
+   "label": "Azure does"
+  },
+  {
+   "id": "you",
+   "label": "You do"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What Azure manages",
+   "step": 2
+  },
+  {
+   "text": "Where your nodes live",
+   "step": 3
+  },
+  {
+   "text": "How objects map to Azure",
+   "step": 4
+  },
+  {
+   "text": "The three price tiers",
+   "step": 5
+  },
+  {
+   "text": "Automatic or Standard mode",
+   "step": 6
+  },
+  {
+   "text": "What stays your responsibility",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Microsoft: AKS storage concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-storage"
+  },
+  {
+   "title": "Microsoft: AKS access and identity",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-identity"
+  },
+  {
+   "title": "Microsoft: AKS pricing tiers",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers"
+  },
+  {
+   "title": "Microsoft: Node auto-provisioning",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Self made",
+   "chapter": "problem",
+   "title": "Running Kubernetes yourself",
+   "body": [
+    "To run a cluster yourself you install the API server and etcd on 3 machines, make backups, renew certificates, patch systems and plan upgrades.",
+    "Many companies need a full team only for this. The customers of Pine Shop see nothing of it."
+   ],
+   "metrics": {
+    "az": "nothing",
+    "you": {
+     "value": "everything",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "your team",
+      "tags": [
+       {
+        "text": "busy",
+        "tone": "red"
+       }
+      ]
+     },
+     "a": {
+      "type": "server",
+      "x": -3.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "API servers"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "etcd + backup"
+     },
+     "c": {
+      "type": "envelope",
+      "x": 3.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "certificates"
+     }
+    },
+    "links": {
+     "t>a": {
+      "from": "t",
+      "to": "a"
+     },
+     "t>e": {
+      "from": "t",
+      "to": "e"
+     },
+     "t>c": {
+      "from": "t",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>a"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "t>e"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "t>c"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "The service",
+   "chapter": "solution",
+   "title": "Azure runs the control plane",
+   "body": [
+    "**AKS**, Azure Kubernetes Service, is real Kubernetes. Azure runs the control plane: API server, etcd, scheduler, controllers. You get an address, and your `kubectl` works as you learned it.",
+    "You never log in to these machines. You cannot even see them."
+   ],
+   "metrics": {
+    "az": {
+     "value": "control plane",
+     "tone": "good"
+    },
+    "you": "nodes and apps"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.5,
+      "y": 2.5,
+      "color": "violet",
+      "label": "control plane: Azure",
+      "tags": [
+       {
+        "text": "managed",
+        "tone": "green"
+       }
+      ]
+     },
+     "n": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "nodes: yours",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "np0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "np6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>n": {
+      "from": "a",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>n"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Your nodes",
+   "chapter": "technique",
+   "title": "The nodes are VMs in your subscription",
+   "body": [
+    "The nodes are normal Azure virtual machines, and you pay for them. AKS puts them in a second resource group, usually with a name that begins with `MC_`, together with disks, load balancer and network.",
+    "Change these things through AKS, not by hand."
+   ],
+   "metrics": {
+    "az": "control plane",
+    "you": "size and number of nodes"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "node resource group",
+      "w": 8.0,
+      "d": 8.0
+     },
+     "a": {
+      "type": "server",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "VM"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "VM"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "disk"
+     },
+     "d": {
+      "type": "gear",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "teal",
+      "label": "load balancer"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Azure glue",
+   "chapter": "technique",
+   "title": "Kubernetes words become Azure things",
+   "body": [
+    "A Service of type LoadBalancer becomes an **Azure Load Balancer**. A PVC becomes an **Azure Disk**. A service account can become an identity in **Entra ID**.",
+    "This connection to Azure is a big part of the value of AKS."
+   ],
+   "metrics": {
+    "az": {
+     "value": "the connection",
+     "tone": "good"
+    },
+    "you": "size and number of nodes"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "In Kubernetes / in Azure",
+      "lines": [
+       "Service LoadBalancer  Azure Load Balancer",
+       "PVC                   Azure Disk or Files",
+       "service account       Entra identity",
+       "node                  virtual machine",
+       "image store           Azure Container Registry"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Price tiers",
+   "chapter": "technique",
+   "title": "Free, Standard, Premium",
+   "body": [
+    "These are tiers for the control plane. **Free**: no uptime promise, for learning and tests. **Standard**: 99.95% for the API server with availability zones, 99.9% without. **Premium**: adds two years of support for a version.",
+    "The nodes cost extra in every tier."
+   ],
+   "metrics": {
+    "az": "uptime by tier",
+    "you": "size and number of nodes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "grey",
+      "label": "Free",
+      "height": 1.0,
+      "tags": [
+       "no promise"
+      ]
+     },
+     "b": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Standard",
+      "height": 1.8,
+      "tags": [
+       {
+        "text": "99.95% with zones",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "building",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "Premium",
+      "height": 2.6,
+      "tags": [
+       "+ long support"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "The promise is for the API server. Not for your nodes, and not for your app."
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Two modes",
+   "chapter": "technique",
+   "title": "AKS Automatic and AKS Standard",
+   "body": [
+    "**AKS Automatic** makes most decisions for you: nodes, scaling, upgrades, safety rules. **AKS Standard** gives you all the switches.",
+    "Attention, \"Standard\" is used two times: once as a mode, once as a price tier. They are different things."
+   ],
+   "metrics": {
+    "az": "uptime by tier",
+    "you": "less or more"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "robot",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "Automatic",
+      "tags": [
+       "good defaults"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "Standard",
+      "tags": [
+       "all switches"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Still yours",
+   "chapter": "tradeoff",
+   "title": "What Azure does not do",
+   "body": [
+    "A wrong image, a missing limit, an open network, a leaked password, an old node image: all of this is still your work. Managed does not mean finished.",
+    "Azure keeps the engine running. You still drive the car."
+   ],
+   "metrics": {
+    "az": "uptime by tier",
+    "you": {
+     "value": "the car",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Still your job",
+      "lines": [
+       "app code and images",
+       "requests, limits, probes",
+       "network and access rules",
+       "when to upgrade",
+       "cost"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Engine by Azure, car by you",
+   "body": [
+    "AKS is Kubernetes with a managed control plane and good connections to Azure. All you learned stays true.",
+    "Let us create one."
+   ],
+   "metrics": {
+    "az": {
+     "value": "control plane",
+     "tone": "good"
+    },
+    "you": {
+     "value": "nodes and apps",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who does it?",
+      "lines": [
+       "API server, etcd  Azure",
+       "node machines     Azure VMs, you pay",
+       "node size, count  you, or Automatic",
+       "pods and rules    you"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its team and its numbers are invented for the course"
+}

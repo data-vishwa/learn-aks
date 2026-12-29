@@ -1,0 +1,742 @@
+{
+ "title": "The Day Cheques Went 10x",
+ "summary": "Meet the bank we will follow, and see exactly why one server cannot survive a 10x day.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "in",
+   "label": "Arriving"
+  },
+  {
+   "id": "cap",
+   "label": "Can process"
+  },
+  {
+   "id": "wait",
+   "label": "Waiting"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How to calculate capacity",
+   "step": 2
+  },
+  {
+   "text": "Why a 10x day breaks one server",
+   "step": 3
+  },
+  {
+   "text": "Scaling up versus scaling out",
+   "step": 6
+  },
+  {
+   "text": "Which problems a manager must solve",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  },
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "A normal day",
+   "chapter": "setup",
+   "title": "5,000 cheques, one quiet program",
+   "body": [
+    "Harbour Bank scans about **5,000 cheques a day**. Branches upload images, and one program on one server reads them, checks them and saves the result.",
+    "Over a 10 hour day that is only about 8 cheques a minute. Nobody thinks about this server."
+   ],
+   "metrics": {
+    "in": "8/min",
+    "cap": {
+     "value": "30/min",
+     "tone": "good"
+    },
+    "wait": "0"
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "sv": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one server"
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "br>sv": {
+      "from": "br",
+      "to": "sv"
+     },
+     "sv>db": {
+      "from": "sv",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>sv"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "sv>db"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "How it works",
+   "chapter": "setup",
+   "title": "Each cheque mostly waits",
+   "body": [
+    "One cheque takes about 8 seconds: download the image, send it to Azure AI, wait for the answer, check the fields, save.",
+    "Most of that is waiting, so the program handles 4 cheques at the same time. 4 cheques every 8 seconds is **30 cheques a minute**."
+   ],
+   "metrics": {
+    "in": "8/min",
+    "cap": "30/min",
+    "wait": "0"
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "sv": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one server"
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     },
+     "p": {
+      "type": "panel",
+      "x": -4.5,
+      "y": -4.5,
+      "title": "One cheque, about 8 s",
+      "lines": [
+       "download image",
+       "send to Azure AI",
+       "wait for the answer",
+       "check and save",
+       "=4 at once = 30 / min"
+      ]
+     }
+    },
+    "links": {
+     "br>sv": {
+      "from": "br",
+      "to": "sv"
+     },
+     "sv>db": {
+      "from": "sv",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>sv"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "sv>db"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Capacity = work at the same time ÷ time for one. Every scaling idea in this course changes one of these two."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The surge",
+   "chapter": "problem",
+   "title": "Then 50,000 arrive in one day",
+   "body": [
+    "It is salary week, and a big company sends all its supplier cheques together. **50,000 cheques** come in one day, and the busiest 2 hours bring 30,000 of them.",
+    "That is 250 a minute. The server still does 30."
+   ],
+   "metrics": {
+    "in": {
+     "value": "250/min",
+     "tone": "bad"
+    },
+    "cap": "30/min",
+    "wait": {
+     "value": "growing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "sv": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one server",
+      "state": "hot",
+      "tags": [
+       {
+        "text": "100% busy",
+        "tone": "red"
+       }
+      ]
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "br>sv": {
+      "from": "br",
+      "to": "sv"
+     },
+     "sv>db": {
+      "from": "sv",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>sv"
+      ],
+      "kind": "c",
+      "rate": 5.0
+     },
+     {
+      "route": [
+       "sv>db"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Backlog",
+   "chapter": "problem",
+   "title": "After 2 hours, 26,400 are waiting",
+   "body": [
+    "Every minute 250 come in and 30 go out. The pile grows by 220 a minute, so after 120 minutes it is 26,400 cheques.",
+    "At this speed the full 50,000 needs almost **28 hours**. Customers expect the money before that."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "cap": "30/min",
+    "wait": {
+     "value": "26,400",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "sv": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one server",
+      "state": "hot",
+      "tags": [
+       "30 / min"
+      ]
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     },
+     "w": {
+      "type": "papers",
+      "x": -4.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "waiting",
+      "height": 2.4
+     }
+    },
+    "links": {
+     "br>sv": {
+      "from": "br",
+      "to": "sv"
+     },
+     "sv>db": {
+      "from": "sv",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>sv"
+      ],
+      "kind": "c",
+      "rate": 5.0
+     },
+     {
+      "route": [
+       "sv>db"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Bigger server",
+   "chapter": "technique",
+   "title": "First idea: buy a bigger machine",
+   "body": [
+    "Making one machine stronger is **scaling up**. It helps a little, but the machine is too big on the other 300 quiet days, and changing it usually means a restart.",
+    "Also, it is still one machine. If it dies, everything stops."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "cap": "maybe 120/min",
+    "wait": {
+     "value": "still growing",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "sv": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "bigger server",
+      "height": 2.8,
+      "size": 1.2,
+      "tags": [
+       {
+        "text": "single point of failure",
+        "tone": "red"
+       }
+      ]
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "br>sv": {
+      "from": "br",
+      "to": "sv"
+     },
+     "sv>db": {
+      "from": "sv",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>sv"
+      ],
+      "kind": "c",
+      "rate": 5.0
+     },
+     {
+      "route": [
+       "sv>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Scaling up has a ceiling and leaves one point of failure."
+   }
+  },
+  {
+   "short": "More workers",
+   "chapter": "solution",
+   "title": "Better idea: more copies",
+   "body": [
+    "Run many small copies of the same program. This is **scaling out**. Ten copies do about 300 a minute, more than the 250 arriving.",
+    "When the day is quiet, go back to one copy."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "cap": {
+     "value": "300/min",
+     "tone": "good"
+    },
+    "wait": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     },
+     "w1": {
+      "type": "server",
+      "x": -4.25,
+      "y": -4.25,
+      "color": "blue",
+      "label": "copy 1"
+     },
+     "w2": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "copy 2"
+     },
+     "w3": {
+      "type": "server",
+      "x": 4.25,
+      "y": 4.25,
+      "color": "blue",
+      "label": "copy 10"
+     }
+    },
+    "links": {
+     "br>w1": {
+      "from": "br",
+      "to": "w1"
+     },
+     "br>w2": {
+      "from": "br",
+      "to": "w2"
+     },
+     "br>w3": {
+      "from": "br",
+      "to": "w3"
+     },
+     "w1>db": {
+      "from": "w1",
+      "to": "db"
+     },
+     "w2>db": {
+      "from": "w2",
+      "to": "db"
+     },
+     "w3>db": {
+      "from": "w3",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>w1"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "br>w2"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "br>w3"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "w1>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "w2>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "w3>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "New questions",
+   "chapter": "tradeoff",
+   "title": "Ten copies bring new problems",
+   "body": [
+    "Who starts the other nine copies at 11 am? Who notices when copy 2 dies? How do two copies avoid taking the same cheque? What if Azure AI itself says \"too many requests\"?",
+    "One person cannot do this by hand. This is the job **Kubernetes** was made for."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "cap": "270/min",
+    "wait": "?"
+   },
+   "scene": {
+    "entities": {
+     "br": {
+      "type": "person",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "branch"
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     },
+     "w1": {
+      "type": "server",
+      "x": -4.25,
+      "y": -4.25,
+      "color": "blue",
+      "label": "copy 1"
+     },
+     "w2": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "copy 2",
+      "state": "off",
+      "tags": [
+       {
+        "text": "died",
+        "tone": "red"
+       }
+      ]
+     },
+     "w3": {
+      "type": "server",
+      "x": 4.25,
+      "y": 4.25,
+      "color": "blue",
+      "label": "copy 10"
+     },
+     "q": {
+      "type": "gear",
+      "x": -0.5,
+      "y": -6.5,
+      "color": "orange",
+      "label": "who manages?"
+     }
+    },
+    "links": {
+     "br>w1": {
+      "from": "br",
+      "to": "w1"
+     },
+     "br>w2": {
+      "from": "br",
+      "to": "w2"
+     },
+     "br>w3": {
+      "from": "br",
+      "to": "w3"
+     },
+     "w1>db": {
+      "from": "w1",
+      "to": "db"
+     },
+     "w2>db": {
+      "from": "w2",
+      "to": "db"
+     },
+     "w3>db": {
+      "from": "w3",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "br>w1"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "br>w3"
+      ],
+      "kind": "c",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "w1>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "w3>db"
+      ],
+      "kind": "r",
+      "rate": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The question for the whole course",
+   "body": [
+    "We have a workload that is quiet most days and 10x on some days. We need many copies, managed automatically, and safe with money.",
+    "From here every lesson solves one piece, and the last module runs the full 50,000 day."
+   ],
+   "metrics": {
+    "in": "250/min",
+    "cap": "30 per copy",
+    "wait": "goal: small"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Harbour Bank",
+      "lines": [
+       "normal day         5,000",
+       "surge day         50,000",
+       "peak per min         250",
+       "one copy per min      30",
+       "=copies at peak         9"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

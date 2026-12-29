@@ -1,0 +1,703 @@
+{
+ "title": "Evals: Knowing It Works",
+ "summary": "Stop judging your bot by a few chats. Build tests that tell you whether a change helped.",
+ "minutes": 9,
+ "level": "intermediate",
+ "illustrative": "the shop, scores and versions are invented",
+ "metrics": [
+  {
+   "id": "ver",
+   "label": "Version"
+  },
+  {
+   "id": "ref",
+   "label": "Refund answers"
+  },
+  {
+   "id": "tone",
+   "label": "Friendly tone"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "test case",
+   "color": "blue"
+  },
+  {
+   "id": "g",
+   "label": "grade",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why trying a few chats misleads you",
+   "step": 1
+  },
+  {
+   "text": "How to build a test set",
+   "step": 2
+  },
+  {
+   "text": "When code can grade and when it can’t",
+   "step": 4
+  },
+  {
+   "text": "Why one run is not enough",
+   "step": 5
+  },
+  {
+   "text": "How evals guard a release",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Demystifying Evals for AI Agents",
+   "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+  },
+  {
+   "title": "Zheng et al., Judging LLM-as-a-Judge",
+   "url": "https://arxiv.org/abs/2306.05685"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Broke it",
+   "chapter": "problem",
+   "title": "The friendlier bot forgot the policy",
+   "body": [
+    "Customers called the bot cold, so an engineer rewrote the prompt and tried three chats. Lovely. Shipped.",
+    "A week later refund answers are wrong again. Nobody had rechecked them."
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": {
+     "value": "71%",
+     "tone": "bad"
+    },
+    "tone": {
+     "value": "90%",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Changing a prompt can affect every behaviour, including ones you weren’t thinking about."
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "version 1",
+      "type": "robot",
+      "tags": [
+       "refunds 94%"
+      ]
+     },
+     "b": {
+      "x": 4,
+      "y": -4,
+      "color": "red",
+      "label": "version 2",
+      "type": "robot",
+      "tags": [
+       {
+        "text": "refunds 71%",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "a",
+      "to": "b",
+      "label": "new prompt"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Test set",
+   "chapter": "solution",
+   "title": "Collect cases with known good answers",
+   "body": [
+    "An **eval** is a test: an input, plus a way to judge the output. Start with real customer questions and real failures.",
+    "Include cases where the right answer is “I don’t know” or “I can’t do that”."
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": "71%",
+    "tone": "90%"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Each new bug report becomes a new case."
+   },
+   "changes": [
+    "+ 100 cases from real conversations"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "real": {
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "icon": "💬",
+      "label": "real chats",
+      "type": "cloud"
+     },
+     "set": {
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "icon": "🧪",
+      "label": "test set",
+      "type": "cylinder",
+      "tags": [
+       "100 cases"
+      ]
+     },
+     "bot": {
+      "x": 4,
+      "y": -4,
+      "color": "violet",
+      "label": "bot",
+      "type": "robot"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "real",
+      "to": "set"
+     },
+     "b": {
+      "from": "set",
+      "to": "bot"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "c",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Code grader",
+   "chapter": "technique",
+   "title": "Let code grade what code can",
+   "body": [
+    "Does the reply say 30 days? Did the bot call `get_order` with the right number? Plain code can check that: fast, cheap, and the same every time.",
+    "But code is too strict for “was this reply kind?”"
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": "71%",
+    "tone": "can’t check"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "set": {
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "icon": "🧪",
+      "label": "test set",
+      "type": "cylinder"
+     },
+     "bot": {
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "bot",
+      "type": "robot"
+     },
+     "g": {
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "icon": "✅",
+      "label": "code check",
+      "type": "screen",
+      "tags": [
+       {
+        "text": "“30 days” found",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "set",
+      "to": "bot"
+     },
+     "b": {
+      "from": "bot",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "c",
+      "rate": 1
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "g",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Model judge",
+   "chapter": "technique",
+   "title": "Let a model grade the rest",
+   "body": [
+    "For open questions, a second model scores replies against written criteria. In a 2023 study, strong judges agreed with people over 80% of the time, about as often as people agreed with each other.",
+    "Judges have biases as well: towards longer answers, the first answer shown, and their own style."
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": "71%",
+    "tone": "90%"
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Compare the judge with human grades regularly. An unchecked judge is just another opinion."
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "bot": {
+      "x": -4,
+      "y": 4,
+      "color": "violet",
+      "label": "bot",
+      "type": "robot"
+     },
+     "j": {
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "icon": "⚖️",
+      "label": "judge model",
+      "type": "hex",
+      "tags": [
+       "kind? clear?"
+      ]
+     },
+     "h": {
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "human sample",
+      "type": "person"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "bot",
+      "to": "j"
+     },
+     "b": {
+      "from": "j",
+      "to": "h",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "c",
+      "rate": 1
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "g",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "Run again",
+   "chapter": "problem",
+   "title": "It passed. Run it again.",
+   "body": [
+    "Output varies between runs, so one pass proves little. Suppose the bot handles a case 75% of the time and you run it three times.",
+    "The chance of at least one pass is 98%. The chance that all three pass is 42%. Customers feel the second number."
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": "varies",
+    "tone": "varies"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "0.75³ ≈ 0.42, and 1 − 0.25³ ≈ 0.98. Say which one you are reporting."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "one run",
+      "type": "cylinder",
+      "height": 1.9,
+      "tags": [
+       "75%"
+      ]
+     },
+     "b": {
+      "x": 0,
+      "y": 0,
+      "color": "green",
+      "label": "any of 3",
+      "type": "cylinder",
+      "height": 2.45,
+      "tags": [
+       "98%"
+      ]
+     },
+     "c": {
+      "x": 4,
+      "y": -4,
+      "color": "red",
+      "label": "all 3",
+      "type": "cylinder",
+      "height": 1.05,
+      "tags": [
+       "42%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Two suites",
+   "chapter": "technique",
+   "title": "One suite to climb, one to hold",
+   "body": [
+    "**Capability** evals ask what the bot can do well. They start low and give you something to improve.",
+    "**Regression** evals ask whether it still does what it used to, and should stay near 100%. Mastered cases move from the first suite to the second."
+   ],
+   "metrics": {
+    "ver": "v2",
+    "ref": "71%",
+    "tone": "90%"
+   },
+   "changes": [
+    "+ Refund cases join the regression suite"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "cap": {
+      "x": -3,
+      "y": 3,
+      "color": "orange",
+      "label": "capability",
+      "type": "pyramid",
+      "tags": [
+       "40% and rising"
+      ]
+     },
+     "reg": {
+      "x": 3,
+      "y": -3,
+      "color": "green",
+      "label": "regression",
+      "type": "shield",
+      "tags": [
+       {
+        "text": "99%, hold it",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "g": {
+      "from": "cap",
+      "to": "reg",
+      "label": "mastered"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Gate",
+   "chapter": "solution",
+   "title": "No pass, no release",
+   "body": [
+    "Fernway runs the suites on every change to the prompt, model or search index. Version 3 keeps the friendly tone and restores the refund rule.",
+    "It clears the bar, so it ships. Version 2 would have been stopped here."
+   ],
+   "metrics": {
+    "ver": "v3",
+    "ref": {
+     "value": "96%",
+     "tone": "good"
+    },
+    "tone": {
+     "value": "91%",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "The same suite lets you try a newer or cheaper model with evidence in hand."
+   },
+   "changes": [
+    "+ Evals run on every change",
+    "~ Refund answers 71% → 96%"
+   ],
+   "scene": {
+    "entities": {
+     "v": {
+      "x": -4,
+      "y": 4,
+      "color": "violet",
+      "label": "version 3",
+      "type": "robot"
+     },
+     "gate": {
+      "x": 0,
+      "y": 0,
+      "color": "green",
+      "icon": "🚦",
+      "label": "eval gate",
+      "type": "shield",
+      "tags": [
+       {
+        "text": "96% pass",
+        "tone": "green"
+       }
+      ]
+     },
+     "cust": {
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "customers",
+      "type": "person"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "v",
+      "to": "gate"
+     },
+     "b": {
+      "from": "gate",
+      "to": "cust"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "c",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Limits",
+   "chapter": "tradeoff",
+   "title": "A high score is not a happy customer",
+   "body": [
+    "Tests only cover what you thought of. Real customers bring new questions, so the test set goes out of date.",
+    "Read real conversations every week, watch live results, and add what surprises you."
+   ],
+   "metrics": {
+    "ver": "v3",
+    "ref": {
+     "value": "96%",
+     "tone": "good"
+    },
+    "tone": {
+     "value": "91%",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "When a score becomes the goal, people tune for the test. Keep some cases unseen."
+   },
+   "scene": {
+    "entities": {
+     "set": {
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "icon": "🧪",
+      "label": "test set",
+      "type": "cylinder",
+      "tags": [
+       {
+        "text": "96%",
+        "tone": "green"
+       }
+      ]
+     },
+     "live": {
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "live chats",
+      "type": "person",
+      "tags": [
+       {
+        "text": "new question",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "live",
+      "to": "set",
+      "label": "add surprises"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l"
+      ],
+      "kind": "c",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Measure, change, measure again",
+   "body": [
+    "Better context, retrieval, tools and prompts are all guesses until an eval says they helped.",
+    "That loop, more than any single model, is the work of AI engineering."
+   ],
+   "metrics": {
+    "ver": "v3",
+    "ref": {
+     "value": "96%",
+     "tone": "good"
+    },
+    "tone": {
+     "value": "91%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "x": -4,
+      "y": 0,
+      "color": "violet",
+      "label": "change",
+      "type": "gear"
+     },
+     "e": {
+      "x": 1,
+      "y": -4,
+      "color": "blue",
+      "label": "evaluate",
+      "type": "screen"
+     },
+     "l": {
+      "x": 1,
+      "y": 3,
+      "color": "sand",
+      "label": "learn",
+      "type": "person"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "e"
+     },
+     "b": {
+      "from": "e",
+      "to": "l"
+     },
+     "d": {
+      "from": "l",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "d"
+      ],
+      "kind": "g",
+      "rate": 1
+     }
+    ]
+   }
+  }
+ ]
+}

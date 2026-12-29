@@ -1,0 +1,718 @@
+{
+ "title": "Volumes and Storage",
+ "summary": "Containers forget. Learn the three objects that make data stay.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "keep",
+   "label": "Data lives in"
+  },
+  {
+   "id": "who",
+   "label": "Can be used by"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a volume is",
+   "step": 2
+  },
+  {
+   "text": "PVC, PV and StorageClass",
+   "step": 3
+  },
+  {
+   "text": "Disk versus shared files",
+   "step": 4
+  },
+  {
+   "text": "Why a pod can wait for its disk",
+   "step": 5
+  },
+  {
+   "text": "What the reclaim policy does",
+   "step": 6
+  },
+  {
+   "text": "When you need no volume",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Persistent Volumes",
+   "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+  },
+  {
+   "title": "Kubernetes: Storage Classes",
+   "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/"
+  },
+  {
+   "title": "Microsoft: AKS storage concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-storage"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Forgets",
+   "chapter": "problem",
+   "title": "The photos are gone",
+   "body": [
+    "Customers upload photos, and the web app saves them in its container. After the next release all photos are gone, because each new container starts empty.",
+    "And with 3 copies, each photo was only in one of them."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "container",
+     "tone": "bad"
+    },
+    "who": {
+     "value": "one container",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "old container",
+      "state": "off",
+      "tags": [
+       {
+        "text": "2000 photos lost",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "new container",
+      "tags": [
+       "empty"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Volume",
+   "chapter": "technique",
+   "title": "A folder from outside",
+   "body": [
+    "A **volume** is a folder that Kubernetes puts into the container. `emptyDir` is the simplest one: it lives as long as the pod, good for temporary files.",
+    "For data that must stay longer, the folder must come from a real disk."
+   ],
+   "metrics": {
+    "keep": "depends on the volume",
+    "who": "one container"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "pod"
+     },
+     "a": {
+      "type": "papers",
+      "x": 0.0,
+      "y": -5.0,
+      "color": "sand",
+      "label": "emptyDir",
+      "tags": [
+       "lives with the pod"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "real disk",
+      "tags": [
+       {
+        "text": "lives longer",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "p>a": {
+      "from": "p",
+      "to": "a"
+     },
+     "p>b": {
+      "from": "p",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>a"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "p>b"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Three objects",
+   "chapter": "technique",
+   "title": "Claim, volume, class",
+   "body": [
+    "The developer writes a **PersistentVolumeClaim** (PVC): \"I need 50 GB\". A **StorageClass** says what kind, for example fast SSD. Then a **PersistentVolume** (PV), the real disk, is created and connected.",
+    "The developer never talks to Azure."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "Azure disk",
+     "tone": "good"
+    },
+    "who": "one container"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "pod"
+     },
+     "c": {
+      "type": "envelope",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "PVC: 50 GB"
+     },
+     "s": {
+      "type": "gear",
+      "x": -1.5,
+      "y": -5.5,
+      "color": "teal",
+      "label": "StorageClass"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -1.5,
+      "color": "green",
+      "label": "PV: Azure disk"
+     }
+    },
+    "links": {
+     "p>c": {
+      "from": "p",
+      "to": "c"
+     },
+     "c>s": {
+      "from": "c",
+      "to": "s"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>s",
+       "s>d"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "p>c",
+       "c>d"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Access modes",
+   "chapter": "technique",
+   "title": "Who may use it at the same time?",
+   "body": [
+    "**ReadWriteOnce**: one node only. This is a disk. **ReadWriteMany**: many nodes together. This is a shared file system.",
+    "On AKS an Azure Disk is the first kind, and Azure Files can do the second."
+   ],
+   "metrics": {
+    "keep": "Azure disk",
+    "who": "one or many nodes"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "cylinder",
+      "x": -1.5,
+      "y": 6.5,
+      "color": "orange",
+      "label": "Azure Disk",
+      "tags": [
+       "one node"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "pod",
+      "size": 0.7
+     },
+     "f": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -0.5,
+      "color": "green",
+      "label": "Azure Files",
+      "tags": [
+       {
+        "text": "many nodes",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -2.5,
+      "color": "blue",
+      "size": 0.7
+     },
+     "c": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -6.0,
+      "color": "blue",
+      "size": 0.7
+     },
+     "e": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -7.5,
+      "color": "blue",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>f": {
+      "from": "b",
+      "to": "f"
+     },
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "e>f": {
+      "from": "e",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>f"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>f"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "e>f"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    4
+   ]
+  },
+  {
+   "short": "Zones",
+   "chapter": "problem",
+   "title": "The disk is in the wrong building",
+   "body": [
+    "A normal disk lives in one zone, one building. If the new pod lands in another zone, it cannot reach its disk and stays Pending.",
+    "`WaitForFirstConsumer` helps: first the pod gets a place, then the disk is created there."
+   ],
+   "metrics": {
+    "keep": "Azure disk",
+    "who": {
+     "value": "same zone only",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "zone 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "d": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "disk",
+      "size": 0.8,
+      "height": 0.6
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "zone 2",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "p": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "tags": [
+       {
+        "text": "cannot attach",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "p>d": {
+      "from": "p",
+      "to": "d",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>d"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Delete",
+   "chapter": "tradeoff",
+   "title": "Delete the claim, lose the disk",
+   "body": [
+    "The **reclaim policy** says what happens to the disk when the claim is deleted. In the built-in AKS classes it is **Delete**: the data is gone.",
+    "For important data use a class with `Retain`, and make backups. Kubernetes does not make backups for you."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "gone",
+     "tone": "bad"
+    },
+    "who": "same zone only"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "envelope",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "PVC deleted"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "grey",
+      "label": "disk",
+      "state": "off",
+      "tags": [
+       {
+        "text": "also deleted",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Check the reclaim policy before you store the first important file."
+   },
+   "sources": [
+    4,
+    3
+   ]
+  },
+  {
+   "short": "Often better",
+   "chapter": "solution",
+   "title": "Many apps need no volume",
+   "body": [
+    "For photos, use object storage like **Azure Blob Storage**. For orders, a managed database. Then your pods stay stateless, start anywhere and scale freely.",
+    "Volumes are for programs that really need a disk under them, like a database."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "outside services",
+     "tone": "good"
+    },
+    "who": {
+     "value": "everybody",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "stateless web",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 1.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "Blob: photos"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "database: orders"
+     }
+    },
+    "links": {
+     "z>b": {
+      "from": "z",
+      "to": "b"
+     },
+     "z>d": {
+      "from": "z",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>b"
+      ],
+      "kind": "a",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "z>d"
+      ],
+      "kind": "a",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Claim it, or keep it outside",
+   "body": [
+    "Pod asks with a PVC, the class creates, the PV is the disk. Know the access mode, the zone and the reclaim policy."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "safe",
+     "tone": "good"
+    },
+    "who": {
+     "value": "by access mode",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Storage words",
+      "lines": [
+       "emptyDir      temporary, with the pod",
+       "PVC           the request",
+       "StorageClass  the kind",
+       "PV            the real disk",
+       "RWO / RWX     one node / many nodes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    4
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its numbers and its timings are invented for the course"
+}

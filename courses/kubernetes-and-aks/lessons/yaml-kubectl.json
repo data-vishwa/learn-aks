@@ -1,0 +1,424 @@
+{
+ "title": "YAML and kubectl",
+ "summary": "Learn to read every Kubernetes file, and the six commands you use each day.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "file",
+   "label": "File part"
+  },
+  {
+   "id": "cmd",
+   "label": "Command"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The four parts of a manifest",
+   "step": 1
+  },
+  {
+   "text": "What a pod template is",
+   "step": 2
+  },
+  {
+   "text": "Why apply is safe to repeat",
+   "step": 3
+  },
+  {
+   "text": "The commands for finding problems",
+   "step": 4
+  },
+  {
+   "text": "Commands versus files",
+   "step": 5
+  },
+  {
+   "text": "What GitOps means",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Objects",
+   "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Kubernetes: Debug Pods",
+   "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Four parts",
+   "chapter": "technique",
+   "title": "Every file has the same four parts",
+   "body": [
+    "You write wishes in **YAML**, a text format with indentation. Almost every object has four parts: which API version, which kind, its name, and the spec.",
+    "If you can read one, you can read all."
+   ],
+   "metrics": {
+    "file": "4 parts",
+    "cmd": "none yet"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "web.yaml",
+      "lines": [
+       "apiVersion: apps/v1",
+       "kind: Deployment",
+       "metadata:",
+       "  name: web",
+       "spec:",
+       "  replicas: 3"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Full file",
+   "chapter": "technique",
+   "title": "A complete Deployment",
+   "body": [
+    "Inside the spec there is a **template**: the pod that should be copied 3 times. It has labels, an image and a port.",
+    "`selector` says which pods belong to this Deployment. It must match the labels in the template."
+   ],
+   "metrics": {
+    "file": "spec + template",
+    "cmd": "none yet"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "web.yaml, second part",
+      "lines": [
+       "spec:",
+       "  replicas: 3",
+       "  selector:",
+       "    matchLabels: {app: web}",
+       "  template:",
+       "    metadata: {labels: {app: web}}",
+       "    spec:",
+       "      containers:",
+       "      - name: web",
+       "        image: pineshop.azurecr.io/web:1.4.2",
+       "        ports: [{containerPort: 8080}]"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "The curly brackets are a short way to write YAML. Many files put each key on its own line. Both are valid."
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "kubectl",
+   "chapter": "technique",
+   "title": "kubectl sends it",
+   "body": [
+    "**kubectl** is the command line tool. `kubectl apply -f web.yaml` sends the file to the API server.",
+    "Run it again with the same file and nothing happens, because the wish did not change. This makes it safe to repeat."
+   ],
+   "metrics": {
+    "file": "spec + template",
+    "cmd": {
+     "value": "apply",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "you"
+     },
+     "f": {
+      "type": "papers",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "web.yaml"
+     },
+     "a": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "violet",
+      "label": "API server"
+     }
+    },
+    "links": {
+     "u>f": {
+      "from": "u",
+      "to": "f"
+     },
+     "f>a": {
+      "from": "f",
+      "to": "a",
+      "label": "apply"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>f",
+       "f>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Look",
+   "chapter": "technique",
+   "title": "Four commands for looking",
+   "body": [
+    "`get` lists objects. `describe` tells the full story with events. `logs` shows what your program printed. `exec` opens a shell inside a container.",
+    "If something is wrong, use them in this order."
+   ],
+   "metrics": {
+    "file": "spec + template",
+    "cmd": "get, describe, logs, exec"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Every day",
+      "lines": [
+       "kubectl get pods",
+       "kubectl describe pod web-7d9f",
+       "kubectl logs web-7d9f",
+       "kubectl exec -it web-7d9f -- sh"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "The most useful part is the end of describe. The events there tell the reason."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Two styles",
+   "chapter": "tradeoff",
+   "title": "Typing commands or keeping files",
+   "body": [
+    "You can also type `kubectl scale deployment web --replicas=5`. Quick, but tomorrow nobody knows why it is 5, and the next apply puts it back to 3.",
+    "So use commands for learning and emergencies. Use files for everything that must stay."
+   ],
+   "metrics": {
+    "file": "spec + template",
+    "cmd": {
+     "value": "apply from Git",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "screen",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "typed command",
+      "tags": [
+       {
+        "text": "forgotten tomorrow",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "file in Git",
+      "tags": [
+       {
+        "text": "history + review",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "GitOps",
+   "chapter": "technique",
+   "title": "Git as the truth",
+   "body": [
+    "If all files are in Git, you see who changed what, you can review, and you can rebuild the cluster from zero.",
+    "Tools can watch the Git folder and apply each change alone. This is called **GitOps**."
+   ],
+   "metrics": {
+    "file": {
+     "value": "in Git",
+     "tone": "good"
+    },
+    "cmd": "apply from Git"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "developer"
+     },
+     "g": {
+      "type": "cylinder",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "orange",
+      "label": "Git"
+     },
+     "t": {
+      "type": "gear",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "GitOps tool"
+     },
+     "c": {
+      "type": "building",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "violet",
+      "label": "cluster"
+     }
+    },
+    "links": {
+     "u>g": {
+      "from": "u",
+      "to": "g",
+      "label": "merge"
+     },
+     "g>t": {
+      "from": "g",
+      "to": "t"
+     },
+     "t>c": {
+      "from": "t",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>g",
+       "g>t",
+       "t>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Same shape, six commands",
+   "body": [
+    "Four parts in each file: apiVersion, kind, metadata, spec. Commands: apply, get, describe, logs, exec, delete.",
+    "Now let us press Enter and follow the wish through the cluster."
+   ],
+   "metrics": {
+    "file": {
+     "value": "4 parts",
+     "tone": "good"
+    },
+    "cmd": {
+     "value": "6 commands",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Remember",
+      "lines": [
+       "apply     send the wish",
+       "get       list",
+       "describe  full story + events",
+       "logs      what the app says",
+       "exec      go inside",
+       "delete    remove the wish"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

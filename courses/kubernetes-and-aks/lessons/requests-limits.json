@@ -1,0 +1,602 @@
+{
+ "title": "Requests, Limits and QoS",
+ "summary": "Two numbers that decide placing, speed, survival and your bill.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "cpu",
+   "label": "CPU"
+  },
+  {
+   "id": "mem",
+   "label": "Memory"
+  },
+  {
+   "id": "fit",
+   "label": "Pods on node"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How CPU and memory are written",
+   "step": 1
+  },
+  {
+   "text": "What requests do",
+   "step": 2
+  },
+  {
+   "text": "Throttling and OOMKilled",
+   "step": 3
+  },
+  {
+   "text": "The three QoS classes",
+   "step": 4
+  },
+  {
+   "text": "How to find good numbers",
+   "step": 5
+  },
+  {
+   "text": "Why CPU limits are debated",
+   "step": 6
+  },
+  {
+   "text": "How requests become cost",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Resource Management",
+   "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+  },
+  {
+   "title": "Kubernetes: Pod QoS Classes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/"
+  },
+  {
+   "title": "Kubernetes: Vertical Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
+  },
+  {
+   "title": "Microsoft: AKS node resource reservations",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-resource-reservations"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Units",
+   "chapter": "setup",
+   "title": "What is 500m and 512Mi?",
+   "body": [
+    "CPU is counted in cores. `1` is one full core, `500m` is half a core, m means one thousandth. Memory is counted in bytes: `512Mi` is about half a gigabyte.",
+    "Small m and big M are very different, so write carefully."
+   ],
+   "metrics": {
+    "cpu": "500m",
+    "mem": "512Mi",
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Units",
+      "lines": [
+       "1      one full core",
+       "500m   half a core",
+       "100m   one tenth",
+       "512Mi  about 0.5 GB",
+       "2Gi    about 2 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Request",
+   "chapter": "technique",
+   "title": "Request: keep this for me",
+   "body": [
+    "The **request** is what the pod needs normally. The scheduler adds up the requests on a node, and places a pod only if there is space.",
+    "It looks at requests, not at real use. A node can be full on paper and sleepy in truth."
+   ],
+   "metrics": {
+    "cpu": "500m asked",
+    "mem": "512Mi",
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "node: full on paper",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "t": {
+      "type": "panel",
+      "x": 5.5,
+      "y": -5.5,
+      "title": "Node",
+      "lines": [
+       "requested    95%",
+       "really used  20%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Limit",
+   "chapter": "technique",
+   "title": "Limit: never more than this",
+   "body": [
+    "The **limit** is the maximum. More CPU than allowed: the program is slowed down, called **throttling**. More memory than allowed: the container is killed, **OOMKilled**.",
+    "CPU can wait. Memory cannot be taken back."
+   ],
+   "metrics": {
+    "cpu": "throttled",
+    "mem": {
+     "value": "OOMKilled",
+     "tone": "bad"
+    },
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "too much CPU",
+      "height": 2.0,
+      "tags": [
+       "slowed"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "too much memory",
+      "height": 2.0,
+      "tags": [
+       {
+        "text": "killed",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "QoS",
+   "chapter": "technique",
+   "title": "Who is thrown out first?",
+   "body": [
+    "When a node has no memory left, Kubernetes removes pods. From your numbers it makes three classes. **BestEffort**, no numbers: out first. **Burstable**, request below limit: next. **Guaranteed**, request equals limit: last.",
+    "Payment should be Guaranteed."
+   ],
+   "metrics": {
+    "cpu": "throttled",
+    "mem": "OOMKilled",
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "red",
+      "label": "BestEffort",
+      "height": 1.0,
+      "tags": [
+       {
+        "text": "1st out",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "Burstable",
+      "height": 1.6,
+      "tags": [
+       "2nd"
+      ]
+     },
+     "c": {
+      "type": "shield",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "Guaranteed",
+      "height": 2.2,
+      "tags": [
+       {
+        "text": "last",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Find numbers",
+   "chapter": "technique",
+   "title": "Measure, do not guess",
+   "body": [
+    "Start with a guess, run for a week, look at the real use. Set the request near the normal busy level. Set the memory limit a bit above the highest value.",
+    "The tool **VPA** can also suggest numbers for you."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "from data",
+     "tone": "good"
+    },
+    "mem": "OOMKilled",
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "guess",
+      "height": 2.4,
+      "tags": [
+       "2 CPU"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "measure 1 week"
+     },
+     "c": {
+      "type": "coins",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "right size",
+      "height": 0.6,
+      "tags": [
+       {
+        "text": "0.5 CPU",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "CPU limit?",
+   "chapter": "tradeoff",
+   "title": "People disagree about CPU limits",
+   "body": [
+    "Some teams set no CPU limit: if the node has free CPU, why slow the pod down? Others always set it, so that behaviour is predictable and neighbours are safe.",
+    "Both are reasonable. For memory almost everybody agrees: set a limit."
+   ],
+   "metrics": {
+    "cpu": "your choice",
+    "mem": {
+     "value": "always limit",
+     "tone": "good"
+    },
+    "fit": "7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "No CPU limit",
+      "lines": [
+       "uses free CPU",
+       "=but less predictable"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "With CPU limit",
+      "lines": [
+       "same speed always",
+       "=but may slow for nothing"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Money",
+   "chapter": "insight",
+   "title": "Requests are your bill",
+   "body": [
+    "The cluster buys nodes for the sum of all requests, used or not. If each pod asks for 4 times too much, you pay about 4 times too much.",
+    "The cheapest optimisation in Kubernetes is an honest request."
+   ],
+   "metrics": {
+    "cpu": "your choice",
+    "mem": "always limit",
+    "fit": "1 or 7"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "asks 2 CPU: 1 per node",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "asks 0.5: 7 per node",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp5": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp6": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "You do not pay for what pods use. You pay for what they ask."
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Ask honestly, protect memory",
+   "body": [
+    "Request for placing and money, limit for protection, QoS for survival.",
+    "Now the scheduler has numbers. Let us see how it uses them."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "honest",
+     "tone": "good"
+    },
+    "mem": {
+     "value": "limited",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "7",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Two numbers",
+      "lines": [
+       "request          reserved, used for placing",
+       "limit            the maximum",
+       "over CPU         slower",
+       "over memory      killed",
+       "=request = limit  Guaranteed"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its numbers and its timings are invented for the course"
+}

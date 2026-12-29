@@ -1,0 +1,603 @@
+{
+ "title": "Inside a Cluster",
+ "summary": "Follow one command from your laptop to a running copy, and meet every part on the way.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "at",
+   "label": "Request is at"
+  },
+  {
+   "id": "state",
+   "label": "Copy is"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The two halves of a cluster",
+   "step": 1
+  },
+  {
+   "text": "Why the API server is the only door",
+   "step": 2
+  },
+  {
+   "text": "What the scheduler does",
+   "step": 5
+  },
+  {
+   "text": "Who really starts the container",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Scheduler",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Two halves",
+   "chapter": "setup",
+   "title": "A cluster is a brain and some muscles",
+   "body": [
+    "A **cluster** is a group of machines working as one. The **control plane** decides. The **nodes** are machines that do the real work.",
+    "Asha will now ask for one more cheque reader. We follow her request through each part."
+   ],
+   "metrics": {
+    "at": "laptop",
+    "state": "wished"
+   },
+   "scene": {
+    "entities": {
+     "cp": {
+      "type": "zone",
+      "x": -4.0,
+      "y": -1.0,
+      "color": "violet",
+      "label": "control plane",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "n1": {
+      "type": "zone",
+      "x": 1.0,
+      "y": 8.0,
+      "color": "sand",
+      "label": "node 1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "n2": {
+      "type": "zone",
+      "x": 6.5,
+      "y": 2.5,
+      "color": "sand",
+      "label": "node 2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "n1p0": {
+      "type": "hex",
+      "x": 1.0,
+      "y": 8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "n1p1": {
+      "type": "hex",
+      "x": -0.5,
+      "y": 8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "API server",
+   "chapter": "technique",
+   "title": "Everything goes through one door",
+   "body": [
+    "The command reaches the **API server**. It checks who you are, whether you are allowed, and whether the file is valid.",
+    "People, controllers and nodes all talk to this one door. No part talks to another part behind its back."
+   ],
+   "metrics": {
+    "at": "API server",
+    "state": "accepted"
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "api": {
+      "type": "server",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "g": {
+      "type": "shield",
+      "x": -1.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "who are you?"
+     }
+    },
+    "links": {
+     "op>api": {
+      "from": "op",
+      "to": "api",
+      "label": "kubectl apply"
+     },
+     "g>api": {
+      "from": "g",
+      "to": "api"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "op>api"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "etcd",
+   "chapter": "technique",
+   "title": "The wish is written down in etcd",
+   "body": [
+    "The API server saves the wish in **etcd**, a small and very reliable database. It holds the whole truth of the cluster.",
+    "If etcd is lost, the cluster forgets what it should be. This is one reason people like a managed service."
+   ],
+   "metrics": {
+    "at": "etcd",
+    "state": "recorded"
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "api": {
+      "type": "server",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "etcd"
+     }
+    },
+    "links": {
+     "op>api": {
+      "from": "op",
+      "to": "api",
+      "label": "kubectl apply"
+     },
+     "api>e": {
+      "from": "api",
+      "to": "e",
+      "label": "save"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "api>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Controller",
+   "chapter": "technique",
+   "title": "A controller notices the gap",
+   "body": [
+    "The **controller manager** runs many loops. One of them sees: wanted 3, existing 2. It creates a new copy as a record.",
+    "At this moment the copy exists only on paper. No machine is running it yet."
+   ],
+   "metrics": {
+    "at": "controllers",
+    "state": "Pending"
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "api": {
+      "type": "server",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "etcd"
+     },
+     "c": {
+      "type": "gear",
+      "x": -5.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "controllers"
+     }
+    },
+    "links": {
+     "op>api": {
+      "from": "op",
+      "to": "api",
+      "label": "kubectl apply"
+     },
+     "api>e": {
+      "from": "api",
+      "to": "e",
+      "label": "save"
+     },
+     "c>api": {
+      "from": "c",
+      "to": "api",
+      "label": "want 3 / have 2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>api"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Scheduler",
+   "chapter": "technique",
+   "title": "The scheduler picks a machine",
+   "body": [
+    "The **scheduler** looks for copies without a node. It removes the nodes that cannot fit it, scores the rest, and writes down the best one.",
+    "It only chooses. It does not start anything."
+   ],
+   "metrics": {
+    "at": "scheduler",
+    "state": "assigned to node 2"
+   },
+   "scene": {
+    "entities": {
+     "op": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "api": {
+      "type": "server",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "etcd"
+     },
+     "s": {
+      "type": "gear",
+      "x": -5.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "scheduler"
+     }
+    },
+    "links": {
+     "op>api": {
+      "from": "op",
+      "to": "api",
+      "label": "kubectl apply"
+     },
+     "api>e": {
+      "from": "api",
+      "to": "e",
+      "label": "save"
+     },
+     "s>api": {
+      "from": "s",
+      "to": "api",
+      "label": "use node 2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>api"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "kubelet",
+   "chapter": "solution",
+   "title": "The kubelet starts it",
+   "body": [
+    "Every node runs an agent called the **kubelet**. The one on node 2 sees it has a new copy to run. It asks the **container runtime** to pull the image and start it.",
+    "Then it keeps reporting health back to the API server."
+   ],
+   "metrics": {
+    "at": "node 2",
+    "state": {
+     "value": "Running",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "api": {
+      "type": "server",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "API server"
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "runtime"
+     },
+     "p1": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "cheque reader",
+      "size": 0.8,
+      "tags": [
+       {
+        "text": "running",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "api>k": {
+      "from": "api",
+      "to": "k",
+      "label": "run this"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     },
+     "r>p1": {
+      "from": "r",
+      "to": "p1"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "api>k"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "k>r",
+       "r>p1"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "If it breaks",
+   "chapter": "tradeoff",
+   "title": "What if the brain stops?",
+   "body": [
+    "If the control plane is down, copies already running normally keep running. But nothing new gets scheduled, healed or scaled.",
+    "On a surge day that is serious. So the control plane needs several machines in different buildings, plus care. Running this yourself is real work."
+   ],
+   "metrics": {
+    "at": {
+     "value": "nobody",
+     "tone": "bad"
+    },
+    "state": "running, not managed"
+   },
+   "scene": {
+    "entities": {
+     "api": {
+      "type": "server",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "API server",
+      "state": "off",
+      "tags": [
+       {
+        "text": "down",
+        "tone": "red"
+       }
+      ]
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "runtime"
+     },
+     "p1": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "cheque reader",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     },
+     "r>p1": {
+      "from": "r",
+      "to": "p1"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Running copies survive. Scaling and healing do not, until the control plane is back."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The path of every request",
+   "body": [
+    "Door, book, loop, chooser, agent. Every object in Kubernetes goes the same way.",
+    "With AKS, Azure runs the control plane side for you, and you look after the nodes and your apps. We come back to this in module 4."
+   ],
+   "metrics": {
+    "at": "done",
+    "state": {
+     "value": "Running",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Who does what",
+      "lines": [
+       "API server    the only door",
+       "etcd          the memory",
+       "controllers   close the gaps",
+       "scheduler     picks the node",
+       "kubelet       runs it on the node"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ]
+}

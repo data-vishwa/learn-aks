@@ -1,0 +1,610 @@
+{
+ "title": "What Is a Node?",
+ "summary": "Look inside one machine of the cluster: its agents, its real free space, and its death.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "cpu",
+   "label": "CPU for pods"
+  },
+  {
+   "id": "state",
+   "label": "Node is"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a node is",
+   "step": 1
+  },
+  {
+   "text": "kubelet, runtime and kube-proxy",
+   "step": 2
+  },
+  {
+   "text": "How a node receives a pod",
+   "step": 3
+  },
+  {
+   "text": "Capacity versus allocatable",
+   "step": 4
+  },
+  {
+   "text": "What a heartbeat is",
+   "step": 5
+  },
+  {
+   "text": "Why repair takes some minutes",
+   "step": 6
+  },
+  {
+   "text": "Why nodes are replaceable",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Nodes",
+   "url": "https://kubernetes.io/docs/concepts/architecture/nodes/"
+  },
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Microsoft: AKS node resource reservations",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-resource-reservations"
+  }
+ ],
+ "steps": [
+  {
+   "short": "A machine",
+   "chapter": "setup",
+   "title": "A node is one machine",
+   "body": [
+    "A **node** is one machine in the cluster, real or virtual. Its only job is to run your containers. In AKS each node is an Azure VM.",
+    "A cluster can have one node for learning, or thousands."
+   ],
+   "metrics": {
+    "cpu": "?",
+    "state": {
+     "value": "Ready",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "node 1"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "node 2"
+     },
+     "c": {
+      "type": "server",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "node 3"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Three agents",
+   "chapter": "technique",
+   "title": "Three helpers live on each node",
+   "body": [
+    "The **kubelet** is the manager: it receives orders and reports back. The **container runtime** really starts containers. **kube-proxy** handles the network rules, so names lead to the right container.",
+    "Some clusters replace kube-proxy with a tool like Cilium."
+   ],
+   "metrics": {
+    "cpu": "?",
+    "state": "Ready"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "inside one node",
+      "w": 9.0,
+      "d": 9.0
+     },
+     "k": {
+      "type": "gear",
+      "x": -3.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "container runtime"
+     },
+     "p": {
+      "type": "gear",
+      "x": 4.0,
+      "y": 1.0,
+      "color": "teal",
+      "label": "kube-proxy"
+     }
+    },
+    "links": {
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>r"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "The order",
+   "chapter": "technique",
+   "title": "How a node gets work",
+   "body": [
+    "The kubelet asks the API server: is there a pod for me? When there is one, it tells the runtime to pull the image and start it.",
+    "Then it watches the container and sends the status back, again and again."
+   ],
+   "metrics": {
+    "cpu": "?",
+    "state": "Ready"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "violet",
+      "label": "API server"
+     },
+     "k": {
+      "type": "gear",
+      "x": -0.5,
+      "y": 0.5,
+      "color": "orange",
+      "label": "kubelet"
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "blue",
+      "label": "runtime"
+     },
+     "c": {
+      "type": "hex",
+      "x": 7.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "container",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "a>k": {
+      "from": "a",
+      "to": "k",
+      "label": "pod for you"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>k",
+       "k>r",
+       "r>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "-a>k"
+      ],
+      "kind": "r",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Real space",
+   "chapter": "technique",
+   "title": "4 CPUs are not 4 CPUs",
+   "body": [
+    "**Capacity** is what the machine has. **Allocatable** is what remains for your pods. AKS keeps a part for the system: 140 millicores of a 4 core node, and some memory.",
+    "Plan with allocatable, never with the number in the price list."
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "3,860m",
+     "tone": "good"
+    },
+    "state": "Ready"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "4 core node",
+      "lines": [
+       "capacity     4,000m",
+       "kept by AKS   -140m",
+       "=allocatable  3,860m"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "See it with: kubectl describe node. Look for the word Allocatable."
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Heartbeat",
+   "chapter": "technique",
+   "title": "I am alive",
+   "body": [
+    "Each node sends a **heartbeat** regularly. While it arrives, the node is `Ready`.",
+    "If it stops, the node becomes unreachable. The control plane waits about 5 minutes by default, and then marks its pods for removal, so that new ones start elsewhere."
+   ],
+   "metrics": {
+    "cpu": "3,860m",
+    "state": {
+     "value": "Ready",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "node",
+      "tags": [
+       "heartbeat"
+      ]
+     },
+     "c": {
+      "type": "gear",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "node controller"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c",
+      "label": "I am alive"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "It dies",
+   "chapter": "problem",
+   "title": "Node 2 is gone",
+   "body": [
+    "The power supply breaks. For some minutes Kubernetes does not know: is it dead, or is only the network slow? It waits, because moving too early causes chaos.",
+    "So a node failure is not repaired in one second. Extra copies on other nodes cover this gap."
+   ],
+   "metrics": {
+    "cpu": "3,860m",
+    "state": {
+     "value": "Unknown",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "node 1",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "node 2: no signal",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "node 3",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "One copy of an app means some minutes of downtime when its node dies."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Replaceable",
+   "chapter": "insight",
+   "title": "Do not love your nodes",
+   "body": [
+    "In old times a server had a name and people repaired it for years. A node is different: if it is sick, delete it and take a new one.",
+    "So never install something by hand on a node. It disappears with the next replacement."
+   ],
+   "metrics": {
+    "cpu": "3,860m",
+    "state": {
+     "value": "replaced",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "sick node",
+      "state": "off"
+     },
+     "b": {
+      "type": "server",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "new node",
+      "tags": [
+       "5 minutes later"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "replace"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A machine with three helpers",
+   "body": [
+    "Kubelet, runtime, network. Some space is reserved, a heartbeat says it is alive, and it can be replaced any time.",
+    "How do we give orders to this cluster?"
+   ],
+   "metrics": {
+    "cpu": {
+     "value": "3,860m",
+     "tone": "good"
+    },
+    "state": {
+     "value": "Ready",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "A node",
+      "lines": [
+       "kubelet      takes orders, reports",
+       "runtime      starts containers",
+       "kube-proxy   network rules",
+       "allocatable  real space for pods"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course; the reserved numbers are for AKS on a 4 core machine"
+}

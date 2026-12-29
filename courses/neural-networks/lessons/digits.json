@@ -1,0 +1,783 @@
+{
+ "title": "A Real One: Reading Digits",
+ "summary": "Follow a real network from random guessing to 97% on handwriting it has never seen, then find where it fails.",
+ "minutes": 10,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "seen",
+   "label": "Images studied"
+  },
+  {
+   "id": "acc",
+   "label": "Right on new images"
+  }
+ ],
+ "legend": [
+  {
+   "id": "f",
+   "label": "image",
+   "color": "blue"
+  },
+  {
+   "id": "b",
+   "label": "correction",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How an image becomes numbers",
+   "step": 2
+  },
+  {
+   "text": "How to count the weights",
+   "step": 3
+  },
+  {
+   "text": "How fast it learns",
+   "step": 5
+  },
+  {
+   "text": "Why you test on new images",
+   "step": 7
+  },
+  {
+   "text": "Why confident is not the same as right",
+   "step": 9
+  }
+ ],
+ "sources": [
+  {
+   "title": "MNIST dataset page",
+   "url": "https://huggingface.co/datasets/ylecun/mnist"
+  },
+  {
+   "title": "Goodfellow, Bengio, Courville: Deep Learning, chapter 5",
+   "url": "https://www.deeplearningbook.org/contents/ml.html"
+  },
+  {
+   "title": "Stanford CS231n: Neural Networks, Part 1",
+   "url": "https://cs231n.github.io/neural-networks-1/"
+  },
+  {
+   "title": "Stanford CS231n: Backpropagation, Intuitions",
+   "url": "https://cs231n.github.io/optimization-2/"
+  },
+  {
+   "title": "Stanford CS231n: Convolutional Networks",
+   "url": "https://cs231n.github.io/convolutional-networks/"
+  },
+  {
+   "title": "Goodfellow et al., Explaining and Harnessing Adversarial Examples",
+   "url": "https://arxiv.org/abs/1412.6572"
+  },
+  {
+   "title": "Zhang et al., Understanding Deep Learning Requires Rethinking Generalization",
+   "url": "https://arxiv.org/abs/1611.03530"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Messy digits",
+   "chapter": "problem",
+   "title": "Try writing a rule for “7”",
+   "body": [
+    "Some people cross their sevens. Some lean them, or curl the top. Any rule you write by hand will meet a seven that breaks it.",
+    "MNIST is a collection of 70,000 handwritten digits, each labelled with the right answer. We’ll let a network learn from those."
+   ],
+   "metrics": {
+    "seen": "0",
+    "acc": "—"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "person",
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "many hands"
+     },
+     "d": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "blue",
+      "label": "70,000 digits",
+      "height": 1.6
+     },
+     "r": {
+      "type": "shield",
+      "x": 4,
+      "y": -4,
+      "color": "grey",
+      "label": "hand-made rule",
+      "state": "off",
+      "tags": [
+       {
+        "text": "breaks",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "p",
+      "to": "d"
+     },
+     "b": {
+      "from": "d",
+      "to": "r",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Pixels",
+   "chapter": "technique",
+   "title": "To the network, a digit is 784 numbers",
+   "body": [
+    "Each image is 28 × 28 pixels. That makes 784 brightness values, from 0 for background to 1 for full ink.",
+    "The network gets them as one long list. It isn’t told which pixels are neighbours, or that a digit is a shape."
+   ],
+   "metrics": {
+    "seen": "0",
+    "acc": "—"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "papers",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "one image",
+      "height": 0.14
+     },
+     "p": {
+      "type": "panel",
+      "x": 3,
+      "y": -3,
+      "title": "28 × 28 = 784 numbers",
+      "lines": [
+       "0    0    0    0    0",
+       "0    0.9  1    1    0",
+       "0    0    0    0.8  0",
+       "0    0    0.6  0.5  0",
+       "#(a sketch, not a real image)"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "i",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "The network",
+   "chapter": "technique",
+   "title": "One hidden layer, 23,860 weights",
+   "body": [
+    "All 784 pixels feed 30 hidden neurons, and those feed 10 outputs, one per digit. The highest output is the answer.",
+    "Count them: 784 × 30 + 30 biases, then 30 × 10 + 10 biases. That’s 23,860 numbers to learn."
+   ],
+   "metrics": {
+    "seen": "0",
+    "acc": "—"
+   },
+   "changes": [
+    "+ 30 hidden neurons (ReLU)",
+    "+ 10 outputs, 0 to 9"
+   ],
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "tile",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "784 pixels"
+     },
+     "h": {
+      "type": "coins",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "30 neurons",
+      "height": 1.2,
+      "tags": [
+       "23,550"
+      ]
+     },
+     "o": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "violet",
+      "label": "10 outputs",
+      "height": 0.5,
+      "tags": [
+       "310"
+      ]
+     },
+     "r": {
+      "type": "cloud",
+      "x": 6,
+      "y": -6,
+      "color": "grey",
+      "label": "answer",
+      "icon": "❓"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "x",
+      "to": "h"
+     },
+     "b": {
+      "from": "h",
+      "to": "o"
+     },
+     "c": {
+      "from": "o",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Untrained",
+   "chapter": "problem",
+   "title": "Fresh out of the box, it guesses",
+   "body": [
+    "All weights start random. On 10,000 test images it gets 12% right. Picking a digit blindly would give about 10%.",
+    "The structure is all there. The knowledge is not."
+   ],
+   "metrics": {
+    "seen": "0",
+    "acc": {
+     "value": "12%",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "tile",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "784 pixels"
+     },
+     "h": {
+      "type": "coins",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "30 neurons",
+      "height": 1.2,
+      "tags": [
+       "random"
+      ]
+     },
+     "o": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "violet",
+      "label": "10 outputs",
+      "height": 0.5,
+      "tags": [
+       "random"
+      ]
+     },
+     "r": {
+      "type": "cloud",
+      "x": 6,
+      "y": -6,
+      "color": "red",
+      "label": "answer",
+      "icon": "🎲",
+      "tags": [
+       {
+        "text": "12% right",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "x",
+      "to": "h"
+     },
+     "b": {
+      "from": "h",
+      "to": "o"
+     },
+     "c": {
+      "from": "o",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "First 3,200",
+   "chapter": "solution",
+   "title": "A few thousand images change everything",
+   "body": [
+    "Training shows it 32 images at a time and corrects every weight after each batch. After 100 batches, only 3,200 images, it reads 87% of the test digits correctly.",
+    "Two other runs from different random starts had 81% and 84% at this point. Early training is bumpy."
+   ],
+   "metrics": {
+    "seen": "3,200",
+    "acc": "87%"
+   },
+   "changes": [
+    "~ All 23,860 weights, 100 times"
+   ],
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "tile",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "784 pixels"
+     },
+     "h": {
+      "type": "coins",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "30 neurons",
+      "height": 1.2,
+      "tags": [
+       "learning"
+      ]
+     },
+     "o": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "violet",
+      "label": "10 outputs",
+      "height": 0.5,
+      "tags": [
+       "learning"
+      ]
+     },
+     "r": {
+      "type": "cloud",
+      "x": 6,
+      "y": -6,
+      "color": "sand",
+      "label": "answer",
+      "icon": "✏️",
+      "tags": [
+       "87% right"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "x",
+      "to": "h"
+     },
+     "b": {
+      "from": "h",
+      "to": "o"
+     },
+     "c": {
+      "from": "o",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "f",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "-c",
+       "-b",
+       "-a"
+      ],
+      "kind": "b",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "All of it",
+   "chapter": "solution",
+   "title": "Then progress slows down",
+   "body": [
+    "After one pass through all 60,000 training images: 94%. After ten passes: 97%.",
+    "The first hundred batches gained 75 points. The last nine passes gained about 3. The whole run took under 10 seconds on an ordinary processor."
+   ],
+   "metrics": {
+    "seen": "60,000 × 10",
+    "acc": {
+     "value": "97.0%",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "red",
+      "label": "start",
+      "height": 0.288,
+      "tags": [
+       "12%"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "orange",
+      "label": "100 batches",
+      "height": 2.088,
+      "tags": [
+       "87%"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "sand",
+      "label": "1 pass",
+      "height": 2.256,
+      "tags": [
+       "94%"
+      ]
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "10 passes",
+      "height": 2.328,
+      "tags": [
+       {
+        "text": "97%",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Memorising",
+   "chapter": "problem",
+   "title": "A perfect score can be a bad sign",
+   "body": [
+    "Train the same network on only 1,000 images, for 100 passes. It gets every one of them right: 100%. On new images it gets 87%.",
+    "It learned those 1,000 images better than it learned digits. This gap is called **overfitting**, and it is why we always test on images kept aside."
+   ],
+   "metrics": {
+    "seen": "1,000 × 100",
+    "acc": {
+     "value": "87%",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Big networks can even memorise images with random labels. Low training error alone proves nothing."
+   },
+   "sources": [
+    2,
+    7
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "images it studied",
+      "height": 2.4,
+      "tags": [
+       "100%"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "new images",
+      "height": 2.1,
+      "tags": [
+       {
+        "text": "87%",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "The misses",
+   "chapter": "insight",
+   "title": "Its mistakes look human",
+   "body": [
+    "Of 10,000 test images, the full network misses 298. The most common slip: a 4 read as a 9, 26 times. Next is a 5 read as a 6.",
+    "But 84 of those 298 wrong answers came with over 90% confidence. It can be very sure and very wrong."
+   ],
+   "metrics": {
+    "seen": "60,000 × 10",
+    "acc": "97.0%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "4 read as 9",
+      "height": 2.4,
+      "tags": [
+       "26"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "sand",
+      "label": "5 read as 6",
+      "height": 1.4,
+      "tags": [
+       "15"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "sand",
+      "label": "9 read as 7",
+      "height": 1.1,
+      "tags": [
+       "12"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Pure noise",
+   "chapter": "tradeoff",
+   "title": "Show it static and it still picks a digit",
+   "body": [
+    "We fed it 1,000 images of random noise. It must choose from 0 to 9, so it did. For a quarter of them it was over 90% confident, and it mostly answered “8”.",
+    "Images can also be altered on purpose, very slightly, to force a confident mistake. Never treat a network’s confidence as proof."
+   ],
+   "metrics": {
+    "seen": "60,000 × 10",
+    "acc": "not a digit"
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "It has no “I don’t know” output unless you design one in."
+   },
+   "sources": [
+    6
+   ],
+   "scene": {
+    "entities": {
+     "x": {
+      "type": "tile",
+      "x": -6,
+      "y": 6,
+      "color": "grey",
+      "label": "random static"
+     },
+     "h": {
+      "type": "coins",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "30 neurons",
+      "height": 1.2
+     },
+     "o": {
+      "type": "coins",
+      "x": 2,
+      "y": -2,
+      "color": "violet",
+      "label": "10 outputs",
+      "height": 0.5
+     },
+     "r": {
+      "type": "cloud",
+      "x": 6,
+      "y": -6,
+      "color": "red",
+      "label": "“it’s an 8!”",
+      "icon": "📺",
+      "tags": [
+       {
+        "text": "sure, and wrong",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "x",
+      "to": "h"
+     },
+     "b": {
+      "from": "h",
+      "to": "o"
+     },
+     "c": {
+      "from": "o",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b",
+       "c"
+      ],
+      "kind": "f",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "You have now seen the whole machine",
+   "body": [
+    "Neurons weigh evidence, layers combine it, and training turns mistakes into better weights. Then new data tells you if it really learned.",
+    "A next step for images is the **convolutional network**, whose neurons each look at a small patch, so neighbouring pixels finally matter."
+   ],
+   "metrics": {
+    "seen": "60,000 × 10",
+    "acc": {
+     "value": "97.0%",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    5
+   ],
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Our digit reader, measured",
+      "lines": [
+       "weights to learn      23,860",
+       "before training       12%",
+       "after 1 pass          94%",
+       "=after 10 passes       97%",
+       "1,000 images only     87%",
+       "#always scored on unseen images"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "nothing here is invented: accuracies were measured by training this network on this computer (train.py, in the course folder); they shift slightly from run to run"
+}

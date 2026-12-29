@@ -1,0 +1,732 @@
+{
+ "title": "Real Models, Layer by Layer",
+ "summary": "Read five published configs with five questions, ending with a design from December 2026.",
+ "minutes": 10,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "d",
+   "label": "Layers"
+  },
+  {
+   "id": "a",
+   "label": "Attention"
+  },
+  {
+   "id": "f",
+   "label": "Feed-forward"
+  },
+  {
+   "id": "w",
+   "label": "Weights"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "vector",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Five questions for any config",
+   "step": 2
+  },
+  {
+   "text": "How Gemma 3 saves memory",
+   "step": 4
+  },
+  {
+   "text": "How gpt-oss mixes ideas",
+   "step": 5
+  },
+  {
+   "text": "Why depth isn’t size",
+   "step": 7
+  },
+  {
+   "text": "What newer layers look like",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Gemma 3 27B config.json (Unsloth copy)",
+   "url": "https://huggingface.co/unsloth/gemma-3-27b-it/blob/main/config.json"
+  },
+  {
+   "title": "Gemma 3 Technical Report",
+   "url": "https://arxiv.org/abs/2503.19786"
+  },
+  {
+   "title": "gpt-oss-20b config.json",
+   "url": "https://huggingface.co/openai/gpt-oss-20b/blob/main/config.json"
+  },
+  {
+   "title": "gpt-oss-120b and gpt-oss-20b Model Card",
+   "url": "https://arxiv.org/abs/2508.10925"
+  },
+  {
+   "title": "DeepSeek-V3 config.json",
+   "url": "https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/main/config.json"
+  },
+  {
+   "title": "DeepSeek-V3 Technical Report",
+   "url": "https://arxiv.org/abs/2412.19437"
+  },
+  {
+   "title": "Qwen4-35B-A3B model page",
+   "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+  },
+  {
+   "title": "Katharopoulos et al., Transformers are RNNs",
+   "url": "https://arxiv.org/abs/2006.16236"
+  }
+ ],
+ "steps": [
+  {
+   "short": "A new model",
+   "chapter": "problem",
+   "title": "A model lands. Is it any use to you?",
+   "body": [
+    "The announcement is full of benchmark charts. You want to know what it is made of, what it needs, and what is new.",
+    "The config file answers that in a minute, if you know what to ask."
+   ],
+   "metrics": {
+    "d": "?",
+    "a": "?",
+    "f": "?",
+    "w": "?"
+   },
+   "scene": {
+    "entities": {
+     "y": {
+      "type": "person",
+      "x": -3,
+      "y": 3,
+      "color": "sand",
+      "label": "you"
+     },
+     "c": {
+      "type": "papers",
+      "x": 3,
+      "y": -3,
+      "color": "sand",
+      "label": "config.json",
+      "height": 0.14,
+      "tags": [
+       {
+        "text": "what matters?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "y",
+      "to": "c",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Five questions",
+   "chapter": "technique",
+   "title": "Ask the same five things every time",
+   "body": [
+    "Each question is one of your earlier lessons. The answers let you compare any two models in the same terms."
+   ],
+   "metrics": {
+    "d": "?",
+    "a": "?",
+    "f": "?",
+    "w": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Five questions",
+      "lines": [
+       "1  How deep and how wide?",
+       "2  Are key-value sets shared?",
+       "3  One feed-forward, or experts?",
+       "4  Do some layers look only nearby?",
+       "5  How many weights, at how many bits?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Qwen3-8B",
+   "chapter": "technique",
+   "title": "Qwen3-8B: the plain one",
+   "body": [
+    "36 layers, 4,096 wide. 32 heads share 8 key-value sets. Ordinary feed-forward, and every layer sees the full context.",
+    "No surprises, which makes it a good yardstick for the others."
+   ],
+   "metrics": {
+    "d": "36",
+    "a": "GQA, 32 → 8",
+    "f": "ordinary",
+    "w": "8.2B"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "coins",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 1.44
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "GQA",
+      "icon": "👀"
+     },
+     "f": {
+      "type": "gear",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "feed-forward"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "s",
+      "to": "a",
+      "style": "dashed"
+     },
+     "y": {
+      "from": "a",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Gemma 3 27B",
+   "chapter": "technique",
+   "title": "Gemma 3 27B: mostly looks nearby",
+   "body": [
+    "62 layers, 5,376 wide. 32 heads share 16 sets, so less sharing than Qwen. It saves memory another way: five local layers for each global one, with a 1,024-token window."
+   ],
+   "metrics": {
+    "d": "62",
+    "a": "GQA, 32 → 16",
+    "f": "ordinary",
+    "w": "27B"
+   },
+   "sources": [
+    2,
+    3
+   ],
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "coins",
+      "x": -4,
+      "y": 4,
+      "color": "violet",
+      "label": "62 layers",
+      "height": 2.48
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "5 local, 1 global",
+      "icon": "👀"
+     },
+     "f": {
+      "type": "gear",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "feed-forward"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "s",
+      "to": "a",
+      "style": "dashed"
+     },
+     "y": {
+      "from": "a",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "gpt-oss-20b",
+   "chapter": "technique",
+   "title": "gpt-oss-20b: shallow, with experts",
+   "body": [
+    "Only 24 layers, 2,880 wide. 64 heads share 8 sets. Layers alternate between a 128-token window and full view.",
+    "Each layer has 32 experts and uses 4. Those experts ship at about 4 bits, so it fits in 16 GB."
+   ],
+   "metrics": {
+    "d": "24",
+    "a": "GQA + window",
+    "f": "4 of 32 experts",
+    "w": "20.9B"
+   },
+   "sources": [
+    4,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "coins",
+      "x": -4,
+      "y": 4,
+      "color": "orange",
+      "label": "24 layers",
+      "height": 0.96
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "1 local, 1 global",
+      "icon": "👀"
+     },
+     "r": {
+      "type": "funnel",
+      "x": 4,
+      "y": -4,
+      "color": "orange",
+      "label": "router",
+      "icon": "🔀"
+     },
+     "f": {
+      "type": "gear",
+      "x": 8,
+      "y": -8,
+      "color": "green",
+      "label": "4 of 32"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "s",
+      "to": "a",
+      "style": "dashed"
+     },
+     "y": {
+      "from": "a",
+      "to": "r"
+     },
+     "z": {
+      "from": "r",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "y",
+       "z"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "DeepSeek-V3",
+   "chapter": "technique",
+   "title": "DeepSeek-V3: huge store, small bill",
+   "body": [
+    "61 layers, 7,168 wide. MLA compresses the cache. From layer 4 on, 256 experts plus a shared one, with 8 chosen per token.",
+    "671 billion weights stored, 37 billion used. This one lives in a data centre."
+   ],
+   "metrics": {
+    "d": "61",
+    "a": "MLA",
+    "f": "8 of 256 + shared",
+    "w": "671B"
+   },
+   "sources": [
+    6,
+    7
+   ],
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "coins",
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "61 layers",
+      "height": 2.44
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "MLA",
+      "icon": "👀"
+     },
+     "r": {
+      "type": "funnel",
+      "x": 4,
+      "y": -4,
+      "color": "orange",
+      "label": "router",
+      "icon": "🔀"
+     },
+     "f": {
+      "type": "gear",
+      "x": 8,
+      "y": -8,
+      "color": "green",
+      "label": "8 of 256"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "s",
+      "to": "a",
+      "style": "dashed"
+     },
+     "y": {
+      "from": "a",
+      "to": "r"
+     },
+     "z": {
+      "from": "r",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "y",
+       "z"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Depth ≠ size",
+   "chapter": "insight",
+   "title": "Depth tells you little about size",
+   "body": [
+    "DeepSeek-V3 and Gemma 3 27B have almost the same number of layers, yet one is about 25 times bigger. Width and experts make the difference.",
+    "And gpt-oss-20b has the fewest layers here but more weights than Qwen3-8B."
+   ],
+   "metrics": {
+    "d": "24 to 62",
+    "a": "–",
+    "f": "–",
+    "w": "8B to 671B"
+   },
+   "sources": [
+    4,
+    1,
+    2,
+    6
+   ],
+   "scene": {
+    "entities": {
+     "s0": {
+      "type": "coins",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "orange",
+      "label": "24 layers",
+      "height": 0.96,
+      "tags": [
+       "20.9B"
+      ]
+     },
+     "s1": {
+      "type": "coins",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 1.44,
+      "tags": [
+       "8.2B"
+      ]
+     },
+     "s2": {
+      "type": "coins",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "violet",
+      "label": "62 layers",
+      "height": 2.48,
+      "tags": [
+       "27B"
+      ]
+     },
+     "s3": {
+      "type": "coins",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "green",
+      "label": "61 layers",
+      "height": 2.44,
+      "tags": [
+       {
+        "text": "671B",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "December 2026",
+   "chapter": "insight",
+   "title": "This one replaces most attention layers",
+   "body": [
+    "Qwen4-35B-A3B has 40 layers in groups of four: three **linear attention** layers, then one sparse attention layer. All use experts.",
+    "Linear attention keeps a running summary of fixed size instead of every key and value, so its memory doesn’t grow with the text."
+   ],
+   "metrics": {
+    "d": "40",
+    "a": "30 linear, 10 sparse",
+    "f": "8 of 256 experts",
+    "w": "35B in name"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Your five questions still work. Only the answers changed."
+   },
+   "sources": [
+    8,
+    9
+   ],
+   "scene": {
+    "entities": {
+     "l0": {
+      "type": "cylinder",
+      "x": -5.1,
+      "y": 5.1,
+      "color": "teal",
+      "label": "linear",
+      "height": 0.5
+     },
+     "l1": {
+      "type": "cylinder",
+      "x": -1.7,
+      "y": 1.7,
+      "color": "teal",
+      "label": "linear",
+      "height": 0.5
+     },
+     "l2": {
+      "type": "cylinder",
+      "x": 1.7,
+      "y": -1.7,
+      "color": "teal",
+      "label": "linear",
+      "height": 0.5
+     },
+     "l3": {
+      "type": "sphere",
+      "x": 5.1,
+      "y": -5.1,
+      "color": "orange",
+      "label": "sparse attention",
+      "icon": "👀"
+     }
+    },
+    "links": {
+     "k0": {
+      "from": "l0",
+      "to": "l1"
+     },
+     "k1": {
+      "from": "l1",
+      "to": "l2"
+     },
+     "k2": {
+      "from": "l2",
+      "to": "l3"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k0",
+       "k1",
+       "k2"
+      ],
+      "kind": "v",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Blind spots",
+   "chapter": "tradeoff",
+   "title": "What the config will never tell you",
+   "body": [
+    "It doesn’t say what data the model learned from, how it was trained to behave, or how good it is. Two identical configs can hold very different models.",
+    "Use it to decide what is worth trying. Then try it."
+   ],
+   "metrics": {
+    "d": "known",
+    "a": "known",
+    "f": "known",
+    "w": {
+     "value": "quality unknown",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "config.json",
+      "height": 0.14
+     },
+     "r": {
+      "type": "robot",
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "the model",
+      "tags": [
+       {
+        "text": "how good?",
+        "tone": "red"
+       }
+      ]
+     },
+     "y": {
+      "type": "person",
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       {
+        "text": "test it",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "c",
+      "to": "r"
+     },
+     "z": {
+      "from": "y",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Same skeleton, different bones",
+   "body": [
+    "Word table, a stack of layers, output head. Inside each layer: share between tokens, then work on each one. Everything else is a choice about memory and speed.",
+    "Pick a model you’re curious about, open its config, and ask the five questions."
+   ],
+   "metrics": {
+    "d": "24 to 62",
+    "a": "shared, windowed, linear",
+    "f": "one or many",
+    "w": {
+     "value": "you can read them",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Read side by side",
+      "lines": [
+       "Qwen3-8B       36   GQA      ordinary",
+       "Gemma 3 27B    62   local    ordinary",
+       "gpt-oss-20b    24   local    experts",
+       "DeepSeek-V3    61   MLA      experts",
+       "Qwen4-35B-A3B  40   linear   experts"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ]
+}

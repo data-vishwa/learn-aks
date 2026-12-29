@@ -1,0 +1,882 @@
+{
+ "title": "Deployments",
+ "summary": "Keep the right number of pods, and change versions without stopping the cheque line.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "v1",
+   "label": "Version 1 pods"
+  },
+  {
+   "id": "v2",
+   "label": "Version 2 pods"
+  },
+  {
+   "id": "ok",
+   "label": "Service"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Deployment, ReplicaSet and pods",
+   "step": 1
+  },
+  {
+   "text": "How a rolling update works",
+   "step": 3
+  },
+  {
+   "text": "What maxSurge and maxUnavailable do",
+   "step": 4
+  },
+  {
+   "text": "How rollback works",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Ask for four",
+   "chapter": "setup",
+   "title": "A Deployment asks for four readers",
+   "body": [
+    "Asha creates a **Deployment** for the cheque reader with 4 replicas. The Deployment creates a **ReplicaSet**, and the ReplicaSet keeps 4 pods alive.",
+    "You only touch the Deployment. The rest is handled for you."
+   ],
+   "metrics": {
+    "v1": {
+     "value": "4",
+     "tone": "good"
+    },
+    "v2": "0",
+    "ok": {
+     "value": "up",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "teal",
+      "label": "ReplicaSet v1"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "pods v1",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>z": {
+      "from": "r",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r",
+       "r>z"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "A new version",
+   "chapter": "problem",
+   "title": "Version 2 is ready. Stop everything?",
+   "body": [
+    "Version 2 reads handwritten amounts better. The old way is: stop all, install, start all. During that time no cheque is processed.",
+    "If version 2 is broken, you find out with everything already stopped."
+   ],
+   "metrics": {
+    "v1": {
+     "value": "0",
+     "tone": "bad"
+    },
+    "v2": "0",
+    "ok": {
+     "value": "down",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "teal",
+      "label": "ReplicaSet v1",
+      "tags": [
+       {
+        "text": "stop all?",
+        "tone": "red"
+       }
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "pods v1",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     }
+    },
+    "links": {
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>z": {
+      "from": "r",
+      "to": "z"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Rolling update",
+   "chapter": "technique",
+   "title": "Replace a few at a time",
+   "body": [
+    "You only change the image tag in the file. The Deployment makes a second ReplicaSet and moves pods slowly: one new comes up, one old goes away.",
+    "This is a **rolling update**. Cheques keep flowing the whole time."
+   ],
+   "metrics": {
+    "v1": "3",
+    "v2": "1",
+    "ok": {
+     "value": "up",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r1": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -1.5,
+      "color": "grey",
+      "label": "ReplicaSet v1"
+     },
+     "r2": {
+      "type": "gear",
+      "x": 1.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "ReplicaSet v2"
+     },
+     "z1": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -6.5,
+      "color": "sand",
+      "label": "v1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z1p0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p2": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z2": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "green",
+      "label": "v2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z2p0": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "d>r1": {
+      "from": "d",
+      "to": "r1"
+     },
+     "d>r2": {
+      "from": "d",
+      "to": "r2"
+     },
+     "r1>z1": {
+      "from": "r1",
+      "to": "z1"
+     },
+     "r2>z2": {
+      "from": "r2",
+      "to": "z2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r2",
+       "r2>z2"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The knobs",
+   "chapter": "technique",
+   "title": "Two settings control the speed",
+   "body": [
+    "`maxUnavailable` says how many pods may be missing. `maxSurge` says how many extra may exist. Both are 25% by default.",
+    "With 4 pods, that is at least 3 working and at most 5 in total, at every moment."
+   ],
+   "metrics": {
+    "v1": "2",
+    "v2": "3",
+    "ok": "up"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r1": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -1.5,
+      "color": "grey",
+      "label": "ReplicaSet v1"
+     },
+     "r2": {
+      "type": "gear",
+      "x": 1.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "ReplicaSet v2"
+     },
+     "z1": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -6.5,
+      "color": "sand",
+      "label": "v1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z2": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "green",
+      "label": "v2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z1p0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z2p0": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "z2p1": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "z2p2": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "k": {
+      "type": "panel",
+      "x": -8.5,
+      "y": 0.5,
+      "title": "With 4 replicas",
+      "lines": [
+       "never below  3",
+       "never above  5"
+      ]
+     }
+    },
+    "links": {
+     "d>r1": {
+      "from": "d",
+      "to": "r1"
+     },
+     "d>r2": {
+      "from": "d",
+      "to": "r2"
+     },
+     "r1>z1": {
+      "from": "r1",
+      "to": "z1"
+     },
+     "r2>z2": {
+      "from": "r2",
+      "to": "z2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r2",
+       "r2>z2"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "For critical work, use maxUnavailable: 0. You pay for a little extra room during the update."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Broken v2",
+   "chapter": "problem",
+   "title": "What if version 2 is bad?",
+   "body": [
+    "Version 2.1 cannot start. The new pod never becomes ready, so the Deployment does not remove more old ones. The rollout is stuck, but the old pods still work.",
+    "Stuck is good here. It means the damage stopped early."
+   ],
+   "metrics": {
+    "v1": "3",
+    "v2": {
+     "value": "1 broken",
+     "tone": "bad"
+    },
+    "ok": {
+     "value": "up",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r1": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -1.5,
+      "color": "grey",
+      "label": "ReplicaSet v1"
+     },
+     "r2": {
+      "type": "gear",
+      "x": 1.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "ReplicaSet v2"
+     },
+     "z1": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -6.5,
+      "color": "sand",
+      "label": "v1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z2": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "red",
+      "label": "v2.1 not ready",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z1p0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p2": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z2p0": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     }
+    },
+    "links": {
+     "d>r1": {
+      "from": "d",
+      "to": "r1"
+     },
+     "d>r2": {
+      "from": "d",
+      "to": "r2"
+     },
+     "r1>z1": {
+      "from": "r1",
+      "to": "z1"
+     },
+     "r2>z2": {
+      "from": "r2",
+      "to": "z2"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Rollback",
+   "chapter": "solution",
+   "title": "Go back in one command",
+   "body": [
+    "The old ReplicaSet is still kept, only scaled down. So `kubectl rollout undo` simply scales it up again.",
+    "No rebuild, no copy from backup. That is a big reason teams trust this model."
+   ],
+   "metrics": {
+    "v1": {
+     "value": "4",
+     "tone": "good"
+    },
+    "v2": "0",
+    "ok": "up"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "orange",
+      "label": "Deployment"
+     },
+     "r1": {
+      "type": "gear",
+      "x": -4.5,
+      "y": -1.5,
+      "color": "grey",
+      "label": "ReplicaSet v1"
+     },
+     "r2": {
+      "type": "gear",
+      "x": 1.5,
+      "y": 4.5,
+      "color": "teal",
+      "label": "ReplicaSet v2"
+     },
+     "z1": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -6.5,
+      "color": "sand",
+      "label": "v1",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z2": {
+      "type": "zone",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "grey",
+      "label": "v2.1 removed",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "z1p0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p2": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -8.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "z1p3": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "d>r1": {
+      "from": "d",
+      "to": "r1"
+     },
+     "d>r2": {
+      "from": "d",
+      "to": "r2"
+     },
+     "r1>z1": {
+      "from": "r1",
+      "to": "z1"
+     },
+     "r2>z2": {
+      "from": "r2",
+      "to": "z2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r1",
+       "r1>z1"
+      ],
+      "kind": "m",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The catch",
+   "chapter": "tradeoff",
+   "title": "Two versions run together for a while",
+   "body": [
+    "During the rollout both versions read cheques and write to the same database. If version 2 renames a column, version 1 breaks.",
+    "So change data in small steps: first add the new column, later remove the old one."
+   ],
+   "metrics": {
+    "v1": "some",
+    "v2": "some",
+    "ok": "up, if data fits both"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "v1 pod",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 5.5,
+      "color": "green",
+      "label": "v2 pod",
+      "size": 0.8
+     },
+     "db": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "results",
+      "tags": [
+       "both write here"
+      ]
+     }
+    },
+    "links": {
+     "a>db": {
+      "from": "a",
+      "to": "db"
+     },
+     "b>db": {
+      "from": "b",
+      "to": "db"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>db"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>db"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A rollback brings back old code. It does not bring back old data."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Count, change, undo",
+   "body": [
+    "A Deployment keeps the count, rolls out new versions slowly, and can go back.",
+    "But pods keep changing their address during all this. So how does anyone find them? That is the next lesson."
+   ],
+   "metrics": {
+    "v1": "0",
+    "v2": {
+     "value": "4",
+     "tone": "good"
+    },
+    "ok": {
+     "value": "up",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Deployment",
+      "lines": [
+       "keeps        N pods running",
+       "updates      a few at a time",
+       "bad version  rollout stops itself",
+       "=undo         old ReplicaSet scales up"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

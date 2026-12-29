@@ -1,0 +1,703 @@
+{
+ "title": "Upgrades and Disruptions",
+ "summary": "Kubernetes versions move fast. Change the machines under a running cheque line without a stop.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "api",
+   "label": "Upload API pods"
+  },
+  {
+   "id": "ver",
+   "label": "Version"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why you cannot skip versions",
+   "step": 1
+  },
+  {
+   "text": "The upgrade order",
+   "step": 2
+  },
+  {
+   "text": "What cordon and drain mean",
+   "step": 3
+  },
+  {
+   "text": "What a disruption budget protects",
+   "step": 5
+  },
+  {
+   "text": "The budget that blocks upgrades",
+   "step": 6
+  },
+  {
+   "text": "A calm way to upgrade",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Upgrade an AKS cluster",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/upgrade-aks-cluster"
+  },
+  {
+   "title": "Kubernetes: Disruptions",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Old version",
+   "chapter": "problem",
+   "title": "Your version will not live for ever",
+   "body": [
+    "Kubernetes releases new versions a few times each year, and old ones lose support. If you wait two years, you must cross many versions at once.",
+    "On AKS you cannot jump over a minor version, unless you use long term support."
+   ],
+   "metrics": {
+    "api": "3",
+    "ver": {
+     "value": "old",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "red",
+      "label": "1.33",
+      "tags": [
+       "you are here"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "sand",
+      "label": "1.34"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "sand",
+      "label": "1.35"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "1.36"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Order",
+   "chapter": "technique",
+   "title": "Brain first, then the machines",
+   "body": [
+    "AKS upgrades the **control plane** first and the node pools after. Nodes may be older than the control plane, up to three minor versions, but never newer.",
+    "So you can upgrade the brain today and the reader pool on Sunday."
+   ],
+   "metrics": {
+    "api": "3",
+    "ver": "mixed for some days"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "violet",
+      "label": "control plane",
+      "height": 1.8,
+      "tags": [
+       "1  first"
+      ]
+     },
+     "b": {
+      "type": "zone",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "teal",
+      "label": "system pool",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "blue",
+      "label": "reader pool",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -7.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Empty a node",
+   "chapter": "technique",
+   "title": "Cordon, drain, replace",
+   "body": [
+    "To replace a node, it is first **cordoned**: no new pods. Then it is **drained**: its pods get a polite stop and start again elsewhere.",
+    "This is exactly the SIGTERM from the last lesson. A reader that leaves cleanly makes upgrades boring."
+   ],
+   "metrics": {
+    "api": "3",
+    "ver": "mixed for some days"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "old node: draining",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "new node",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -2.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "bp4": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "pods move"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "All at once",
+   "chapter": "problem",
+   "title": "Two upload pods sat on that node",
+   "body": [
+    "The upload API has 3 pods, and 2 of them are on the node being drained. Both stop together. One pod is alone with all branches.",
+    "We need a rule that says: not both at the same time."
+   ],
+   "metrics": {
+    "api": {
+     "value": "1",
+     "tone": "bad"
+    },
+    "ver": "mixed for some days"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "node being drained",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "other node",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "A budget",
+   "chapter": "solution",
+   "title": "PodDisruptionBudget",
+   "body": [
+    "A **PodDisruptionBudget** says how many must stay. With `minAvailable: 2`, the drain moves one pod, waits until its new copy is ready, and only then takes the next.",
+    "It works for planned work. It cannot stop a power cut."
+   ],
+   "metrics": {
+    "api": {
+     "value": "2 or 3",
+     "tone": "good"
+    },
+    "ver": "mixed for some days"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "draining: 1 at a time",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "s": {
+      "type": "shield",
+      "x": -1.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "keep 2"
+     },
+     "b": {
+      "type": "zone",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "other nodes",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Too strict",
+   "chapter": "tradeoff",
+   "title": "A budget can also block everything",
+   "body": [
+    "If you have 3 pods and say `minAvailable: 3`, no pod may ever leave. The drain waits, and the upgrade hangs. The same rule can stop the autoscaler from removing empty nodes.",
+    "Always leave space for at least one to move."
+   ],
+   "metrics": {
+    "api": "3",
+    "ver": {
+     "value": "stuck",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "shield",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "keep 3 of 3"
+     },
+     "g": {
+      "type": "gear",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "grey",
+      "label": "upgrade",
+      "state": "off",
+      "tags": [
+       {
+        "text": "stuck",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "s>g": {
+      "from": "s",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>g"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "For a budget, \"all of them\" is always a mistake."
+   },
+   "sources": [
+    2,
+    4
+   ]
+  },
+  {
+   "short": "When to do it",
+   "chapter": "technique",
+   "title": "Not in salary week",
+   "body": [
+    "Set a **maintenance window** on quiet nights. Upgrade the test cluster first, run some hundred cheques, then production.",
+    "An upgrade can also need extra nodes for some time, so keep spare quota and addresses."
+   ],
+   "metrics": {
+    "api": {
+     "value": "3",
+     "tone": "good"
+    },
+    "ver": {
+     "value": "new",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "test cluster",
+      "height": 1.2,
+      "tags": [
+       "first"
+      ]
+     },
+     "t": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "some hundred cheques",
+      "height": 0.6
+     },
+     "b": {
+      "type": "building",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "production",
+      "tags": [
+       "quiet night"
+      ]
+     }
+    },
+    "links": {
+     "a>t": {
+      "from": "a",
+      "to": "t"
+     },
+     "t>b": {
+      "from": "t",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>t",
+       "t>b"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Small steps, polite moves",
+   "body": [
+    "Upgrade regularly, brain before machines, one node after another, with a budget that leaves space for one.",
+    "But how do you know that everything is still fine? You must look at the right numbers."
+   ],
+   "metrics": {
+    "api": {
+     "value": "3",
+     "tone": "good"
+    },
+    "ver": {
+     "value": "new",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Upgrade checklist",
+      "lines": [
+       "1  test cluster first",
+       "2  control plane",
+       "3  node pools",
+       "4  budget leaves room for 1",
+       "5  never in salary week"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented for the course"
+}

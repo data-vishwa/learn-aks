@@ -1,0 +1,542 @@
+{
+ "title": "Locks, Retries, Dead Letters",
+ "summary": "Follow one ticket when a worker dies, when the AI is slow, and when a cheque can never be read.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "msg",
+   "label": "The ticket is"
+  },
+  {
+   "id": "try",
+   "label": "Delivery number"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How peek-lock protects work",
+   "step": 2
+  },
+  {
+   "text": "How long a lock should be",
+   "step": 3
+  },
+  {
+   "text": "Why retries need waiting",
+   "step": 4
+  },
+  {
+   "text": "What the dead-letter queue is for",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  },
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Worker dies",
+   "chapter": "problem",
+   "title": "The ticket left with the dead worker",
+   "body": [
+    "Simple idea: take a ticket, it disappears from the queue, do the work. If the worker crashes at second 5, the ticket is gone.",
+    "Nobody will ever read that cheque, and there is no error anywhere."
+   ],
+   "metrics": {
+    "msg": {
+     "value": "lost",
+     "tone": "bad"
+    },
+    "try": "1"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "queue"
+     },
+     "w": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "worker",
+      "state": "off",
+      "tags": [
+       {
+        "text": "crashed with ticket",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Peek-lock",
+   "chapter": "technique",
+   "title": "Lock it, do not remove it",
+   "body": [
+    "Service Bus has **peek-lock**. The worker gets the ticket, and the ticket stays in the queue, hidden from others.",
+    "Only when the worker says **complete**, it is removed. If the worker dies, the lock ends and another worker gets it."
+   ],
+   "metrics": {
+    "msg": {
+     "value": "safe",
+     "tone": "good"
+    },
+    "try": "2"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "queue",
+      "tags": [
+       "ticket locked"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -4.5,
+      "color": "grey",
+      "label": "worker 1",
+      "state": "off"
+     },
+     "b": {
+      "type": "hex",
+      "x": 4.5,
+      "y": 0.5,
+      "color": "green",
+      "label": "worker 2",
+      "tags": [
+       {
+        "text": "gets it again",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a",
+      "style": "off"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>b"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Lock time",
+   "chapter": "technique",
+   "title": "The lock has a clock",
+   "body": [
+    "The default lock is 1 minute, and the longest is 5 minutes. Our work takes 8 seconds, so 1 minute is comfortable.",
+    "If work can take longer, the worker must renew the lock while it works. If not, a second worker starts the same cheque."
+   ],
+   "metrics": {
+    "msg": {
+     "value": "locked",
+     "tone": "good"
+    },
+    "try": "1"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "worker",
+      "tags": [
+       "needs 8 s"
+      ]
+     },
+     "t": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "lock: 60 s",
+      "height": 1.6
+     }
+    },
+    "links": {
+     "w>t": {
+      "from": "w",
+      "to": "t"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Set the lock well above normal work time, but not too long. A long lock delays the retry after a crash."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Slow AI",
+   "chapter": "technique",
+   "title": "Retry, but wait more each time",
+   "body": [
+    "Azure AI answers \"too many requests\". If 24 workers retry at once, they make it worse. So wait 2 s, then 5 s, then 13 s, and add a little random time.",
+    "This is **exponential backoff with jitter**."
+   ],
+   "metrics": {
+    "msg": "locked",
+    "try": "1"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "worker"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "red",
+      "label": "Azure AI busy"
+     },
+     "p": {
+      "type": "panel",
+      "x": 5.5,
+      "y": -6.5,
+      "title": "Wait",
+      "lines": [
+       "2 s",
+       "5 s",
+       "13 s",
+       "34 s"
+      ]
+     }
+    },
+    "links": {
+     "w>a": {
+      "from": "w",
+      "to": "a",
+      "label": "try again"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>a"
+      ],
+      "kind": "a",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Poison",
+   "chapter": "problem",
+   "title": "The cheque that can never be read",
+   "body": [
+    "One file is broken. Every worker fails on it. The ticket comes back, fails, comes back, fails.",
+    "We call it a **poison message**. A few of these can keep your workers busy with nothing."
+   ],
+   "metrics": {
+    "msg": {
+     "value": "going in circles",
+     "tone": "bad"
+    },
+    "try": {
+     "value": "2, 3, 4 ...",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "queue"
+     },
+     "w": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "red",
+      "label": "worker",
+      "tags": [
+       {
+        "text": "fails every time",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>w",
+       "-q>w"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Dead letter",
+   "chapter": "solution",
+   "title": "After 10 tries, put it aside",
+   "body": [
+    "Service Bus counts deliveries. After the maximum, 10 by default, the ticket moves to the **dead-letter queue**.",
+    "If your code already knows it is hopeless, like a broken file, send it there at once with a reason. A person can then look."
+   ],
+   "metrics": {
+    "msg": {
+     "value": "set aside",
+     "tone": "good"
+    },
+    "try": "10, then stop"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "queue"
+     },
+     "w": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "worker"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 2.5,
+      "y": -6.5,
+      "color": "red",
+      "label": "dead-letter",
+      "tags": [
+       "reason: broken file"
+      ]
+     },
+     "p": {
+      "type": "person",
+      "x": 7.5,
+      "y": -1.5,
+      "color": "sand",
+      "label": "operator"
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     },
+     "w>d": {
+      "from": "w",
+      "to": "d"
+     },
+     "d>p": {
+      "from": "d",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>w"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "w>d"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Watch it",
+   "chapter": "tradeoff",
+   "title": "Dead letters do not shout",
+   "body": [
+    "The dead-letter queue is quiet. If nobody checks it, 60 customers wait for money for a week while all dashboards are green.",
+    "Put an alert on the count, and name one person who owns it."
+   ],
+   "metrics": {
+    "msg": "needs a person",
+    "try": "10, then stop"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "cylinder",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "dead-letter",
+      "height": 1.6,
+      "tags": [
+       "60 tickets"
+      ]
+     },
+     "a": {
+      "type": "shield",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "orange",
+      "label": "alert if above 0"
+     }
+    },
+    "links": {
+     "d>a": {
+      "from": "d",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>a"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "In a bank, a dead letter is not an error log. It is somebody's money."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Lock, retry gently, set aside",
+   "body": [
+    "A crash means a second try. A busy service means waiting longer. A hopeless file means dead letter.",
+    "But \"second try\" has a danger. What if the first try had already done half the job?"
+   ],
+   "metrics": {
+    "msg": {
+     "value": "safe",
+     "tone": "good"
+    },
+    "try": "up to 10"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "What happened? What we do",
+      "lines": [
+       "worker crashed   lock ends, retry",
+       "AI said 429      wait longer, retry",
+       "file is broken   dead-letter now",
+       "failed 10 times  dead-letter"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

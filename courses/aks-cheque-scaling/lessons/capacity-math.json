@@ -1,0 +1,600 @@
+{
+ "title": "The Capacity Maths",
+ "summary": "Do the full calculation on one page, for the two very different meanings of 50,000 a day.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "rate",
+   "label": "Needed speed"
+  },
+  {
+   "id": "pods",
+   "label": "Pods"
+  },
+  {
+   "id": "node",
+   "label": "Worker nodes"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why the daily total is not enough",
+   "step": 1
+  },
+  {
+   "text": "The two numbers to measure first",
+   "step": 2
+  },
+  {
+   "text": "How to size for a peak",
+   "step": 3
+  },
+  {
+   "text": "How to size for a drop",
+   "step": 4
+  },
+  {
+   "text": "Sizing from a deadline",
+   "step": 5
+  },
+  {
+   "text": "What to reserve in advance",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "KEDA: Azure Service Bus scaler",
+   "url": "https://keda.sh/docs/2.17/scalers/azure-service-bus/"
+  },
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  },
+  {
+   "title": "Microsoft: AKS system node pools",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/use-system-pools"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Same number",
+   "chapter": "problem",
+   "title": "50,000 a day can mean two things",
+   "body": [
+    "Case A: cheques come through the day, with a busy peak of 250 a minute. Case B: one company drops **all 50,000 at 11:00** in one file transfer.",
+    "The daily total is equal. The problem is completely different."
+   ],
+   "metrics": {
+    "rate": "?",
+    "pods": "?",
+    "node": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "A: spread",
+      "height": 1.0,
+      "tags": [
+       "250 / min"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "B: one drop",
+      "height": 3.6,
+      "tags": [
+       {
+        "text": "50k at 11:00",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "One pod",
+   "chapter": "technique",
+   "title": "Start with one pod",
+   "body": [
+    "8 seconds for one cheque, 4 at the same time: 0.5 per second, or 30 a minute. Alone it needs about 28 hours for 50,000.",
+    "Measure these two numbers in your own system first. Everything after this is only division."
+   ],
+   "metrics": {
+    "rate": "0.5/s",
+    "pods": {
+     "value": "1",
+     "tone": "bad"
+    },
+    "node": "1"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "One reader pod",
+      "lines": [
+       "time per cheque      8 s",
+       "at the same time       4",
+       "per second           0.5",
+       "per minute            30",
+       "=50,000 alone      27.8 h"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Case A",
+   "chapter": "solution",
+   "title": "Spread day: 9 pods are enough",
+   "body": [
+    "The peak is 250 a minute. 250 ÷ 30 = 8.3, so **9 pods**, and that is 2 nodes.",
+    "In our simulation the queue never went above 1,000, and cheques waited only a few minutes. Honestly, this day is easy."
+   ],
+   "metrics": {
+    "rate": "4.2/s",
+    "pods": {
+     "value": "9",
+     "tone": "good"
+    },
+    "node": {
+     "value": "2",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "queue: under 1,000",
+      "height": 0.5
+     },
+     "z": {
+      "type": "zone",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "green",
+      "label": "9 readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 2.5,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -1.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z"
+      ],
+      "kind": "c",
+      "rate": 3.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Case B",
+   "chapter": "problem",
+   "title": "One drop: the AI limit decides",
+   "body": [
+    "All 50,000 are waiting at once, so any number of pods would be busy. Now the limit is Azure AI: 12 a second is our safe speed.",
+    "50,000 ÷ 12 is about **70 minutes**. It needs 24 pods on 4 nodes."
+   ],
+   "metrics": {
+    "rate": "12/s",
+    "pods": "24",
+    "node": "4"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "red",
+      "label": "queue: 50,000",
+      "height": 3.6
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "24 readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "12 per second"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>a": {
+      "from": "z",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z",
+       "z>a"
+      ],
+      "kind": "a",
+      "rate": 3.0
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Backwards",
+   "chapter": "technique",
+   "title": "Or start from the promise",
+   "body": [
+    "If the business needs it in 2 hours, do not take the maximum. 50,000 in 7,200 seconds is 7 per second, so **14 pods** on 2 nodes.",
+    "Cheaper, calmer, and more space under the AI limit."
+   ],
+   "metrics": {
+    "rate": "7/s",
+    "pods": {
+     "value": "14",
+     "tone": "good"
+    },
+    "node": {
+     "value": "2",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Promise: 2 hours",
+      "lines": [
+       "cheques          50,000",
+       "seconds           7,200",
+       "per second            7",
+       "pods at 0.5          14",
+       "=nodes at 7 pods       2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Ask for the deadline before you ask for the machines."
+   }
+  },
+  {
+   "short": "Quota",
+   "chapter": "technique",
+   "title": "Ask Azure before the day",
+   "body": [
+    "4 worker nodes, 3 system nodes, and 1 extra for upgrades, each with 4 vCPUs. That is **32 vCPUs** of quota.",
+    "Also count addresses in the subnet, the AI limit, and the database connections. Ask weeks before, not at 10:55."
+   ],
+   "metrics": {
+    "rate": "7/s",
+    "pods": "14",
+    "node": "4 + 3 + 1"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "vCPU quota",
+      "lines": [
+       "4 workers x 4       16",
+       "3 system x 4        12",
+       "1 for upgrades x 4   4",
+       "=ask for at least    32"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Be honest",
+   "chapter": "tradeoff",
+   "title": "These numbers are only a start",
+   "body": [
+    "Real life is not equal. The AI may take 5 seconds or 15. If 8 becomes 16, each pod does half, and the same 24 pods need 140 minutes.",
+    "So test with real files, and look at the slow 5%, not only the average."
+   ],
+   "metrics": {
+    "rate": {
+     "value": "6/s if slow",
+     "tone": "bad"
+    },
+    "pods": "24",
+    "node": "4 + 3 + 1"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "8 s",
+      "height": 1.4,
+      "tags": [
+       "70 min"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "16 s",
+      "height": 2.8,
+      "tags": [
+       {
+        "text": "140 min",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A calculation without a load test is a guess with decimals."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Four divisions and one phone call",
+   "body": [
+    "Speed of one pod, needed speed, pods, nodes. Then the call to Azure for quota and AI limit.",
+    "Now let us watch the hard day, case B, minute by minute."
+   ],
+   "metrics": {
+    "rate": "4 to 12/s",
+    "pods": {
+     "value": "9 to 24",
+     "tone": "good"
+    },
+    "node": {
+     "value": "2 to 4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "For 50,000 cheques",
+      "lines": [
+       "spread day        9 pods, 2 nodes",
+       "2 hour promise    14 pods, 2 nodes",
+       "one drop, 70 min  24 pods, 4 nodes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "volumes are invented; the timings come from a simulation with the documented KEDA, HPA and autoscaler defaults, 8 s per cheque and 3 minutes per new node"
+}

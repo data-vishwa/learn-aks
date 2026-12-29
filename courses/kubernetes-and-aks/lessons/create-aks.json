@@ -1,0 +1,535 @@
+{
+ "title": "Create a Cluster",
+ "summary": "From an empty Azure account to a website on the internet, in seven commands.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "have",
+   "label": "You have"
+  },
+  {
+   "id": "bill",
+   "label": "Paying"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a resource group is",
+   "step": 1
+  },
+  {
+   "text": "The command that creates a cluster",
+   "step": 2
+  },
+  {
+   "text": "What kubeconfig is",
+   "step": 3
+  },
+  {
+   "text": "How AKS reads your registry",
+   "step": 4
+  },
+  {
+   "text": "How to reach your app",
+   "step": 5
+  },
+  {
+   "text": "Demo versus production",
+   "step": 6
+  },
+  {
+   "text": "How to stop paying",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Deploy an AKS cluster with Azure CLI",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/learn/quick-kubernetes-deploy-cli"
+  },
+  {
+   "title": "Microsoft: Attach ACR to AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The room",
+   "chapter": "technique",
+   "title": "1. A resource group",
+   "body": [
+    "Everything in Azure lives in a **resource group**, a folder for things that belong together. Delete the folder, and all inside is gone.",
+    "`az group create --name shop-rg --location uaenorth`"
+   ],
+   "metrics": {
+    "have": "empty group",
+    "bill": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "resource group: shop-rg",
+      "w": 7.0,
+      "d": 7.0
+     },
+     "p": {
+      "type": "panel",
+      "x": -5.0,
+      "y": -5.0,
+      "title": "Command",
+      "lines": [
+       "az group create -n shop-rg -l uaenorth"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Choose the region near your customers, and check first that it has the VM sizes you want."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The cluster",
+   "chapter": "technique",
+   "title": "2. Create the cluster",
+   "body": [
+    "One command makes the control plane and the first node. It takes some minutes.",
+    "This small version is for learning. For production you add zones, network, identity and tier at this moment, because some choices **cannot be changed later**."
+   ],
+   "metrics": {
+    "have": "1 cluster, 1 node",
+    "bill": "node VM"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.5,
+      "y": -3.5,
+      "title": "Command",
+      "lines": [
+       "az aks create -g shop-rg -n shop-aks",
+       "  --node-count 1",
+       "  --generate-ssh-keys"
+      ]
+     },
+     "c": {
+      "type": "building",
+      "x": -1.5,
+      "y": 4.5,
+      "color": "violet",
+      "label": "control plane"
+     },
+     "n": {
+      "type": "server",
+      "x": 4.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "node 1"
+     }
+    },
+    "links": {
+     "c>n": {
+      "from": "c",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>n"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The key",
+   "chapter": "technique",
+   "title": "3. Connect kubectl",
+   "body": [
+    "`az aks get-credentials` writes the address of your cluster and your login into a file called **kubeconfig**. Now kubectl knows where to go.",
+    "Try `kubectl get nodes`. If you see one node with Ready, everything works."
+   ],
+   "metrics": {
+    "have": {
+     "value": "access",
+     "tone": "good"
+    },
+    "bill": "node VM"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.5,
+      "y": -3.5,
+      "title": "Commands",
+      "lines": [
+       "az aks get-credentials -g shop-rg -n shop-aks",
+       "kubectl get nodes"
+      ]
+     },
+     "l": {
+      "type": "screen",
+      "x": -1.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "your laptop"
+     },
+     "c": {
+      "type": "building",
+      "x": 5.5,
+      "y": -1.5,
+      "color": "violet",
+      "label": "shop-aks"
+     }
+    },
+    "links": {
+     "l>c": {
+      "from": "l",
+      "to": "c",
+      "label": "kubeconfig"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Before you delete something, check which cluster is active: kubectl config current-context"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Registry",
+   "chapter": "technique",
+   "title": "4. Let it pull your images",
+   "body": [
+    "The cluster must be allowed to read your private registry. `az aks update --attach-acr` gives the role **AcrPull** to the identity of the nodes.",
+    "If you forget it, your pods show ImagePullBackOff."
+   ],
+   "metrics": {
+    "have": "cluster + registry",
+    "bill": "node VM"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "violet",
+      "label": "Azure Container Registry",
+      "icon": "📦"
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "AcrPull"
+     },
+     "n": {
+      "type": "server",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "nodes"
+     }
+    },
+    "links": {
+     "r>s": {
+      "from": "r",
+      "to": "s"
+     },
+     "s>n": {
+      "from": "s",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>s",
+       "s>n"
+      ],
+      "kind": "a",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Deploy",
+   "chapter": "solution",
+   "title": "5. Start the shop",
+   "body": [
+    "`kubectl apply -f web.yaml` with a Deployment and a Service of type LoadBalancer. After a short time `kubectl get service web` shows an **EXTERNAL-IP**.",
+    "Open it in the browser. Your shop is on the internet."
+   ],
+   "metrics": {
+    "have": {
+     "value": "a live shop",
+     "tone": "good"
+    },
+    "bill": "node + address"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "the world"
+     },
+     "l": {
+      "type": "cloud",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "EXTERNAL-IP",
+      "tags": [
+       "20.50.1.9"
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "web pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "u>l": {
+      "from": "u",
+      "to": "l"
+     },
+     "l>z": {
+      "from": "l",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>l",
+       "l>z"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Not ready",
+   "chapter": "tradeoff",
+   "title": "This is a demo, not production",
+   "body": [
+    "One node, no zones, a public API server, no limits, no rules, no TLS. Good for learning, dangerous for real customers.",
+    "For production write everything in a tool like **Bicep** or **Terraform**, so you can review it and build it again."
+   ],
+   "metrics": {
+    "have": {
+     "value": "only a demo",
+     "tone": "bad"
+    },
+    "bill": "node + address"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "Demo",
+      "lines": [
+       "1 node",
+       "typed commands",
+       "no rules"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "Production",
+      "lines": [
+       "3+ nodes in zones",
+       "Bicep or Terraform",
+       "RBAC, policies, limits, TLS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Clean up",
+   "chapter": "technique",
+   "title": "Delete it tonight",
+   "body": [
+    "A learning cluster costs money while you sleep. `az group delete --name shop-rg` removes everything in one step.",
+    "Or stop it with `az aks stop` and start it tomorrow. It is a good habit to do this on the first day."
+   ],
+   "metrics": {
+    "have": "nothing",
+    "bill": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "grey",
+      "label": "shop-rg deleted",
+      "w": 7.0,
+      "d": 7.0
+     },
+     "p": {
+      "type": "panel",
+      "x": -5.0,
+      "y": -5.0,
+      "title": "Command",
+      "lines": [
+       "az group delete -n shop-rg"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Seven commands",
+   "body": [
+    "Group, cluster, credentials, registry, deploy, look, delete. Do it once by hand. After that let a file do it."
+   ],
+   "metrics": {
+    "have": {
+     "value": "the skill",
+     "tone": "good"
+    },
+    "bill": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The path",
+      "lines": [
+       "1  az group create",
+       "2  az aks create",
+       "3  az aks get-credentials",
+       "4  az aks update --attach-acr",
+       "5  kubectl apply",
+       "6  kubectl get service",
+       "7  az group delete"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its team and its numbers are invented for the course"
+}

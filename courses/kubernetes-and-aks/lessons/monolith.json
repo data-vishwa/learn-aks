@@ -1,0 +1,502 @@
+{
+ "title": "The Monolith",
+ "summary": "See how most apps begin, why that is fine, and where it starts to hurt.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "team",
+   "label": "Team"
+  },
+  {
+   "id": "deploy",
+   "label": "Release"
+  },
+  {
+   "id": "risk",
+   "label": "One bug breaks"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "work",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a monolith is",
+   "step": 1
+  },
+  {
+   "text": "Why a monolith is a good start",
+   "step": 2
+  },
+  {
+   "text": "Why you cannot scale one part",
+   "step": 4
+  },
+  {
+   "text": "What a shared process means",
+   "step": 5
+  },
+  {
+   "text": "What a modular monolith is",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Martin Fowler: Monolith First",
+   "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+  },
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  }
+ ],
+ "steps": [
+  {
+   "short": "One program",
+   "chapter": "setup",
+   "title": "Everything in one program",
+   "body": [
+    "Pine Shop has product pages, cart, payment and search. All of them live in **one program**, built and released together. This is a **monolith**.",
+    "The word sounds bad, but it is only a shape: one block."
+   ],
+   "metrics": {
+    "team": "4 people",
+    "deploy": "all together",
+    "risk": "everything"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one program",
+      "w": 7.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "block",
+      "x": -3.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "products",
+      "size": 0.7
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "cart",
+      "size": 0.7
+     },
+     "c": {
+      "type": "block",
+      "x": 0.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "payment",
+      "size": 0.7
+     },
+     "d": {
+      "type": "block",
+      "x": 3.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "search",
+      "size": 0.7
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Why start so",
+   "chapter": "insight",
+   "title": "It is a good way to begin",
+   "body": [
+    "One code base, one thing to run, one place to search for a bug. Parts call each other inside the program, so it is fast.",
+    "Martin Fowler advises to start with a monolith, because at the beginning you do not know yet where the good borders are."
+   ],
+   "metrics": {
+    "team": {
+     "value": "4 people",
+     "tone": "good"
+    },
+    "deploy": {
+     "value": "easy",
+     "tone": "good"
+    },
+    "risk": "everything"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "person",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "sand",
+      "label": "4 developers"
+     },
+     "m": {
+      "type": "block",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "monolith",
+      "size": 1.2,
+      "height": 1.4,
+      "tags": [
+       {
+        "text": "simple and fast",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>m"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Team grows",
+   "chapter": "problem",
+   "title": "40 people, one release",
+   "body": [
+    "Now 40 people change the same program. The search team is ready, but the payment team is still testing. Nobody can release until everybody is ready.",
+    "Releases go from every day to one in a month."
+   ],
+   "metrics": {
+    "team": "40 people",
+    "deploy": {
+     "value": "1 per month",
+     "tone": "bad"
+    },
+    "risk": "everything"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -8.0,
+      "y": 2.0,
+      "color": "sand",
+      "label": "search team",
+      "tags": [
+       {
+        "text": "ready",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "person",
+      "x": -4.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "cart team",
+      "tags": [
+       {
+        "text": "ready",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "person",
+      "x": -1.0,
+      "y": 9.0,
+      "color": "sand",
+      "label": "payment team",
+      "tags": [
+       {
+        "text": "not ready",
+        "tone": "red"
+       }
+      ]
+     },
+     "m": {
+      "type": "block",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "red",
+      "label": "one release",
+      "size": 1.2,
+      "height": 1.4,
+      "state": "hot",
+      "tags": [
+       "waits"
+      ]
+     }
+    },
+    "links": {
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     },
+     "b>m": {
+      "from": "b",
+      "to": "m"
+     },
+     "c>m": {
+      "from": "c",
+      "to": "m"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Scale all",
+   "chapter": "problem",
+   "title": "Search is busy, so copy everything",
+   "body": [
+    "Only search needs more power. But the program is one block, so you must copy the full block: products, cart, payment also.",
+    "Each copy takes 4 GB of memory, and most of it does nothing useful."
+   ],
+   "metrics": {
+    "team": "40 people",
+    "deploy": "1 per month",
+    "risk": "everything"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "block",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "copy 1: 4 GB",
+      "height": 1.6
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "copy 2: 4 GB",
+      "height": 1.6
+     },
+     "c": {
+      "type": "block",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "blue",
+      "label": "copy 3: 4 GB",
+      "height": 1.6,
+      "tags": [
+       {
+        "text": "only search is busy",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "One crash",
+   "chapter": "problem",
+   "title": "A memory leak in reports stops the shop",
+   "body": [
+    "The report page has a bug that eats memory. The whole process dies, and with it cart and payment.",
+    "In one program, every part shares the same life. A small mistake in a small part can stop all."
+   ],
+   "metrics": {
+    "team": "40 people",
+    "deploy": "1 per month",
+    "risk": {
+     "value": "everything",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "one process, stopped",
+      "w": 7.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "block",
+      "x": -3.0,
+      "y": 0.0,
+      "color": "grey",
+      "label": "products",
+      "size": 0.7,
+      "state": "off"
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": -3.0,
+      "color": "grey",
+      "label": "cart",
+      "size": 0.7,
+      "state": "off"
+     },
+     "c": {
+      "type": "block",
+      "x": 0.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "payment",
+      "size": 0.7,
+      "state": "off"
+     },
+     "d": {
+      "type": "block",
+      "x": 3.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "reports: leak",
+      "size": 0.7
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Middle way",
+   "chapter": "tradeoff",
+   "title": "A clean monolith is still allowed",
+   "body": [
+    "Many of these pains come from messy code, not from the shape. A **modular monolith** has clear borders inside, but is still one program.",
+    "If your team is small, this is often enough. Do not split only because it is fashionable."
+   ],
+   "metrics": {
+    "team": {
+     "value": "small is fine",
+     "tone": "good"
+    },
+    "deploy": "together",
+    "risk": "still shared"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "one program, clear walls",
+      "w": 7.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "block",
+      "x": -3.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "products",
+      "size": 0.6
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "cart",
+      "size": 0.6
+     },
+     "c": {
+      "type": "block",
+      "x": 0.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "payment",
+      "size": 0.6
+     },
+     "d": {
+      "type": "block",
+      "x": 3.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "search",
+      "size": 0.6
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "First make clear borders inside the program. Splitting later becomes much easier."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Good start, hard to grow",
+   "body": [
+    "A monolith is simple to build and run. It hurts when many teams, different loads or different risks sit in one block.",
+    "The other shape cuts the block into small programs."
+   ],
+   "metrics": {
+    "team": {
+     "value": "small",
+     "tone": "good"
+    },
+    "deploy": "together",
+    "risk": "shared"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Monolith",
+      "lines": [
+       "good  simple, fast calls, one place",
+       "hard  one release for all",
+       "hard  must scale everything",
+       "hard  one crash stops all"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

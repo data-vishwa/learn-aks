@@ -1,0 +1,574 @@
+{
+ "title": "StatefulSets",
+ "summary": "When each copy has a name and its own data, a Deployment is the wrong tool.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "name",
+   "label": "Pod names"
+  },
+  {
+   "id": "data",
+   "label": "Data"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a stable identity is",
+   "step": 2
+  },
+  {
+   "text": "One disk per pod",
+   "step": 3
+  },
+  {
+   "text": "Why the order matters",
+   "step": 4
+  },
+  {
+   "text": "What a headless Service is",
+   "step": 5
+  },
+  {
+   "text": "When not to run a database in Kubernetes",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: StatefulSets",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Database copy",
+   "chapter": "problem",
+   "title": "Two database pods, one confusion",
+   "body": [
+    "You run a database with a Deployment and 2 copies. The pods get random names, and both want the same disk. After a restart nobody knows which one was the leader.",
+    "Copies of a database are not equal. They are persons, not twins."
+   ],
+   "metrics": {
+    "name": {
+     "value": "random",
+     "tone": "bad"
+    },
+    "data": {
+     "value": "shared",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "db-7f9c",
+      "tags": [
+       {
+        "text": "who am I?",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "db-x2k1",
+      "tags": [
+       {
+        "text": "who am I?",
+        "tone": "red"
+       }
+      ]
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": 4.0,
+      "color": "grey",
+      "label": "one disk",
+      "height": 0.5
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Names",
+   "chapter": "solution",
+   "title": "Fixed names: db-0, db-1, db-2",
+   "body": [
+    "A **StatefulSet** gives each pod a number that stays. If `db-1` dies, the new pod is again called `db-1`.",
+    "Others can now say \"db-0 is the leader\", and it stays true after a restart."
+   ],
+   "metrics": {
+    "name": {
+     "value": "db-0, db-1, db-2",
+     "tone": "good"
+    },
+    "data": "shared"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "db-0",
+      "tags": [
+       {
+        "text": "leader",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "db-1"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "db-2"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "copy"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c",
+      "label": "copy"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own disk",
+   "chapter": "technique",
+   "title": "Each one gets its own disk",
+   "body": [
+    "The StatefulSet asks for one disk per pod. When `db-1` starts on another node, **its** disk comes back to it, with its data.",
+    "This pair, name and disk, is the whole reason for this object."
+   ],
+   "metrics": {
+    "name": "db-0, db-1, db-2",
+    "data": {
+     "value": "one disk each",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "db-0",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "db-1",
+      "size": 0.8
+     },
+     "c": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "db-2",
+      "size": 0.8
+     },
+     "x": {
+      "type": "cylinder",
+      "x": -1.0,
+      "y": 7.0,
+      "color": "green",
+      "label": "disk 0",
+      "height": 0.6
+     },
+     "y": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "disk 1",
+      "height": 0.6
+     },
+     "z": {
+      "type": "cylinder",
+      "x": 7.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "disk 2",
+      "height": 0.6
+     }
+    },
+    "links": {
+     "a>x": {
+      "from": "a",
+      "to": "x"
+     },
+     "b>y": {
+      "from": "b",
+      "to": "y"
+     },
+     "c>z": {
+      "from": "c",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>x"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>y"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>z"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "In order",
+   "chapter": "technique",
+   "title": "One after another",
+   "body": [
+    "Pods start in order: 0, then 1, then 2, and each waits until the one before is ready. When you scale down, the highest number goes first.",
+    "This is good for systems where a new member must first join the group."
+   ],
+   "metrics": {
+    "name": "in order",
+    "data": "one disk each"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "db-0",
+      "tags": [
+       {
+        "text": "1st, ready",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "db-1",
+      "tags": [
+       "2nd, starting"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "grey",
+      "label": "db-2",
+      "tags": [
+       "waits"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Headless",
+   "chapter": "technique",
+   "title": "Talking to one special pod",
+   "body": [
+    "A normal Service sends you to any copy. For a database you must reach the leader. A **headless Service** gives every pod its own DNS name, for example `db-0.db`.",
+    "A StatefulSet needs such a Service."
+   ],
+   "metrics": {
+    "name": {
+     "value": "own DNS name",
+     "tone": "good"
+    },
+    "data": "one disk each"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "cart"
+     },
+     "a": {
+      "type": "cylinder",
+      "x": -0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "db-0.db",
+      "tags": [
+       {
+        "text": "write here",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -1.0,
+      "color": "blue",
+      "label": "db-1.db",
+      "tags": [
+       "read here"
+      ]
+     }
+    },
+    "links": {
+     "w>a": {
+      "from": "w",
+      "to": "a"
+     },
+     "w>b": {
+      "from": "w",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>a"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "w>b"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Honest advice",
+   "chapter": "tradeoff",
+   "title": "It gives a place, not a database expert",
+   "body": [
+    "A StatefulSet does not make backups, does not choose a new leader and does not repair damaged data. For that people use an **operator**, a program that knows this one database.",
+    "Or use a managed database from Azure. For a small team this is usually the better choice."
+   ],
+   "metrics": {
+    "name": "own DNS name",
+    "data": {
+     "value": "your duty",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "managed database",
+      "tags": [
+       {
+        "text": "backups done for you",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "own StatefulSet",
+      "tags": [
+       "your work"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Run stateless apps in Kubernetes first. Bring databases in later, or never."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Name, disk, order",
+   "body": [
+    "Use a StatefulSet when a pod must be the same person after a restart. For everything else a Deployment is simpler."
+   ],
+   "metrics": {
+    "name": {
+     "value": "fixed",
+     "tone": "good"
+    },
+    "data": {
+     "value": "own disk",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Deployment or StatefulSet",
+      "lines": [
+       "names    random / fixed",
+       "disk     none or shared / own",
+       "start    together / in order",
+       "=use for  web, API / database, queue"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

@@ -1,0 +1,476 @@
+{
+ "title": "Pods",
+ "summary": "The smallest unit in Kubernetes: what it wraps, why it exists, and why it is temporary.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "pod",
+   "label": "In the pod"
+  },
+  {
+   "id": "ip",
+   "label": "Address"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a pod is",
+   "step": 1
+  },
+  {
+   "text": "Why the wrapper exists",
+   "step": 2
+  },
+  {
+   "text": "Init container versus sidecar",
+   "step": 3
+  },
+  {
+   "text": "What belongs in one pod",
+   "step": 4
+  },
+  {
+   "text": "Why pods are temporary",
+   "step": 5
+  },
+  {
+   "text": "Why we use controllers",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pods",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/"
+  },
+  {
+   "title": "Kubernetes: Init Containers",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/init-containers/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The wrapper",
+   "chapter": "setup",
+   "title": "Kubernetes runs pods, not containers",
+   "body": [
+    "A **pod** is a wrapper around one or more containers. It is the smallest thing you can run in Kubernetes. Most pods have exactly one container.",
+    "If Docker thinks in containers, Kubernetes thinks in pods."
+   ],
+   "metrics": {
+    "pod": "1 container",
+    "ip": "10.244.1.7"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "node",
+      "w": 6.0,
+      "d": 6.0
+     },
+     "p": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "pod",
+      "tags": [
+       "container: web"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Why wrap",
+   "chapter": "insight",
+   "title": "Why not just containers?",
+   "body": [
+    "Sometimes two programs must be very close: the web app, and a helper that sends its logs. A pod keeps them on the same node, with the same network address and shared files.",
+    "The wrapper is the \"we belong together\" sign."
+   ],
+   "metrics": {
+    "pod": "2 containers",
+    "ip": "one, shared"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one pod",
+      "w": 6.0,
+      "d": 5.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "web",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -1.0,
+      "color": "teal",
+      "label": "log helper",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "localhost"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Helpers",
+   "chapter": "technique",
+   "title": "Init containers and sidecars",
+   "body": [
+    "An **init container** runs before the app, finishes, and leaves. Good for waiting for a database or preparing files. A **sidecar** runs next to the app for its whole life.",
+    "Both are only containers in the same pod, with another timing."
+   ],
+   "metrics": {
+    "pod": "init + app + sidecar",
+    "ip": "one, shared"
+   },
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "sand",
+      "label": "init",
+      "size": 0.8,
+      "tags": [
+       "1st: runs and ends"
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "web",
+      "size": 0.8,
+      "tags": [
+       "2nd: main app"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": 2.0,
+      "color": "teal",
+      "label": "sidecar",
+      "size": 0.8,
+      "tags": [
+       "beside it"
+      ]
+     }
+    },
+    "links": {
+     "i>a": {
+      "from": "i",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i>a"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "One app each",
+   "chapter": "problem",
+   "title": "Do not put the shop and the database together",
+   "body": [
+    "It looks practical: web and database in one pod. But then you cannot copy web without copying the database, and both die together.",
+    "Ask: must they always scale and move together? If not, use two pods."
+   ],
+   "metrics": {
+    "pod": "init + app + sidecar",
+    "ip": "one, shared"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "wrong",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -4.25,
+      "y": 3.25,
+      "color": "blue",
+      "size": 0.6
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.75,
+      "y": 2.75,
+      "color": "green",
+      "size": 0.6,
+      "height": 0.6
+     },
+     "c": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "web pod",
+      "size": 0.8
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "database pod",
+      "size": 0.8
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "One pod with everything inside is a small virtual machine. That is not the idea."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Temporary",
+   "chapter": "problem",
+   "title": "A pod never moves and never comes back",
+   "body": [
+    "If its node dies, the pod is lost. A replacement is a **new** pod: another name, another address, empty disk.",
+    "So your program must expect to be stopped at any time, and to start fresh."
+   ],
+   "metrics": {
+    "pod": "replaced",
+    "ip": {
+     "value": "10.244.2.3, new",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "node 1 dead",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "b": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "node 2",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "grey",
+      "state": "off",
+      "tags": [
+       {
+        "text": "web-7d9f gone",
+        "tone": "red"
+       }
+      ]
+     },
+     "q": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "tags": [
+       {
+        "text": "web-x2k8 new",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Not alone",
+   "chapter": "tradeoff",
+   "title": "Do not create pods yourself",
+   "body": [
+    "You can write a pod file directly. For a test it is fine. But nothing watches it: if it is deleted or its node dies, it is simply gone.",
+    "Real work uses a controller that creates pods for you. The next lessons show which one fits."
+   ],
+   "metrics": {
+    "pod": "replaced",
+    "ip": "10.244.2.3, new"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "bare pod",
+      "tags": [
+       {
+        "text": "nobody watches",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "orange",
+      "label": "controller"
+     },
+     "q": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "managed pod"
+     }
+    },
+    "links": {
+     "c>q": {
+      "from": "c",
+      "to": "q"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>q"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Small, close, temporary",
+   "body": [
+    "A pod groups containers that must be together, gives them one address, and can disappear any time.",
+    "Before we copy it, let us see how it lives, and how Kubernetes knows it is healthy."
+   ],
+   "metrics": {
+    "pod": {
+     "value": "1 app",
+     "tone": "good"
+    },
+    "ip": "changes"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pod",
+      "lines": [
+       "contains  1 container, sometimes 2",
+       "shares    address and volumes",
+       "init      runs before",
+       "sidecar   runs beside",
+       "=lifetime  temporary"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

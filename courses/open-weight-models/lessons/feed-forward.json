@@ -1,0 +1,642 @@
+{
+ "title": "Feed-Forward: The Big Half",
+ "summary": "Find out where most of a model’s weights sit, and what researchers saw when they looked inside.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "size",
+   "label": "Working width"
+  },
+  {
+   "id": "share",
+   "label": "Share of layer"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "vector",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "match",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What the feed-forward part does",
+   "step": 2
+  },
+  {
+   "text": "How a gate picks what passes",
+   "step": 3
+  },
+  {
+   "text": "Why it is compared to a memory",
+   "step": 4
+  },
+  {
+   "text": "What early and late layers catch",
+   "step": 5
+  },
+  {
+   "text": "Why knowledge is hard to edit",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Shazeer, GLU Variants Improve Transformer",
+   "url": "https://arxiv.org/abs/2002.05202"
+  },
+  {
+   "title": "Geva et al., Feed-Forward Layers Are Key-Value Memories",
+   "url": "https://arxiv.org/abs/2012.14913"
+  },
+  {
+   "title": "Vaswani et al., Attention Is All You Need",
+   "url": "https://arxiv.org/abs/1706.03762"
+  },
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Who knows?",
+   "chapter": "problem",
+   "title": "The clues are together. Where is the answer?",
+   "body": [
+    "The text is *The capital of France is*. Attention has collected “capital” and “France” into the last vector.",
+    "But “Paris” appears nowhere in the text. It has to come out of the weights."
+   ],
+   "metrics": {
+    "size": "4,096",
+    "share": "–"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "capital"
+     },
+     "f": {
+      "type": "hex",
+      "x": -4,
+      "y": -1,
+      "color": "blue",
+      "label": "France"
+     },
+     "l": {
+      "type": "hex",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "last vector"
+     },
+     "p": {
+      "type": "cloud",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "Paris?",
+      "icon": "❓",
+      "state": "off"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "c",
+      "to": "l"
+     },
+     "y": {
+      "from": "f",
+      "to": "l"
+     },
+     "z": {
+      "from": "l",
+      "to": "p",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Widen",
+   "chapter": "technique",
+   "title": "Spread out, then squeeze back",
+   "body": [
+    "The feed-forward part multiplies the vector up from 4,096 to 12,288 numbers, works there, and brings it back to 4,096.",
+    "Think of a bigger workbench: more room to test for more patterns at once."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "–"
+   },
+   "changes": [
+    "~ Width 4,096 → 12,288 → 4,096"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "vector",
+      "size": 0.7,
+      "tags": [
+       "4,096"
+      ]
+     },
+     "g": {
+      "type": "gear",
+      "x": 0,
+      "y": 0,
+      "color": "green",
+      "label": "feed-forward",
+      "size": 1.4,
+      "tags": [
+       "12,288 wide"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "vector",
+      "size": 0.7,
+      "tags": [
+       "4,096"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "g"
+     },
+     "y": {
+      "from": "g",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Gate",
+   "chapter": "technique",
+   "title": "A gate decides what gets through",
+   "body": [
+    "Two grids widen the vector side by side. One result acts as a **gate**: it is multiplied with the other, letting some numbers pass and shutting others off. The third grid narrows the result.",
+    "In tests, several gated designs beat the older plain ones."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "–"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "In the files these are `up_proj`, `gate_proj` and `down_proj`."
+   },
+   "sources": [
+    2,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5,
+      "y": 0,
+      "color": "blue",
+      "label": "vector"
+     },
+     "u": {
+      "type": "gear",
+      "x": -1,
+      "y": -3,
+      "color": "green",
+      "label": "up"
+     },
+     "k": {
+      "type": "funnel",
+      "x": 1,
+      "y": 3.4,
+      "color": "orange",
+      "label": "gate",
+      "icon": "🚪"
+     },
+     "d": {
+      "type": "gear",
+      "x": 5,
+      "y": 0,
+      "color": "green",
+      "label": "down"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "u"
+     },
+     "y": {
+      "from": "a",
+      "to": "k"
+     },
+     "z": {
+      "from": "u",
+      "to": "d"
+     },
+     "w": {
+      "from": "k",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "z"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "y",
+       "w"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Like memory",
+   "chapter": "insight",
+   "title": "It behaves like a pattern-matching memory",
+   "body": [
+    "Researchers looked inside this part and described it as **key-value memories**. Some weights react to a pattern in the text; others then push the output towards words that tend to follow it.",
+    "Pattern: *capital of France*. Push: *Paris*."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "–"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "l": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "orange",
+      "label": "last vector"
+     },
+     "g": {
+      "type": "gear",
+      "x": 0,
+      "y": 0,
+      "color": "green",
+      "label": "feed-forward",
+      "size": 1.2,
+      "tags": [
+       {
+        "text": "pattern found",
+        "tone": "green"
+       }
+      ]
+     },
+     "p": {
+      "type": "cloud",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "Paris",
+      "icon": "🗼"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "l",
+      "to": "g"
+     },
+     "y": {
+      "from": "g",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "m",
+      "rate": 1.2
+     }
+    ]
+   }
+  },
+  {
+   "short": "Early, late",
+   "chapter": "insight",
+   "title": "Early layers catch wording, later ones topics",
+   "body": [
+    "In the 16-layer model they studied, layers 1–9 mostly reacted to surface patterns, such as sentences ending in the same word. Layers 10–16 reacted more to shared subject matter."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "–"
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "That is one older, smaller model. Expect a tendency, not a rule."
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "sand",
+      "label": "layers 1–9",
+      "height": 1.3,
+      "tags": [
+       "“ends in bases”"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "violet",
+      "label": "layers 10–16",
+      "height": 1,
+      "tags": [
+       "“about TV”"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Alone",
+   "chapter": "technique",
+   "title": "Each token is handled on its own",
+   "body": [
+    "The same grids are applied to each token separately. No token sees another here.",
+    "So a layer has a rhythm: attention *shares* between tokens, then feed-forward *thinks* about each one."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "–"
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "a0": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "capital",
+      "size": 0.6
+     },
+     "a1": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "of",
+      "size": 0.6
+     },
+     "a2": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "France",
+      "size": 0.6
+     },
+     "g0": {
+      "type": "gear",
+      "x": -2.6,
+      "y": 5.4,
+      "color": "green",
+      "label": "same weights",
+      "size": 0.8
+     },
+     "g1": {
+      "type": "gear",
+      "x": 1.4,
+      "y": 1.4,
+      "color": "green",
+      "label": "same weights",
+      "size": 0.8
+     },
+     "g2": {
+      "type": "gear",
+      "x": 5.4,
+      "y": -2.6,
+      "color": "green",
+      "label": "same weights",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "l0": {
+      "from": "a0",
+      "to": "g0"
+     },
+     "l1": {
+      "from": "a1",
+      "to": "g1"
+     },
+     "l2": {
+      "from": "a2",
+      "to": "g2"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l0"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "l1"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "l2"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "The price",
+   "chapter": "tradeoff",
+   "title": "Most of the weights, and hard to edit",
+   "body": [
+    "It takes 151 of the 193 million weights in each Qwen3-8B layer: 78%.",
+    "And knowledge is spread through those grids. There is no “France” row to correct when a fact changes, which is one reason people supply fresh facts in the prompt instead."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": {
+     "value": "78%",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "orange",
+      "label": "attention",
+      "height": 0.6,
+      "tags": [
+       "22%"
+      ]
+     },
+     "f": {
+      "type": "cylinder",
+      "x": 3,
+      "y": -3,
+      "color": "green",
+      "label": "feed-forward",
+      "height": 2.13,
+      "tags": [
+       "78%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Widen, gate, narrow",
+   "body": [
+    "This part works on one token at a time and adds what the weights have learned.",
+    "We keep saying results are “added back”. Next: why that small detail makes deep stacks possible."
+   ],
+   "metrics": {
+    "size": "12,288",
+    "share": "78%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "One layer, two jobs",
+      "lines": [
+       "attention       share between tokens",
+       "feed-forward    work on each token",
+       "= 22% and 78% of the layer’s weights"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the France example and pattern labels are made up to show the idea"
+}

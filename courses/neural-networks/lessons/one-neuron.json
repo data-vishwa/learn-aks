@@ -1,0 +1,786 @@
+{
+ "title": "One Neuron",
+ "summary": "Build the smallest part of a neural network by hand, and watch it decide whether you need an umbrella.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "sum",
+   "label": "Total"
+  },
+  {
+   "id": "ans",
+   "label": "Chance of rain"
+  }
+ ],
+ "legend": [
+  {
+   "id": "i",
+   "label": "input",
+   "color": "blue"
+  },
+  {
+   "id": "o",
+   "label": "answer",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What goes into a neuron",
+   "step": 2
+  },
+  {
+   "text": "What weights do",
+   "step": 3
+  },
+  {
+   "text": "What the bias is for",
+   "step": 4
+  },
+  {
+   "text": "How a total becomes an answer",
+   "step": 5
+  },
+  {
+   "text": "Why it is only loosely like a brain cell",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Stanford CS231n: Neural Networks, Part 1",
+   "url": "https://cs231n.github.io/neural-networks-1/"
+  },
+  {
+   "title": "Goodfellow, Bengio, Courville: Deep Learning, chapter 6",
+   "url": "https://www.deeplearningbook.org/contents/mlp.html"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Umbrella?",
+   "chapter": "setup",
+   "title": "Three readings, one decision",
+   "body": [
+    "An app has to answer one question: take an umbrella today? It gets three readings between 0 and 1: clouds 0.8, humidity 0.5 and sunshine 0.5.",
+    "They don’t agree. Something has to combine them."
+   ],
+   "metrics": {
+    "sum": "—",
+    "ans": "?"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "grey",
+      "label": "umbrella?",
+      "icon": "☔"
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Just add",
+   "chapter": "problem",
+   "title": "Adding them up treats every clue the same",
+   "body": [
+    "The simplest idea is to add: 0.8 + 0.5 + 0.5 = 1.8. But more sunshine should make rain *less* likely, and here it pushes the total up.",
+    "The clues need different amounts of say."
+   ],
+   "metrics": {
+    "sum": {
+     "value": "1.8",
+     "tone": "bad"
+    },
+    "ans": "?"
+   },
+   "changes": [
+    "+ Neuron: adds up the inputs"
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": 2,
+      "y": 0,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       {
+        "text": "all equal",
+        "tone": "red"
+       }
+      ]
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "grey",
+      "label": "umbrella?",
+      "icon": "☔"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "n",
+      "label": "× 1"
+     },
+     "b": {
+      "from": "u",
+      "to": "n",
+      "label": "× 1"
+     },
+     "d": {
+      "from": "p",
+      "to": "n",
+      "label": "× 1"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 1
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 1
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "i",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Weights",
+   "chapter": "technique",
+   "title": "A weight says how much a clue matters",
+   "body": [
+    "Multiply each input by its own **weight**. Clouds get 4, humidity 2, and sunshine gets −3, because it is evidence against rain.",
+    "Now the total is 3.2 + 1.0 − 1.5 = 2.7."
+   ],
+   "metrics": {
+    "sum": "2.7",
+    "ans": "?"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Weights are what a network learns. Inputs change with every question; weights hold the experience."
+   },
+   "changes": [
+    "~ Weights: 4, 2 and −3"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": 2,
+      "y": 0,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "2.7"
+      ]
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "grey",
+      "label": "umbrella?",
+      "icon": "☔"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "n",
+      "label": "× 4"
+     },
+     "b": {
+      "from": "u",
+      "to": "n",
+      "label": "× 2"
+     },
+     "d": {
+      "from": "p",
+      "to": "n",
+      "label": "× −3"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "i",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Bias",
+   "chapter": "technique",
+   "title": "A bias sets how easily it says yes",
+   "body": [
+    "In this town it rains on fewer days than not, so the app shouldn’t start out neutral. Add one fixed number, the **bias**: here −2.",
+    "The total drops from 2.7 to 0.7. The evidence now has to beat a starting doubt."
+   ],
+   "metrics": {
+    "sum": "0.7",
+    "ans": "?"
+   },
+   "changes": [
+    "+ Bias: −2"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": 2,
+      "y": 0,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "0.7"
+      ]
+     },
+     "b0": {
+      "type": "block",
+      "x": 2,
+      "y": -4,
+      "color": "violet",
+      "label": "bias −2",
+      "size": 0.6,
+      "height": 0.6
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "grey",
+      "label": "umbrella?",
+      "icon": "☔"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "n",
+      "label": "× 4"
+     },
+     "b": {
+      "from": "u",
+      "to": "n",
+      "label": "× 2"
+     },
+     "d": {
+      "from": "p",
+      "to": "n",
+      "label": "× −3"
+     },
+     "f": {
+      "from": "b0",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "i",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Squash",
+   "chapter": "solution",
+   "title": "A final curve turns the total into an answer",
+   "body": [
+    "A total can be any number. An **activation function** reshapes it. This one, the sigmoid, squeezes any total into the range 0 to 1.",
+    "0.7 becomes 0.67, which the app shows as a 67% chance of rain. Take the umbrella."
+   ],
+   "metrics": {
+    "sum": "0.7",
+    "ans": {
+     "value": "67%",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Other activations exist. A very common one, ReLU, just turns negative totals into 0. You’ll use it in the next lesson."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": 2,
+      "y": 0,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "0.7"
+      ]
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "green",
+      "label": "umbrella",
+      "icon": "☔",
+      "tags": [
+       {
+        "text": "67%",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "n",
+      "label": "× 4"
+     },
+     "b": {
+      "from": "u",
+      "to": "n",
+      "label": "× 2"
+     },
+     "d": {
+      "from": "p",
+      "to": "n",
+      "label": "× −3"
+     },
+     "q": {
+      "from": "n",
+      "to": "o",
+      "label": "squash"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "i",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "q"
+      ],
+      "kind": "o",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "One change",
+   "chapter": "insight",
+   "title": "Change one weight and the decision flips",
+   "body": [
+    "Same weather, but lower the clouds weight from 4 to 2. The total falls to −0.9 and the chance to 29%. No umbrella.",
+    "Nothing else in the neuron changed. Its behaviour lives in its weights."
+   ],
+   "metrics": {
+    "sum": "−0.9",
+    "ans": {
+     "value": "29%",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "~ Clouds weight: 4 → 2"
+   ],
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "hex",
+      "x": -5,
+      "y": 1,
+      "color": "grey",
+      "label": "clouds 0.8",
+      "size": 0.7
+     },
+     "u": {
+      "type": "hex",
+      "x": -2,
+      "y": 4,
+      "color": "blue",
+      "label": "humidity 0.5",
+      "size": 0.7
+     },
+     "p": {
+      "type": "hex",
+      "x": 1,
+      "y": 7,
+      "color": "sand",
+      "label": "sunshine 0.5",
+      "size": 0.7
+     },
+     "n": {
+      "type": "sphere",
+      "x": 2,
+      "y": 0,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "−0.9"
+      ]
+     },
+     "o": {
+      "type": "cloud",
+      "x": 6,
+      "y": -4,
+      "color": "grey",
+      "label": "no umbrella",
+      "icon": "🌤️",
+      "tags": [
+       {
+        "text": "29%",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "c",
+      "to": "n",
+      "label": "× 2"
+     },
+     "b": {
+      "from": "u",
+      "to": "n",
+      "label": "× 2"
+     },
+     "d": {
+      "from": "p",
+      "to": "n",
+      "label": "× −3"
+     },
+     "q": {
+      "from": "n",
+      "to": "o",
+      "label": "squash"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "i",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "q"
+      ],
+      "kind": "o",
+      "rate": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "short": "Not a brain",
+   "chapter": "tradeoff",
+   "title": "It borrows a name from biology, not much else",
+   "body": [
+    "The idea was inspired by brain cells, which collect signals and pass one on. But real neurons come in many types, and their connections are far more complex than one number.",
+    "Read “neuron” as “weighted sum plus a curve”."
+   ],
+   "metrics": {
+    "sum": "—",
+    "ans": "—"
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "cloud",
+      "x": -3,
+      "y": 3,
+      "color": "rose",
+      "label": "brain cell",
+      "icon": "🧠",
+      "tags": [
+       "complex"
+      ]
+     },
+     "n": {
+      "type": "sphere",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "neuron",
+      "tags": [
+       "a small sum"
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "b",
+      "to": "n",
+      "label": "loosely inspired",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Multiply, add, bend",
+   "body": [
+    "That is one neuron: inputs times weights, plus a bias, through an activation function.",
+    "It weighs evidence well. But there is a simple question it can never answer, and that is why networks have layers."
+   ],
+   "metrics": {
+    "sum": "0.7",
+    "ans": {
+     "value": "67%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "One neuron",
+      "lines": [
+       "inputs      0.8    0.5    0.5",
+       "× weights     4      2     −3",
+       "add         3.2 + 1.0 − 1.5",
+       "+ bias       −2",
+       "=total       0.7",
+       "=squash      67%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the weather readings, weights and chances are invented; the arithmetic is real"
+}

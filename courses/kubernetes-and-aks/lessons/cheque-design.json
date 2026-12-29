@@ -1,0 +1,626 @@
+{
+ "title": "Design a Cheque Workload",
+ "summary": "Use what you learned: choose the right Kubernetes object for each part of a cheque reading system.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "part",
+   "label": "We choose"
+  },
+  {
+   "id": "obj",
+   "label": "Object"
+  }
+ ],
+ "legend": [
+  {
+   "id": "c",
+   "label": "work",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The case in one picture",
+   "step": 1
+  },
+  {
+   "text": "Why we split here",
+   "step": 2
+  },
+  {
+   "text": "Why a queue is needed",
+   "step": 3
+  },
+  {
+   "text": "How to choose the objects",
+   "step": 4
+  },
+  {
+   "text": "The settings that matter",
+   "step": 5
+  },
+  {
+   "text": "How to avoid double work",
+   "step": 6
+  },
+  {
+   "text": "The first thing to test",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  },
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Kubernetes: CronJob",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+  },
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  },
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  },
+  {
+   "title": "Microsoft: Bank check model",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-bank-check?view=doc-intel-4.0.0"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The task",
+   "chapter": "setup",
+   "title": "A bank reads cheques with AI",
+   "body": [
+    "Branches upload cheque images. A program sends each image to **Azure Document Intelligence**, gets the fields back, checks them and saves the result. Normal day: 5,000 cheques. Some days: 50,000.",
+    "We only ask one question: which building blocks fit?"
+   ],
+   "metrics": {
+    "part": "?",
+    "obj": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "branch"
+     },
+     "b": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The system",
+      "lines": [
+       "1  take the upload",
+       "2  read with Azure AI",
+       "3  show the status",
+       "4  report at night"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "c",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Split it?",
+   "chapter": "technique",
+   "title": "Monolith or services?",
+   "body": [
+    "Upload must answer quickly. Reading takes 8 seconds and has a very different load. So these two parts are separate services. Status and report are small.",
+    "Reason for the split: **different load**. Not fashion."
+   ],
+   "metrics": {
+    "part": "services",
+    "obj": "3 images"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "upload API",
+      "tags": [
+       "quick"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "reader",
+      "tags": [
+       "slow, big load"
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "violet",
+      "label": "status API",
+      "tags": [
+       "small"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Queue",
+   "chapter": "technique",
+   "title": "A queue in the middle",
+   "body": [
+    "The upload API saves the image in Blob Storage and puts a small message in a **queue**, Azure Service Bus. Readers take messages when they have time.",
+    "If 50,000 come at once, they wait in line. Nothing is lost."
+   ],
+   "metrics": {
+    "part": "between them",
+    "obj": "Service Bus, outside"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "green",
+      "label": "upload API"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "queue"
+     },
+     "z": {
+      "type": "zone",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -5.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -6.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "u>q": {
+      "from": "u",
+      "to": "q"
+     },
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>q"
+      ],
+      "kind": "c",
+      "rate": 3.0
+     },
+     {
+      "route": [
+       "q>z"
+      ],
+      "kind": "c",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Objects",
+   "chapter": "technique",
+   "title": "Which object for which part?",
+   "body": [
+    "Upload API and status API: **Deployment** plus **Service** plus gateway route. Reader: **Deployment** without a Service, because nobody calls it. Night report: **CronJob**. Results: a managed database, so no StatefulSet.",
+    "Everything is stateless inside the cluster."
+   ],
+   "metrics": {
+    "part": "all",
+    "obj": {
+     "value": "chosen",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Part and object",
+      "lines": [
+       "upload API    Deployment, Service, route",
+       "status API    Deployment, Service, route",
+       "reader        Deployment only",
+       "night report  CronJob",
+       "results       managed database"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Settings",
+   "chapter": "technique",
+   "title": "Requests, probes, identity",
+   "body": [
+    "Reader: request 500m CPU and 1Gi memory, limit 1Gi. Liveness checks only its own loop, never Azure AI. Access to the queue, Blob and AI with **workload identity**, so no key.",
+    "The readers get their own node pool, so they cannot disturb the others."
+   ],
+   "metrics": {
+    "part": "all",
+    "obj": {
+     "value": "with safe settings",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "reader",
+      "tags": [
+       "500m / 1Gi"
+      ]
+     },
+     "a": {
+      "type": "shield",
+      "x": -2.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "workload identity"
+     },
+     "b": {
+      "type": "gear",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "orange",
+      "label": "liveness: own loop only"
+     },
+     "c": {
+      "type": "zone",
+      "x": 5.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "own node pool",
+      "w": 3.0,
+      "d": 3.0
+     }
+    },
+    "links": {
+     "p>a": {
+      "from": "p",
+      "to": "a"
+     },
+     "p>b": {
+      "from": "p",
+      "to": "b"
+     },
+     "p>c": {
+      "from": "p",
+      "to": "c"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Twice",
+   "chapter": "problem",
+   "title": "The same message can come twice",
+   "body": [
+    "A reader saves the result and dies before it says \"finished\". The queue gives the message to another reader, and the cheque is saved a second time.",
+    "So the database has a **unique key** for each upload. The second save is refused."
+   ],
+   "metrics": {
+    "part": "safety",
+    "obj": {
+     "value": "unique key",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 1.5,
+      "color": "grey",
+      "label": "reader 1",
+      "state": "off",
+      "tags": [
+       "died after saving"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 6.5,
+      "color": "blue",
+      "label": "reader 2"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "results",
+      "tags": [
+       {
+        "text": "unique key",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d",
+      "style": "off"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "In a cluster every pod can stop at any moment. Design money operations so that doing them twice is harmless."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Own cheques",
+   "chapter": "tradeoff",
+   "title": "Check the AI before the cluster",
+   "body": [
+    "The ready model `prebuilt-check.us` lists only US English. Cheques from the UAE or India may need a custom model.",
+    "Test this first with your own cheques. The best cluster does not help if the model cannot read them."
+   ],
+   "metrics": {
+    "part": "the AI model",
+    "obj": "test first"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "US cheque",
+      "tags": [
+       {
+        "text": "supported",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.0,
+      "y": 7.0,
+      "color": "red",
+      "label": "other country",
+      "tags": [
+       {
+        "text": "not listed",
+        "tone": "red"
+       }
+      ]
+     },
+     "m": {
+      "type": "cloud",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "prebuilt-check.us"
+     }
+    },
+    "links": {
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     },
+     "b>m": {
+      "from": "b",
+      "to": "m",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>m"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    7
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Every block has a reason",
+   "body": [
+    "No new concept in this lesson. Only the right choice of things you know.",
+    "Now the busy day comes."
+   ],
+   "metrics": {
+    "part": {
+     "value": "done",
+     "tone": "good"
+    },
+    "obj": {
+     "value": "done",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Reason for each choice",
+      "lines": [
+       "two services           different load",
+       "queue                  nothing is lost",
+       "no Service for reader  nobody calls it",
+       "CronJob                runs and ends",
+       "workload identity      no keys"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and the 8 second timing are invented; surge timings come from a small simulation with the documented defaults"
+}

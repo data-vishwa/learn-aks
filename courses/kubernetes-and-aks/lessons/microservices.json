@@ -1,0 +1,636 @@
+{
+ "title": "Microservices",
+ "summary": "Split the shop into small programs, and count honestly what you win and what you pay.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "svc",
+   "label": "Programs"
+  },
+  {
+   "id": "deploy",
+   "label": "Release"
+  },
+  {
+   "id": "new",
+   "label": "New problems"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a microservice is",
+   "step": 1
+  },
+  {
+   "text": "The main benefit",
+   "step": 2
+  },
+  {
+   "text": "Scaling one part alone",
+   "step": 3
+  },
+  {
+   "text": "Why services do not share tables",
+   "step": 4
+  },
+  {
+   "text": "Why calls between services can fail",
+   "step": 5
+  },
+  {
+   "text": "Where the complexity goes",
+   "step": 6
+  },
+  {
+   "text": "When to split and when not",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  },
+  {
+   "title": "Martin Fowler: Monolith First",
+   "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Cut it",
+   "chapter": "technique",
+   "title": "One business job, one small program",
+   "body": [
+    "Pine Shop splits into four **microservices**: products, cart, payment and search. Each does one business job, and a small team owns it.",
+    "They are separate programs now, with separate code and separate life."
+   ],
+   "metrics": {
+    "svc": "4",
+    "deploy": {
+     "value": "each alone",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 2.5,
+      "color": "sand",
+      "label": "products"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "cart"
+     },
+     "c": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "payment"
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "search"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own release",
+   "chapter": "solution",
+   "title": "Search can go live today",
+   "body": [
+    "The search team releases three times this week. The payment team waits until its tests are finished. Nobody blocks anybody.",
+    "This independence is the main reason companies choose microservices. Speed of the program is not the reason."
+   ],
+   "metrics": {
+    "svc": "4",
+    "deploy": {
+     "value": "3 per week for search",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.5,
+      "y": 2.5,
+      "color": "sand",
+      "label": "products",
+      "state": "off"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "cart",
+      "state": "off"
+     },
+     "c": {
+      "type": "hex",
+      "x": -0.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "payment",
+      "state": "off"
+     },
+     "d": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "search",
+      "tags": [
+       {
+        "text": "v7 live today",
+        "tone": "green"
+       }
+      ]
+     },
+     "t": {
+      "type": "person",
+      "x": 1.0,
+      "y": -8.0,
+      "color": "sand",
+      "label": "search team"
+     }
+    },
+    "links": {
+     "t>d": {
+      "from": "t",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Microservices mainly solve a people problem: many teams working at the same time."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own scale",
+   "chapter": "solution",
+   "title": "Copy only what is busy",
+   "body": [
+    "On sale day search gets 6 copies and payment stays at 2. You pay for the busy part only.",
+    "Also each service can use a fitting machine: search wants memory, image work wants CPU."
+   ],
+   "metrics": {
+    "svc": "4",
+    "deploy": "3 per week for search",
+    "new": "none seen yet"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "violet",
+      "label": "search: 6 copies",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "ap2": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "ap3": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 5.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "ap4": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 4.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "ap5": {
+      "type": "hex",
+      "x": -5.5,
+      "y": 2.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "payment: 2",
+      "w": 3.4,
+      "d": 3.4
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.5,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -0.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "c": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "cart: 1",
+      "w": 3.0,
+      "d": 3.0
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own data",
+   "chapter": "technique",
+   "title": "Each one keeps its own data",
+   "body": [
+    "If all services write in the same tables, they are still tied together. So each service owns its data, and others must ask through its **API**.",
+    "Cart never reads the payment table. It sends a request to payment."
+   ],
+   "metrics": {
+    "svc": "4",
+    "deploy": "3 per week for search",
+    "new": "none seen yet"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 1.0,
+      "color": "green",
+      "label": "cart"
+     },
+     "b": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -5.0,
+      "color": "orange",
+      "label": "payment"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 6.0,
+      "color": "green",
+      "label": "cart data"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "payment data"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "API call"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The network",
+   "chapter": "problem",
+   "title": "A function call became a network call",
+   "body": [
+    "Before, cart called payment inside one program. Now the call travels over the network. It can be slow, it can fail, or payment can be down.",
+    "So each call needs a time limit, a retry and a plan for \"no answer\"."
+   ],
+   "metrics": {
+    "svc": "4",
+    "deploy": "3 per week for search",
+    "new": {
+     "value": "slow or failed calls",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "cart"
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "payment",
+      "state": "off",
+      "tags": [
+       {
+        "text": "no answer",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "timeout after 2 s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "If one page needs ten services one after another, ten things can go wrong."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "More to run",
+   "chapter": "problem",
+   "title": "4 programs became 40 things to manage",
+   "body": [
+    "Each service needs a build, a release, copies, settings, passwords, logs and a way to find the others. By hand this is not possible.",
+    "The complexity did not go away. It moved from the code to the operation."
+   ],
+   "metrics": {
+    "svc": "4, soon 20",
+    "deploy": "3 per week for search",
+    "new": {
+     "value": "operation work",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.0,
+      "y": 3.0,
+      "title": "For each service",
+      "lines": [
+       "build and release",
+       "number of copies",
+       "settings and passwords",
+       "how others find it",
+       "logs and alerts"
+      ]
+     },
+     "x": {
+      "type": "person",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "operator",
+      "tags": [
+       {
+        "text": "too much",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "When",
+   "chapter": "tradeoff",
+   "title": "Do you really need it?",
+   "body": [
+    "Good reasons: many teams, parts with very different load, parts with different safety needs. Bad reasons: \"Netflix does it\".",
+    "For 4 people, microservices usually make everything slower. You can also take out just one part and keep the rest."
+   ],
+   "metrics": {
+    "svc": "4, soon 20",
+    "deploy": "3 per week for search",
+    "new": "only worth it with need"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "Split if",
+      "lines": [
+       "many teams",
+       "very different load",
+       "different safety needs"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "Stay if",
+      "lines": [
+       "one small team",
+       "borders not clear yet",
+       "no automation yet"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Freedom for teams, work for operations",
+   "body": [
+    "You win independent releases, independent scaling and smaller failures. You pay with network problems, split data and much more to operate.",
+    "That last part, the operation, is what Kubernetes takes over. But first, how do we pack all these programs?"
+   ],
+   "metrics": {
+    "svc": "as needed",
+    "deploy": {
+     "value": "each alone",
+     "tone": "good"
+    },
+    "new": "must be managed"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Monolith or microservices",
+      "lines": [
+       "release    together / each alone",
+       "scale      all / only the busy one",
+       "failure    all / one part",
+       "data       one database / one per service",
+       "=operation  easy / hard"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course"
+}

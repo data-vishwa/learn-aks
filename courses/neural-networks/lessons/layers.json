@@ -1,0 +1,864 @@
+{
+ "title": "Layers: Why One Isn’t Enough",
+ "summary": "Find the question a single neuron can never answer, then solve it with three.",
+ "minutes": 9,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "w",
+   "label": "Water per week"
+  },
+  {
+   "id": "h",
+   "label": "Predicted health"
+  },
+  {
+   "id": "ok",
+   "label": "Fits the plant"
+  }
+ ],
+ "legend": [
+  {
+   "id": "i",
+   "label": "water signal",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "detector signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What one neuron can’t do",
+   "step": 2
+  },
+  {
+   "text": "What a hidden layer adds",
+   "step": 3
+  },
+  {
+   "text": "Why the bend matters",
+   "step": 6
+  },
+  {
+   "text": "What networks can do in theory",
+   "step": 7
+  },
+  {
+   "text": "Why theory isn’t enough",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Stanford CS231n: Neural Networks, Part 1",
+   "url": "https://cs231n.github.io/neural-networks-1/"
+  },
+  {
+   "title": "Goodfellow, Bengio, Courville: Deep Learning, chapter 6",
+   "url": "https://www.deeplearningbook.org/contents/mlp.html"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The plant",
+   "chapter": "setup",
+   "title": "Too little is bad. So is too much.",
+   "body": [
+    "A houseplant scores 5 out of 10 on 1 litre a week, a perfect 10 on 3 litres, and 0 on 6 litres.",
+    "We want a network that takes the litres and predicts the health."
+   ],
+   "metrics": {
+    "w": "1, 3, 6 litres",
+    "h": "5, 10, 0",
+    "ok": "the goal"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "1 litre",
+      "height": 1,
+      "tags": [
+       "5"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "green",
+      "label": "3 litres",
+      "height": 2,
+      "tags": [
+       {
+        "text": "10",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "6 litres",
+      "height": 0.15,
+      "tags": [
+       {
+        "text": "0",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "One neuron",
+   "chapter": "problem",
+   "title": "One neuron only goes one way",
+   "body": [
+    "Give a neuron the litres. With a positive weight, more water always means a higher score. With a negative weight, always lower.",
+    "The activation bends the line but never turns it around. “Best in the middle” is out of reach."
+   ],
+   "metrics": {
+    "w": "1, 3, 6 litres",
+    "h": "only rises",
+    "ok": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The classic textbook version of this limit is XOR, “one or the other but not both”. A linear model can’t draw that either."
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "grey",
+      "label": "1 litre",
+      "height": 0.4,
+      "tags": [
+       "2"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "grey",
+      "label": "3 litres",
+      "height": 1,
+      "tags": [
+       "5"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "6 litres",
+      "height": 2,
+      "tags": [
+       {
+        "text": "10, wrong",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Two detectors",
+   "chapter": "technique",
+   "title": "Split the question in two",
+   "body": [
+    "Use two neurons that each watch for one problem.",
+    "“Too dry” outputs 2 minus the litres. “Too wet” outputs the litres minus 4. Both use **ReLU**: anything below 0 becomes 0. At 1 litre, only “too dry” speaks up."
+   ],
+   "metrics": {
+    "w": "1 litre",
+    "h": "—",
+    "ok": "—"
+   },
+   "changes": [
+    "+ “too dry” and “too wet” detectors"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "water",
+      "height": 0.4,
+      "size": 0.7,
+      "tags": [
+       "1 litre"
+      ]
+     },
+     "d": {
+      "type": "sphere",
+      "x": -3,
+      "y": -1,
+      "color": "orange",
+      "label": "“too dry”",
+      "state": "hot",
+      "tags": [
+       "1"
+      ]
+     },
+     "t": {
+      "type": "sphere",
+      "x": 1,
+      "y": 3,
+      "color": "orange",
+      "label": "“too wet”",
+      "state": "off",
+      "tags": [
+       "0"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "d"
+     },
+     "b": {
+      "from": "w",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Combine",
+   "chapter": "solution",
+   "title": "A third neuron combines their reports",
+   "body": [
+    "The output neuron starts from 10 and takes off 5 points for every unit of “too dry” or “too wet”. At 1 litre: 10 − 5 × 1 = 5. Correct.",
+    "The two in the middle form a **hidden layer**: neither input nor final answer."
+   ],
+   "metrics": {
+    "w": "1 litre",
+    "h": "5",
+    "ok": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "changes": [
+    "+ Output neuron"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "water",
+      "height": 0.4,
+      "size": 0.7,
+      "tags": [
+       "1 litre"
+      ]
+     },
+     "d": {
+      "type": "sphere",
+      "x": -3,
+      "y": -1,
+      "color": "orange",
+      "label": "“too dry”",
+      "state": "hot",
+      "tags": [
+       "1"
+      ]
+     },
+     "t": {
+      "type": "sphere",
+      "x": 1,
+      "y": 3,
+      "color": "orange",
+      "label": "“too wet”",
+      "state": "off",
+      "tags": [
+       "0"
+      ]
+     },
+     "f": {
+      "type": "sphere",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "output",
+      "tags": [
+       "10 − 5"
+      ]
+     },
+     "h": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "health",
+      "height": 1,
+      "size": 0.7,
+      "tags": [
+       "5"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "d"
+     },
+     "b": {
+      "from": "w",
+      "to": "t"
+     },
+     "c": {
+      "from": "d",
+      "to": "f",
+      "label": "× −5"
+     },
+     "e": {
+      "from": "t",
+      "to": "f",
+      "label": "× −5"
+     },
+     "g": {
+      "from": "f",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "c"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "g"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Too much",
+   "chapter": "insight",
+   "title": "Pour in 6 litres and the other one fires",
+   "body": [
+    "Now “too dry” is silent and “too wet” reports 2. The output is 10 − 5 × 2 = 0. Also correct.",
+    "At 3 litres both stay silent and the score is a full 10. Three neurons do what one could not."
+   ],
+   "metrics": {
+    "w": "6 litres",
+    "h": "0",
+    "ok": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "changes": [
+    "~ Water: 1 → 6 litres"
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "water",
+      "height": 2.2,
+      "size": 0.7,
+      "tags": [
+       "6 litres"
+      ]
+     },
+     "d": {
+      "type": "sphere",
+      "x": -3,
+      "y": -1,
+      "color": "orange",
+      "label": "“too dry”",
+      "state": "off",
+      "tags": [
+       "0"
+      ]
+     },
+     "t": {
+      "type": "sphere",
+      "x": 1,
+      "y": 3,
+      "color": "orange",
+      "label": "“too wet”",
+      "state": "hot",
+      "tags": [
+       "2"
+      ]
+     },
+     "f": {
+      "type": "sphere",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "output",
+      "tags": [
+       "10 − 10"
+      ]
+     },
+     "h": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "red",
+      "label": "health",
+      "height": 0.15,
+      "size": 0.7,
+      "tags": [
+       "0"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "d"
+     },
+     "b": {
+      "from": "w",
+      "to": "t"
+     },
+     "c": {
+      "from": "d",
+      "to": "f",
+      "label": "× −5"
+     },
+     "e": {
+      "from": "t",
+      "to": "f",
+      "label": "× −5"
+     },
+     "g": {
+      "from": "f",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 2
+     },
+     {
+      "route": [
+       "e"
+      ],
+      "kind": "d",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "g"
+      ],
+      "kind": "d",
+      "rate": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "short": "No bend",
+   "chapter": "problem",
+   "title": "Remove the bend and the layers collapse",
+   "body": [
+    "Let the detectors go negative by dropping ReLU. Their changes now cancel exactly, and the network says 20 for 1, 3 and 6 litres alike.",
+    "In general, stacked layers without a bend can always be squashed into a single one. The bend is what makes depth worth having."
+   ],
+   "metrics": {
+    "w": "any amount",
+    "h": {
+     "value": "20, always",
+     "tone": "bad"
+    },
+    "ok": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "changes": [
+    "− ReLU"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "water",
+      "height": 1.2,
+      "size": 0.7,
+      "tags": [
+       "any"
+      ]
+     },
+     "d": {
+      "type": "sphere",
+      "x": -3,
+      "y": -1,
+      "color": "orange",
+      "label": "“too dry”",
+      "tags": [
+       "no bend"
+      ]
+     },
+     "t": {
+      "type": "sphere",
+      "x": 1,
+      "y": 3,
+      "color": "orange",
+      "label": "“too wet”",
+      "tags": [
+       "no bend"
+      ]
+     },
+     "f": {
+      "type": "sphere",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "violet",
+      "label": "output",
+      "tags": [
+       "always 20"
+      ]
+     },
+     "h": {
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "red",
+      "label": "health",
+      "height": 2.4,
+      "size": 0.7,
+      "tags": [
+       {
+        "text": "20",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "d"
+     },
+     "b": {
+      "from": "w",
+      "to": "t"
+     },
+     "c": {
+      "from": "d",
+      "to": "f",
+      "label": "× −5"
+     },
+     "e": {
+      "from": "t",
+      "to": "f",
+      "label": "× −5"
+     },
+     "g": {
+      "from": "f",
+      "to": "h"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "i",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "c"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "e"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "g"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Any shape",
+   "chapter": "insight",
+   "title": "More neurons, more bends",
+   "body": [
+    "Two detectors gave one peak. Add more and the network can follow more complicated shapes.",
+    "A famous result, the **universal approximation theorem**, says one hidden layer with enough neurons can come as close as you like to any continuous function on a bounded range."
+   ],
+   "metrics": {
+    "w": "any amount",
+    "h": "any curve",
+    "ok": {
+     "value": "in theory",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "orange",
+      "label": "1 neuron",
+      "height": 0.2,
+      "tags": [
+       "one slope"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "orange",
+      "label": "2 neurons",
+      "height": 0.5,
+      "tags": [
+       "one peak"
+      ]
+     },
+     "c": {
+      "type": "coins",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "orange",
+      "label": "many neurons",
+      "height": 2.2,
+      "tags": [
+       {
+        "text": "any curve",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "The catch",
+   "chapter": "tradeoff",
+   "title": "Existing is not the same as found",
+   "body": [
+    "The theorem promises that good weights exist. It doesn’t say how to find them, and the layer may need to be impractically large.",
+    "So don’t reach for a network by default. If a straight line fits your data, use a straight line."
+   ],
+   "metrics": {
+    "w": "any amount",
+    "h": "unknown",
+    "ok": {
+     "value": "no guarantee",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4,
+      "y": 4,
+      "color": "orange",
+      "label": "huge layer",
+      "height": 2.2
+     },
+     "g": {
+      "type": "shield",
+      "x": 0,
+      "y": 0,
+      "color": "green",
+      "label": "theorem",
+      "tags": [
+       {
+        "text": "exists",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "cloud",
+      "x": 4,
+      "y": -4,
+      "color": "grey",
+      "label": "the weights",
+      "icon": "❓",
+      "tags": [
+       {
+        "text": "where?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "l": {
+      "from": "a",
+      "to": "g"
+     },
+     "m": {
+      "from": "g",
+      "to": "c",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Layers build answers out of smaller answers",
+   "body": [
+    "Hidden neurons each spot something simple, and the next layer combines them. The bend between layers makes it work.",
+    "We chose these weights by hand. With thousands of them, nobody can. The network has to find its own."
+   ],
+   "metrics": {
+    "w": "1, 3, 6 litres",
+    "h": "5, 10, 0",
+    "ok": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Three neurons, checked",
+      "lines": [
+       "litres    dry   wet   health",
+       "1          1     0      5",
+       "3          0     0     10",
+       "6          0     2      0",
+       "=health = 10 − 5·dry − 5·wet"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the plant, its health scores and all weights are invented; the arithmetic is real"
+}

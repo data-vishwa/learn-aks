@@ -1,0 +1,477 @@
+{
+ "title": "Images and Layers",
+ "summary": "Build an image step by step, and learn why the order of lines saves minutes.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "size",
+   "label": "Image size"
+  },
+  {
+   "id": "build",
+   "label": "Rebuild time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How to read a Dockerfile",
+   "step": 1
+  },
+  {
+   "text": "What a layer is",
+   "step": 2
+  },
+  {
+   "text": "How the build cache works",
+   "step": 3
+  },
+  {
+   "text": "Why the order of lines matters",
+   "step": 4
+  },
+  {
+   "text": "What a multi-stage build does",
+   "step": 5
+  },
+  {
+   "text": "Why we never repair a running image",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Docker: Build cache",
+   "url": "https://docs.docker.com/build/cache/"
+  },
+  {
+   "title": "Kubernetes: Images",
+   "url": "https://kubernetes.io/docs/concepts/containers/images/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Recipe",
+   "chapter": "setup",
+   "title": "A Dockerfile is a recipe",
+   "body": [
+    "An **image** is the packed form of your app: files, libraries and the start command. You describe it in a text file called a **Dockerfile**.",
+    "Read it like a recipe, from top to bottom."
+   ],
+   "metrics": {
+    "size": "?",
+    "build": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Dockerfile",
+      "lines": [
+       "FROM python:3.12-slim",
+       "WORKDIR /app",
+       "COPY requirements.txt .",
+       "RUN pip install -r requirements.txt",
+       "COPY . .",
+       "CMD python shop.py"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Layers",
+   "chapter": "technique",
+   "title": "Lines become layers",
+   "body": [
+    "Instructions add **layers**, one on top of the other: base system, libraries, your code. The image is this full pile.",
+    "When you run it, the layers are read only. The container gets one thin writable layer on top."
+   ],
+   "metrics": {
+    "size": "180 MB",
+    "build": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": 4.0,
+      "y": 4.0,
+      "color": "grey",
+      "label": "base: python:3.12-slim",
+      "size": 1.3
+     },
+     "b": {
+      "type": "tile",
+      "x": 1.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "libraries",
+      "size": 1.3
+     },
+     "c": {
+      "type": "tile",
+      "x": -1.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "your code",
+      "size": 1.3
+     },
+     "d": {
+      "type": "tile",
+      "x": -3.5,
+      "y": -3.5,
+      "color": "orange",
+      "label": "thin writable layer",
+      "size": 1.3
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cache",
+   "chapter": "technique",
+   "title": "Unchanged layers are used again",
+   "body": [
+    "If a layer did not change, the build takes it from the **cache**. But when one layer changes, all layers after it must be built again.",
+    "So your code changes daily, and it should come late in the file."
+   ],
+   "metrics": {
+    "size": "180 MB",
+    "build": {
+     "value": "4 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "base",
+      "tags": [
+       {
+        "text": "cached",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "green",
+      "label": "libraries",
+      "tags": [
+       {
+        "text": "cached",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "orange",
+      "label": "your code",
+      "tags": [
+       "changed"
+      ]
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "after it",
+      "tags": [
+       "rebuilt"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Wrong order",
+   "chapter": "problem",
+   "title": "Copy the code first, and wait each time",
+   "body": [
+    "If you copy all code *before* installing libraries, then every small text change installs all libraries again.",
+    "Same image, same result, but 90 seconds of waiting for each developer, many times a day."
+   ],
+   "metrics": {
+    "size": "180 MB",
+    "build": {
+     "value": "90 s",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "base",
+      "tags": [
+       {
+        "text": "cached",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "red",
+      "label": "your code",
+      "tags": [
+       "changed"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "red",
+      "label": "libraries",
+      "tags": [
+       {
+        "text": "installed again",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Put what changes rarely at the top, and what changes often at the bottom."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Small image",
+   "chapter": "technique",
+   "title": "Leave the tools at home",
+   "body": [
+    "To build a program you need compilers. To run it you do not. A **multi-stage build** uses one image to build and copies only the result into a small second image.",
+    "Smaller images download faster and have fewer things to attack."
+   ],
+   "metrics": {
+    "size": {
+     "value": "90 MB",
+     "tone": "good"
+    },
+    "build": "90 s"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "build image: 1.2 GB",
+      "height": 2.4
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "final image: 90 MB",
+      "height": 0.3
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "only the result"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Fixed",
+   "chapter": "tradeoff",
+   "title": "An image never changes",
+   "body": [
+    "An image is **immutable**. You do not log in and repair it. You change the recipe, build a new image and replace the container.",
+    "It feels slow for a small fix. But you always know exactly what is running, and old versions are still there."
+   ],
+   "metrics": {
+    "size": "90 MB",
+    "build": "90 s"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "grey",
+      "label": "image 1.4.1",
+      "height": 0.6
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "image 1.4.2",
+      "height": 0.6
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "build new, do not repair"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Never write passwords in a Dockerfile. They stay in a layer, also when a later line deletes them."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Recipe, layers, package",
+   "body": [
+    "Dockerfile in, layers in the middle, image out. Stable things first, code last, tools removed.",
+    "An image is only a package on a shelf. What happens when it runs?"
+   ],
+   "metrics": {
+    "size": {
+     "value": "90 MB",
+     "tone": "good"
+    },
+    "build": {
+     "value": "4 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Images",
+      "lines": [
+       "Dockerfile  the recipe",
+       "layer       one step, can be cached",
+       "image       the read-only package",
+       "container   a running image"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its traffic and its timings are invented for the course; sizes and times are examples"
+}

@@ -1,0 +1,605 @@
+{
+ "title": "Workload Identity",
+ "summary": "Let a pod use Azure AI and Service Bus with no key stored anywhere.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "key",
+   "label": "Keys stored"
+  },
+  {
+   "id": "life",
+   "label": "Stolen token works for"
+  }
+ ],
+ "legend": [
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Identity in place of keys",
+   "step": 2
+  },
+  {
+   "text": "The label and the annotation",
+   "step": 3
+  },
+  {
+   "text": "What a federated credential says",
+   "step": 4
+  },
+  {
+   "text": "How the token swap works",
+   "step": 5
+  },
+  {
+   "text": "Which roles to give",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  },
+  {
+   "title": "Microsoft: KEDA with workload identity",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/keda-workload-identity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The leaked key",
+   "chapter": "problem",
+   "title": "One key in one log file",
+   "body": [
+    "The reader uses an Azure AI key from a Secret. A debug line prints all settings, and the key goes into the logs.",
+    "40 people can read those logs. The key works from anywhere, until someone remembers to change it."
+   ],
+   "metrics": {
+    "key": {
+     "value": "1 (leaked)",
+     "tone": "bad"
+    },
+    "life": {
+     "value": "months",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "l": {
+      "type": "papers",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "logs",
+      "tags": [
+       {
+        "text": "key inside",
+        "tone": "red"
+       }
+      ]
+     },
+     "ai": {
+      "type": "cloud",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "p>l": {
+      "from": "p",
+      "to": "l"
+     },
+     "p>ai": {
+      "from": "p",
+      "to": "ai",
+      "label": "key"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>ai"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "p>l"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "Who are you?",
+   "chapter": "insight",
+   "title": "Give the pod an identity, like staff",
+   "body": [
+    "A bank employee does not carry the vault key home. They show a badge, and the badge is checked each time.",
+    "**Microsoft Entra ID** can check badges for programs too. We only need a badge for the pod."
+   ],
+   "metrics": {
+    "key": {
+     "value": "0",
+     "tone": "good"
+    },
+    "life": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "label": "cheque reader",
+      "tags": [
+       "badge"
+      ]
+     },
+     "e": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Entra ID"
+     },
+     "ai": {
+      "type": "cloud",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "p>e": {
+      "from": "p",
+      "to": "e"
+     },
+     "e>ai": {
+      "from": "e",
+      "to": "ai"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>e",
+       "e>ai"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Badge",
+   "chapter": "technique",
+   "title": "The badge is a service account",
+   "body": [
+    "In Kubernetes, a pod's identity is its **service account**. We add the annotation `azure.workload.identity/client-id` to it, and the label `azure.workload.identity/use: \"true\"` to the pod.",
+    "Kubernetes then places a signed token file inside the pod."
+   ],
+   "metrics": {
+    "key": "0",
+    "life": "?"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "envelope",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "service account",
+      "tags": [
+       "client-id"
+      ]
+     },
+     "p": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "cheque reader",
+      "tags": [
+       "label: use = true"
+      ]
+     },
+     "f": {
+      "type": "papers",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "signed token"
+     }
+    },
+    "links": {
+     "s>p": {
+      "from": "s",
+      "to": "p"
+     },
+     "p>f": {
+      "from": "p",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>p",
+       "p>f"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Trust",
+   "chapter": "technique",
+   "title": "Azure trusts this one cluster",
+   "body": [
+    "On the Azure side you create a **federated credential**. It says: trust tokens from this cluster, for this service account, in this namespace.",
+    "Entra ID checks the signature with the cluster's public keys. A token from another cluster is refused."
+   ],
+   "metrics": {
+    "key": "0",
+    "life": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "our cluster",
+      "height": 1.6
+     },
+     "b": {
+      "type": "building",
+      "x": -1.0,
+      "y": 7.0,
+      "color": "grey",
+      "label": "other cluster",
+      "height": 1.6
+     },
+     "e": {
+      "type": "shield",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "Entra ID"
+     }
+    },
+    "links": {
+     "a>e": {
+      "from": "a",
+      "to": "e",
+      "label": "trusted"
+     },
+     "b>e": {
+      "from": "b",
+      "to": "e",
+      "label": "refused"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>e"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>e"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The exchange",
+   "chapter": "solution",
+   "title": "Swap the badge for a short pass",
+   "body": [
+    "The Azure library in your code reads the token file and swaps it for an Entra **access token**. With `DefaultAzureCredential` you write almost no code for this.",
+    "The pod token is refreshed about every hour. Do not copy it, read the file again."
+   ],
+   "metrics": {
+    "key": {
+     "value": "0",
+     "tone": "good"
+    },
+    "life": {
+     "value": "hours, not months",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "e": {
+      "type": "shield",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "Entra ID"
+     },
+     "ai": {
+      "type": "cloud",
+      "x": 4.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "Azure AI"
+     },
+     "sb": {
+      "type": "cylinder",
+      "x": 8.5,
+      "y": -0.5,
+      "color": "sand",
+      "label": "Service Bus"
+     }
+    },
+    "links": {
+     "p>e": {
+      "from": "p",
+      "to": "e",
+      "label": "badge"
+     },
+     "p>ai": {
+      "from": "p",
+      "to": "ai",
+      "label": "pass"
+     },
+     "p>sb": {
+      "from": "p",
+      "to": "sb",
+      "label": "pass"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>e"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "p>ai"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "p>sb"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "There is no key to print, copy, or forget to rotate."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Least power",
+   "chapter": "technique",
+   "title": "Give the smallest role",
+   "body": [
+    "An identity with too much power is still dangerous. The reader may receive from one queue, read one container of images, and call the AI. It may not delete anything.",
+    "KEDA, which we meet later, needs a separate identity to look at the queue length."
+   ],
+   "metrics": {
+    "key": "0",
+    "life": "hours, not months"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "reader identity",
+      "size": 0.8
+     },
+     "k": {
+      "type": "gear",
+      "x": -1.0,
+      "y": 7.0,
+      "color": "orange",
+      "label": "KEDA identity"
+     },
+     "r": {
+      "type": "panel",
+      "x": 0.0,
+      "y": -5.0,
+      "title": "reader may",
+      "lines": [
+       "receive from 1 queue",
+       "read cheque images",
+       "call Azure AI"
+      ]
+     },
+     "q": {
+      "type": "panel",
+      "x": 5.5,
+      "y": 0.5,
+      "title": "KEDA may",
+      "lines": [
+       "read queue length"
+      ]
+     }
+    },
+    "links": {
+     "a>r": {
+      "from": "a",
+      "to": "r"
+     },
+     "k>q": {
+      "from": "k",
+      "to": "q"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "The catch",
+   "chapter": "tradeoff",
+   "title": "When it fails, the error is confusing",
+   "body": [
+    "A missing label, a wrong namespace or a small spelling mistake all give the same feeling: \"access denied\". A new credential also needs a few seconds before it works.",
+    "One managed identity can have at most 20 federated credentials, so big companies must plan them."
+   ],
+   "metrics": {
+    "key": {
+     "value": "0",
+     "tone": "good"
+    },
+    "life": "hours, not months"
+   },
+   "scene": {
+    "entities": {
+     "e": {
+      "type": "shield",
+      "x": -1.5,
+      "y": -1.5,
+      "color": "red",
+      "label": "access denied"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.0,
+      "y": 3.0,
+      "title": "Check in this order",
+      "lines": [
+       "1  label on the pod",
+       "2  annotation on the account",
+       "3  namespace and name match",
+       "4  role on the Azure resource"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Restart the pod after you change the service account annotation."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Badge, trust, short pass",
+   "body": [
+    "The cluster signs a badge, Entra ID trusts that cluster, and the pod gets a short pass. No key exists.",
+    "Now only the right pods can call Azure. Next we decide what the pods can reach on the network."
+   ],
+   "metrics": {
+    "key": {
+     "value": "0",
+     "tone": "good"
+    },
+    "life": {
+     "value": "short",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "The chain",
+      "lines": [
+       "service account       who the pod is",
+       "federated credential  why Azure believes it",
+       "access token          short pass",
+       "role                  what it may do"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

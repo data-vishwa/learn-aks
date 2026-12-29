@@ -1,0 +1,413 @@
+{
+ "title": "Cost, and When to Use AKS",
+ "summary": "What you really pay for, how to pay less, and when something simpler is better.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "cost",
+   "label": "Money goes to"
+  },
+  {
+   "id": "fit",
+   "label": "AKS fits"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What AKS really costs",
+   "step": 1
+  },
+  {
+   "text": "Where the waste is",
+   "step": 2
+  },
+  {
+   "text": "How to reduce the bill",
+   "step": 3
+  },
+  {
+   "text": "The simpler options in Azure",
+   "step": 4
+  },
+  {
+   "text": "Good reasons for AKS",
+   "step": 5
+  },
+  {
+   "text": "The cost nobody counts",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS pricing tiers",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers"
+  },
+  {
+   "title": "Microsoft: Scaling in Azure Container Apps",
+   "url": "https://learn.microsoft.com/en-us/azure/container-apps/scale-app"
+  },
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The bill",
+   "chapter": "setup",
+   "title": "What is on the invoice?",
+   "body": [
+    "Mostly the **nodes**: virtual machines, per hour, busy or not. Then disks, load balancer, outgoing traffic, logs, and the control plane tier.",
+    "Pods have no price. But they decide how many nodes you need."
+   ],
+   "metrics": {
+    "cost": "mostly nodes",
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "From big to small, usually",
+      "lines": [
+       "nodes (VMs)",
+       "disks and databases",
+       "logs and metrics",
+       "network",
+       "control plane tier"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Waste",
+   "chapter": "problem",
+   "title": "Half of it is often empty",
+   "body": [
+    "The pods asked for 40 CPUs and use 9. The autoscaler bought machines for 40. The dashboard shows 22% use, and everybody thinks this is normal.",
+    "The waste is not in Azure. It is in the requests."
+   ],
+   "metrics": {
+    "cost": {
+     "value": "31 CPUs of air",
+     "tone": "bad"
+    },
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "asked: 40 CPU",
+      "height": 3.2
+     },
+     "b": {
+      "type": "coins",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "used: 9 CPU",
+      "height": 0.7
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Save",
+   "chapter": "solution",
+   "title": "Five steps, best first",
+   "body": [
+    "First correct the requests. Then let nodes scale down, use spot for work that can wait, stop test clusters at night, and reserve the base machines for a year if they are always on.",
+    "Do not begin with the last one. First make it small, then buy it cheap."
+   ],
+   "metrics": {
+    "cost": {
+     "value": "much less",
+     "tone": "good"
+    },
+    "fit": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Save in this order",
+      "lines": [
+       "1  honest requests",
+       "2  autoscale nodes",
+       "3  spot for batch",
+       "4  test clusters off at night",
+       "5  reserve what always runs"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "First right size, then discount. Not the other way."
+   }
+  },
+  {
+   "short": "Simpler",
+   "chapter": "technique",
+   "title": "Azure has easier options",
+   "body": [
+    "**App Service**: one web app, no containers needed. **Azure Functions**: small code that runs on an event. **Container Apps**: containers with scaling, also KEDA rules, but without nodes to manage.",
+    "All of them are less work than AKS."
+   ],
+   "metrics": {
+    "cost": "much less",
+    "fit": "not always"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "App Service",
+      "height": 1.0
+     },
+     "b": {
+      "type": "sphere",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "green",
+      "label": "Functions",
+      "height": 1.2
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "teal",
+      "label": "Container Apps",
+      "height": 1.6
+     },
+     "d": {
+      "type": "sphere",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "violet",
+      "label": "AKS",
+      "height": 2.4
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d",
+      "label": "more control"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Good reason",
+   "chapter": "technique",
+   "title": "When AKS is right",
+   "body": [
+    "Many services and many teams. Special network rules. Tools that need full Kubernetes, like operators. GPU models. Or a team that already runs Kubernetes well.",
+    "Then one platform for everything is cheaper than ten small solutions."
+   ],
+   "metrics": {
+    "cost": "much less",
+    "fit": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "building",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "AKS",
+      "height": 2.2
+     },
+     "a": {
+      "type": "person",
+      "x": -7.5,
+      "y": 2.5,
+      "color": "sand",
+      "label": "many teams"
+     },
+     "b": {
+      "type": "shield",
+      "x": -2.5,
+      "y": 7.5,
+      "color": "orange",
+      "label": "strict network"
+     },
+     "c": {
+      "type": "gear",
+      "x": 2.5,
+      "y": -7.5,
+      "color": "teal",
+      "label": "operators, GPU"
+     },
+     "d": {
+      "type": "hex",
+      "x": 7.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "40 services"
+     }
+    },
+    "links": {
+     "a>k": {
+      "from": "a",
+      "to": "k"
+     },
+     "b>k": {
+      "from": "b",
+      "to": "k"
+     },
+     "c>k": {
+      "from": "c",
+      "to": "k"
+     },
+     "d>k": {
+      "from": "d",
+      "to": "k"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "People",
+   "chapter": "tradeoff",
+   "title": "The hidden cost is people",
+   "body": [
+    "Somebody must do upgrades, read alerts, answer questions and learn new versions. If this is one person, holidays become a risk.",
+    "Count these hours before you decide. They can be more than the bill for the machines."
+   ],
+   "metrics": {
+    "cost": "machines + people",
+    "fit": "yes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "machines",
+      "height": 1.4
+     },
+     "b": {
+      "type": "person",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "sand",
+      "label": "people who run it",
+      "tags": [
+       "often more"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "If you cannot say in one sentence why you need AKS, begin with Container Apps."
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "You now know the full picture",
+   "body": [
+    "From server to container, from pod to cluster, from Kubernetes to AKS, and also when to say no.",
+    "Last, we use all of it once, on a real case."
+   ],
+   "metrics": {
+    "cost": {
+     "value": "known",
+     "tone": "good"
+    },
+    "fit": {
+     "value": "you decide",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Choose",
+      "lines": [
+       "one web app                App Service",
+       "small code on events       Functions",
+       "some containers            Container Apps",
+       "many teams, special needs  AKS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its load and its timings are invented for the course; the comparison is our judgement"
+}

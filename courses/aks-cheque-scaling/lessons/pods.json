@@ -1,0 +1,456 @@
+{
+ "title": "Pods",
+ "summary": "The smallest thing Kubernetes runs, and why you should never get attached to one.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "pod",
+   "label": "Pod status"
+  },
+  {
+   "id": "ip",
+   "label": "Address"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a pod is",
+   "step": 1
+  },
+  {
+   "text": "When a pod has two containers",
+   "step": 2
+  },
+  {
+   "text": "Why Pending matters",
+   "step": 3
+  },
+  {
+   "text": "What CrashLoopBackOff tells you",
+   "step": 4
+  },
+  {
+   "text": "Why pods are temporary",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS core concepts",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The wrapper",
+   "chapter": "setup",
+   "title": "Kubernetes does not run containers directly",
+   "body": [
+    "Our cheque reader is one container. Kubernetes puts it inside a **pod**, a thin wrapper that gives it an address and a life cycle.",
+    "Most pods hold just one container, so for now think \"one pod = one copy of my program\"."
+   ],
+   "metrics": {
+    "pod": {
+     "value": "Running",
+     "tone": "good"
+    },
+    "ip": "10.0.1.7"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "node",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "p": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "pod",
+      "tags": [
+       "cheque reader"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Shared space",
+   "chapter": "technique",
+   "title": "Containers in one pod share a home",
+   "body": [
+    "Sometimes a helper must sit right next to the main program, for example one that ships logs. Two containers in a pod share the same network address and can share files.",
+    "They are placed together, and removed together."
+   ],
+   "metrics": {
+    "pod": "Running",
+    "ip": "10.0.1.7"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "one pod",
+      "w": 6.0,
+      "d": 5.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "cheque reader",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -1.0,
+      "color": "teal",
+      "label": "log helper",
+      "size": 0.8
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "same address"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Put two containers in one pod only if they must live and die together."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Life cycle",
+   "chapter": "technique",
+   "title": "Pending, Running, finished",
+   "body": [
+    "A new pod starts as **Pending**. That covers waiting for a node and downloading the image. Then it is **Running**.",
+    "On a surge day, Pending is the word to watch. A pod that is Pending reads zero cheques."
+   ],
+   "metrics": {
+    "pod": "Pending → Running",
+    "ip": "given at start"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "Pending"
+     },
+     "b": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Running"
+     },
+     "d": {
+      "type": "hex",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "grey",
+      "label": "Succeeded or Failed"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "node + image"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d",
+      "label": "exit"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "b>d"
+      ],
+      "kind": "t",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Restart",
+   "chapter": "technique",
+   "title": "A crash is retried, slower each time",
+   "body": [
+    "If the container crashes, the kubelet restarts it on the same node. The wait grows: 10 s, 20 s, 40 s, up to 5 minutes.",
+    "When you see **CrashLoopBackOff**, it means exactly this waiting. The fix is in the logs, not in restarting again."
+   ],
+   "metrics": {
+    "pod": {
+     "value": "CrashLoopBackOff",
+     "tone": "bad"
+    },
+    "ip": "given at start"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "sand",
+      "label": "node",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "p": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "pod",
+      "tags": [
+       {
+        "text": "CrashLoopBackOff",
+        "tone": "red"
+       }
+      ]
+     },
+     "l": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "Wait before restart",
+      "lines": [
+       "1st       10 s",
+       "2nd       20 s",
+       "3rd       40 s",
+       "=longest  5 min"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Not moved",
+   "chapter": "insight",
+   "title": "A pod never moves house",
+   "body": [
+    "If a node dies, its pods do not travel to another node. They are gone. A controller creates **new** pods somewhere else, with new names and new addresses.",
+    "So never save a cheque result only inside a pod."
+   ],
+   "metrics": {
+    "pod": "replaced",
+    "ip": {
+     "value": "10.0.2.9 (new)",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z1": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "node 1 (dead)",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "z2": {
+      "type": "zone",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "node 2",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "state": "off",
+      "tags": [
+       {
+        "text": "gone",
+        "tone": "red"
+       }
+      ]
+     },
+     "q": {
+      "type": "hex",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "blue",
+      "tags": [
+       {
+        "text": "new pod",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Treat pods as temporary. Anything important lives outside them."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Alone is weak",
+   "chapter": "tradeoff",
+   "title": "A pod on its own is not protected",
+   "body": [
+    "If you create a bare pod and its node dies, nobody replaces it. There is no controller watching the number.",
+    "That is why you almost never create pods yourself. You ask for something higher that creates them for you."
+   ],
+   "metrics": {
+    "pod": {
+     "value": "lost",
+     "tone": "bad"
+    },
+    "ip": "none"
+   },
+   "scene": {
+    "entities": {
+     "z1": {
+      "type": "zone",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "red",
+      "label": "node 1 (dead)",
+      "w": 4.4,
+      "d": 4.4
+     },
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "blue",
+      "state": "off",
+      "tags": [
+       {
+        "text": "nobody noticed",
+        "tone": "red"
+       }
+      ]
+     },
+     "w": {
+      "type": "shield",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "grey",
+      "label": "no controller"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "One pod, one copy, short life",
+   "body": [
+    "A pod wraps your container, gets an address, and may disappear at any time.",
+    "Next we meet the **Deployment**, the object that keeps the right number of pods alive and changes their version safely."
+   ],
+   "metrics": {
+    "pod": "temporary",
+    "ip": "changes"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pod facts",
+      "lines": [
+       "holds       one container, usually",
+       "address     new every time",
+       "crash       restarted on same node",
+       "node dies   replaced, not moved",
+       "=created by  a controller, not you"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

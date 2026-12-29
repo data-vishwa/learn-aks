@@ -1,0 +1,616 @@
+{
+ "title": "AKS Networking",
+ "summary": "Where pods get their addresses in Azure, how traffic comes in and goes out, and what you cannot change later.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ip",
+   "label": "VNet addresses used"
+  },
+  {
+   "id": "door",
+   "label": "API server"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a VNet and a subnet are",
+   "step": 1
+  },
+  {
+   "text": "Why flat networks eat addresses",
+   "step": 2
+  },
+  {
+   "text": "How Overlay saves addresses",
+   "step": 3
+  },
+  {
+   "text": "How traffic comes in",
+   "step": 4
+  },
+  {
+   "text": "How to control outgoing traffic",
+   "step": 5
+  },
+  {
+   "text": "What a private cluster is",
+   "step": 6
+  },
+  {
+   "text": "What is hard to change later",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AKS CNI networking overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview"
+  },
+  {
+   "title": "Kubernetes: Service",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  {
+   "title": "Kubernetes: Gateway API",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+  },
+  {
+   "title": "Microsoft: Node auto-provisioning",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "VNet",
+   "chapter": "setup",
+   "title": "The nodes live in a virtual network",
+   "body": [
+    "An Azure **VNet** is your private network in the cloud, with a range of addresses. A **subnet** is a part of it. Each node takes one address from the subnet.",
+    "The question is: do pods also take addresses from there?"
+   ],
+   "metrics": {
+    "ip": "1 per node",
+    "door": "?"
+   },
+   "scene": {
+    "entities": {
+     "v": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "VNet 10.1.0.0/16",
+      "w": 9.0,
+      "d": 9.0
+     },
+     "s": {
+      "type": "zone",
+      "x": 0.5,
+      "y": 0.5,
+      "color": "sand",
+      "label": "subnet",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "a": {
+      "type": "server",
+      "x": -0.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "10.1.0.4",
+      "size": 0.7,
+      "height": 1.1
+     },
+     "b": {
+      "type": "server",
+      "x": 2.0,
+      "y": -1.0,
+      "color": "blue",
+      "label": "10.1.0.5",
+      "size": 0.7,
+      "height": 1.1
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Flat",
+   "chapter": "problem",
+   "title": "Pods with real VNet addresses",
+   "body": [
+    "In the **flat** model each pod gets an address from your VNet. Good: other systems can reach a pod directly. Bad: 50 nodes with 30 pods need 1,550 addresses.",
+    "Company networks often do not have so many free."
+   ],
+   "metrics": {
+    "ip": {
+     "value": "1,550",
+     "tone": "bad"
+    },
+    "door": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Flat model",
+      "lines": [
+       "nodes              50",
+       "pods, 50 x 30   1,500",
+       "=VNet addresses  1,550"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Overlay",
+   "chapter": "solution",
+   "title": "Azure CNI Overlay",
+   "body": [
+    "With **Azure CNI Overlay** pods get addresses from their own separate range. Only nodes use VNet addresses: 50 instead of 1,550. Microsoft recommends it for most cases.",
+    "When a pod calls outside, the node puts its own address on the packet."
+   ],
+   "metrics": {
+    "ip": {
+     "value": "50",
+     "tone": "good"
+    },
+    "door": "?"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "zone",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "sand",
+      "label": "node 10.1.0.4",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "p": {
+      "type": "hex",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "pod 10.244.1.7",
+      "size": 0.8
+     },
+     "x": {
+      "type": "building",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "grey",
+      "label": "outside sees 10.1.0.4",
+      "height": 1.4
+     }
+    },
+    "links": {
+     "p>x": {
+      "from": "p",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>x"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "The old option kubenet ends on 31 March 2028. Do not start new clusters with it."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Coming in",
+   "chapter": "technique",
+   "title": "Traffic from customers",
+   "body": [
+    "A Service of type LoadBalancer creates a rule in the **Azure Load Balancer**. For websites you put a gateway behind it, as you learned.",
+    "For company-only apps you can ask for an *internal* load balancer, with a private address."
+   ],
+   "metrics": {
+    "ip": "50",
+    "door": "?"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "sand",
+      "label": "customer"
+     },
+     "l": {
+      "type": "cloud",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "load balancer"
+     },
+     "g": {
+      "type": "shield",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "green",
+      "label": "gateway"
+     },
+     "s": {
+      "type": "zone",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "pods",
+      "w": 3.6,
+      "d": 3.6
+     },
+     "sp0": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "sp1": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "sp2": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -7.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "sp3": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "sp4": {
+      "type": "hex",
+      "x": 7.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     }
+    },
+    "links": {
+     "u>l": {
+      "from": "u",
+      "to": "l"
+     },
+     "l>g": {
+      "from": "l",
+      "to": "g"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>l",
+       "l>g",
+       "g>s"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Going out",
+   "chapter": "technique",
+   "title": "Traffic to the outside",
+   "body": [
+    "Pods also call out: a bank, an API, a package server. You can send all of it through one point, a **NAT gateway** or a firewall. Then you have one known address and can check the traffic.",
+    "Choose this way early. Some outbound types are hard to change later."
+   ],
+   "metrics": {
+    "ip": "50",
+    "door": "?"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "f": {
+      "type": "shield",
+      "x": 0.5,
+      "y": -0.5,
+      "color": "orange",
+      "label": "firewall"
+     },
+     "a": {
+      "type": "cloud",
+      "x": 2.5,
+      "y": -7.5,
+      "color": "green",
+      "label": "allowed sites"
+     },
+     "b": {
+      "type": "cloud",
+      "x": 8.0,
+      "y": -2.0,
+      "color": "red",
+      "label": "all others"
+     }
+    },
+    "links": {
+     "z>f": {
+      "from": "z",
+      "to": "f"
+     },
+     "f>a": {
+      "from": "f",
+      "to": "a"
+     },
+     "f>b": {
+      "from": "f",
+      "to": "b",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>f",
+       "f>a"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "z>f"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "API door",
+   "chapter": "technique",
+   "title": "Public or private API server",
+   "body": [
+    "By default the address of the API server is on the internet, protected by login. You can limit it to some IP ranges. Or use a **private cluster**: the address exists only inside your network.",
+    "Safer. But your pipeline must then also be inside."
+   ],
+   "metrics": {
+    "ip": "50",
+    "door": {
+     "value": "private",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "orange",
+      "label": "public API server",
+      "tags": [
+       "login protects"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "private API server",
+      "tags": [
+       {
+        "text": "only from inside",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Forever",
+   "chapter": "tradeoff",
+   "title": "Decide before you create",
+   "body": [
+    "The address ranges, the network plugin and a few more choices are fixed or hard to change. A wrong size today means a new cluster next year.",
+    "Speak with the network team **before** the first command. Also ranges must not overlap with other company networks."
+   ],
+   "metrics": {
+    "ip": {
+     "value": "planned",
+     "tone": "good"
+    },
+    "door": "private"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Decide first",
+      "lines": [
+       "size of the subnet",
+       "pod and service ranges",
+       "network plugin + policy engine",
+       "outgoing way",
+       "public or private API"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Too small a subnet stops scaling and upgrades, exactly on your busiest day."
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three ways, one plan",
+   "body": [
+    "Pods in an overlay, customers through load balancer and gateway, outgoing through one point.",
+    "The network says what can be reached. Identity says who may do it."
+   ],
+   "metrics": {
+    "ip": {
+     "value": "1 per node",
+     "tone": "good"
+    },
+    "door": {
+     "value": "closed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Good start for most",
+      "lines": [
+       "pods        Azure CNI Overlay",
+       "in          load balancer + gateway",
+       "out         NAT gateway or firewall",
+       "API server  private or limited IPs"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    5
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its team and its numbers are invented for the course"
+}

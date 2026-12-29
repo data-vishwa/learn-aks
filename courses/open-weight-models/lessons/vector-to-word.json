@@ -1,0 +1,587 @@
+{
+ "title": "From Last Layer to a Word",
+ "summary": "Turn the final vector into a word, then peek at what the middle layers were thinking.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "lay",
+   "label": "Layer"
+  },
+  {
+   "id": "top",
+   "label": "Best guess"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "vector",
+   "color": "blue"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How a vector becomes a word",
+   "step": 2
+  },
+  {
+   "text": "What layers do to a guess",
+   "step": 4
+  },
+  {
+   "text": "What happens if you remove layers",
+   "step": 5
+  },
+  {
+   "text": "Why each word needs all layers",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Vaswani et al., Attention Is All You Need",
+   "url": "https://arxiv.org/abs/1706.03762"
+  },
+  {
+   "title": "Belrose et al., Eliciting Latent Predictions with the Tuned Lens",
+   "url": "https://arxiv.org/abs/2303.08112"
+  },
+  {
+   "title": "Gromov et al., The Unreasonable Ineffectiveness of the Deeper Layers",
+   "url": "https://arxiv.org/abs/2403.17887"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Still numbers",
+   "chapter": "problem",
+   "title": "Layer 36 is done. No word yet.",
+   "body": [
+    "The input was *The capital of France is*. After 36 layers, the last token’s vector is rich in context. But it is still 4,096 numbers, and the reader wants a word."
+   ],
+   "metrics": {
+    "lay": "36 of 36",
+    "top": "–"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2.2
+     },
+     "v": {
+      "type": "hex",
+      "x": 3,
+      "y": -3,
+      "color": "blue",
+      "label": "final vector",
+      "tags": [
+       "4,096 numbers"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "c",
+      "to": "v"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Score all",
+   "chapter": "technique",
+   "title": "Score every token in the vocabulary",
+   "body": [
+    "After one last norm, the **output head** multiplies the vector by a 4,096 × 151,936 grid. Out comes one score per token in the vocabulary.",
+    "It is the embedding table’s job in reverse."
+   ],
+   "metrics": {
+    "lay": "after 36",
+    "top": "151,936 scores"
+   },
+   "changes": [
+    "+ Output head (`lm_head`)"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "v": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "final vector"
+     },
+     "h": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "violet",
+      "label": "output head",
+      "height": 1
+     },
+     "s": {
+      "type": "cloud",
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "a score for each token",
+      "icon": "📊"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "v",
+      "to": "h"
+     },
+     "y": {
+      "from": "h",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "t",
+      "rate": 2
+     }
+    ]
+   }
+  },
+  {
+   "short": "Pick",
+   "chapter": "technique",
+   "title": "Scores become chances, and one is picked",
+   "body": [
+    "The scores are scaled into percentages, and the software picks a token: often the top one, sometimes another for variety.",
+    "The model gives the odds. The software running it makes the choice."
+   ],
+   "metrics": {
+    "lay": "after 36",
+    "top": {
+     "value": "Paris, 88%",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "Paris": {
+      "type": "cylinder",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "green",
+      "label": "Paris",
+      "height": 2.3157894736842106,
+      "tags": [
+       "88%"
+      ]
+     },
+     "a": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "a",
+      "height": 0.15,
+      "tags": [
+       "5%"
+      ]
+     },
+     "the": {
+      "type": "cylinder",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "the",
+      "height": 0.15,
+      "tags": [
+       "4%"
+      ]
+     },
+     "Lyon": {
+      "type": "cylinder",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "Lyon",
+      "height": 0.15,
+      "tags": [
+       "1%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Peek early",
+   "chapter": "insight",
+   "title": "You can ask a middle layer for its guess",
+   "body": [
+    "Every layer passes on the same kind of vector. So researchers decode it early, with a method called the **tuned lens**.",
+    "They found guesses are refined layer by layer, rather than appearing at the end. Only open weights let you try this yourself."
+   ],
+   "metrics": {
+    "lay": "10 → 24 → 36",
+    "top": "getting better"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -4,
+      "y": 4,
+      "color": "grey",
+      "label": "layer 10",
+      "icon": "💭",
+      "tags": [
+       "“the” 9%"
+      ]
+     },
+     "b": {
+      "type": "cloud",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "layer 24",
+      "icon": "💭",
+      "tags": [
+       "“Paris” 41%"
+      ]
+     },
+     "c": {
+      "type": "cloud",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "layer 36",
+      "icon": "💡",
+      "tags": [
+       {
+        "text": "“Paris” 88%",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "b"
+     },
+     "y": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Remove some",
+   "chapter": "problem",
+   "title": "Take layers out, and it may still pass",
+   "body": [
+    "If layers refine, are they all needed? A 2024 study removed blocks of deeper layers from open-weight models, then retrained briefly.",
+    "On common question-answering tests, scores held until a large share was gone: up to half in some models."
+   ],
+   "metrics": {
+    "lay": "about half",
+    "top": "mostly fine"
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "all layers",
+      "height": 2.4
+     },
+     "b": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "half removed",
+      "height": 1.2,
+      "tags": [
+       {
+        "text": "similar scores",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "b",
+      "label": "prune"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Not useless",
+   "chapter": "tradeoff",
+   "title": "That doesn’t make deep layers useless",
+   "body": [
+    "The authors give two readings: training may not use the deeper layers well, or the shallow layers may hold most of the knowledge.",
+    "And the tests were question answering. Other skills could suffer more. Test before you cut."
+   ],
+   "metrics": {
+    "lay": "about half",
+    "top": {
+     "value": "depends on task",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -3,
+      "y": 3,
+      "color": "green",
+      "label": "quiz questions",
+      "tags": [
+       {
+        "text": "held up",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "other skills",
+      "tags": [
+       {
+        "text": "check first",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Go again",
+   "chapter": "technique",
+   "title": "Then the whole stack runs again",
+   "body": [
+    "“Paris” joins the text and goes in at layer 1 to help produce the next token. Each new token passes through every layer.",
+    "A 200-token answer means 200 trips through 36 layers. Memory speed matters a lot here."
+   ],
+   "metrics": {
+    "lay": "1 … 36, again",
+    "top": "next token"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "hex",
+      "x": -4,
+      "y": 0,
+      "color": "green",
+      "label": "Paris"
+     },
+     "c": {
+      "type": "coins",
+      "x": 1,
+      "y": -4,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2.2
+     },
+     "h": {
+      "type": "papers",
+      "x": 1,
+      "y": 3.4,
+      "color": "violet",
+      "label": "output head",
+      "height": 0.8
+     }
+    },
+    "links": {
+     "a": {
+      "from": "t",
+      "to": "c"
+     },
+     "b": {
+      "from": "c",
+      "to": "h"
+     },
+     "d": {
+      "from": "h",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "v",
+      "rate": 1
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "t",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "You have followed one word all the way",
+   "body": [
+    "Table, 36 rounds of edits, output head, pick, repeat.",
+    "That is the common skeleton. The next module covers where open models differ, starting with the wasted work in that loop."
+   ],
+   "metrics": {
+    "lay": "all",
+    "top": {
+     "value": "Paris",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "papers",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "word table",
+      "height": 0.8
+     },
+     "c": {
+      "type": "coins",
+      "x": -2,
+      "y": 2,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2.2
+     },
+     "h": {
+      "type": "papers",
+      "x": 2,
+      "y": -2,
+      "color": "violet",
+      "label": "output head",
+      "height": 0.8
+     },
+     "p": {
+      "type": "hex",
+      "x": 6,
+      "y": -6,
+      "color": "green",
+      "label": "Paris"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "t",
+      "to": "c"
+     },
+     "b": {
+      "from": "c",
+      "to": "h"
+     },
+     "d": {
+      "from": "h",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "d"
+      ],
+      "kind": "t",
+      "rate": 0.8
+     }
+    ]
+   }
+  }
+ ],
+ "illustrative": "all guesses and percentages are invented"
+}

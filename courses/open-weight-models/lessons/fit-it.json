@@ -1,0 +1,621 @@
+{
+ "title": "Fit It on Your Machine",
+ "summary": "Get a 16.4 GB model running on a 16 GB laptop by storing each weight in fewer bits.",
+ "minutes": 9,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "bits",
+   "label": "Bits per weight"
+  },
+  {
+   "id": "w",
+   "label": "Weights"
+  },
+  {
+   "id": "tot",
+   "label": "Weights + cache"
+  }
+ ],
+ "legend": [
+  {
+   "id": "n",
+   "label": "numbers",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How rounding shrinks a model",
+   "step": 2
+  },
+  {
+   "text": "What sizes to expect",
+   "step": 4
+  },
+  {
+   "text": "Why some layers are left alone",
+   "step": 6
+  },
+  {
+   "text": "How to budget memory",
+   "step": 7
+  },
+  {
+   "text": "What to test before trusting it",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  },
+  {
+   "title": "Frantar et al., GPTQ",
+   "url": "https://arxiv.org/abs/2210.17323"
+  },
+  {
+   "title": "gpt-oss-120b and gpt-oss-20b Model Card",
+   "url": "https://arxiv.org/abs/2508.10925"
+  },
+  {
+   "title": "gpt-oss-20b config.json",
+   "url": "https://huggingface.co/openai/gpt-oss-20b/blob/main/config.json"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Too big",
+   "chapter": "problem",
+   "title": "A 16 GB laptop meets a 16.4 GB model",
+   "body": [
+    "You have downloaded Qwen3-8B. Its weights alone are larger than the laptop’s memory, before counting the cache, the browser or anything else."
+   ],
+   "metrics": {
+    "bits": "16",
+    "w": {
+     "value": "16.4 GB",
+     "tone": "bad"
+    },
+    "tot": {
+     "value": "won’t load",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "red",
+      "label": "weights",
+      "height": 1.64,
+      "tags": [
+       {
+        "text": "16.4 GB",
+        "tone": "red"
+       }
+      ]
+     },
+     "l": {
+      "type": "screen",
+      "x": 3,
+      "y": -3,
+      "color": "sand",
+      "label": "laptop",
+      "tags": [
+       "16 GB"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "m",
+      "to": "l",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Round them",
+   "chapter": "solution",
+   "title": "Store each weight less precisely",
+   "body": [
+    "Each weight uses 16 bits. With 4 bits you have only 16 possible values, so each weight is rounded to the nearest step.",
+    "With steps of 0.1, a weight of 0.37 is saved as step 4, meaning 0.4. This is **quantization**."
+   ],
+   "metrics": {
+    "bits": "16 → 4",
+    "w": "16.4 GB",
+    "tot": "–"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "original",
+      "tags": [
+       "0.37"
+      ]
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "round",
+      "icon": "📏"
+     },
+     "b": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "stored",
+      "tags": [
+       "step 4 = 0.4"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "f"
+     },
+     "y": {
+      "from": "f",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y"
+      ],
+      "kind": "n",
+      "rate": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "In groups",
+   "chapter": "technique",
+   "title": "Give each small group its own ruler",
+   "body": [
+    "One step size for a whole grid would be crude: a single large weight would force big steps on everybody.",
+    "So weights are rounded in small groups, each with its own step size stored alongside. That adds a little to the file."
+   ],
+   "metrics": {
+    "bits": "4 + a little",
+    "w": "–",
+    "tot": "–"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "gpt-oss’s 4-bit format works out at 4.25 bits per weight for this reason."
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "g0": {
+      "type": "tile",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "group 1",
+      "tags": [
+       "step 0.01"
+      ]
+     },
+     "g1": {
+      "type": "tile",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "orange",
+      "label": "group 2",
+      "tags": [
+       "step 0.1"
+      ]
+     },
+     "g2": {
+      "type": "tile",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "group 3",
+      "tags": [
+       "step 0.03"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "New sizes",
+   "chapter": "technique",
+   "title": "Halve the bits, halve the file",
+   "body": [
+    "8.19 billion weights take 16.4 GB at 16 bits, 8.2 GB at 8 bits and 4.1 GB at 4 bits. Real 4-bit files run somewhat larger because of those step sizes.",
+    "Now it fits with room to spare."
+   ],
+   "metrics": {
+    "bits": "4",
+    "w": {
+     "value": "about 4.1 GB",
+     "tone": "good"
+    },
+    "tot": "–"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "b0": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "16 bits",
+      "height": 2.46,
+      "tags": [
+       "16.4 GB"
+      ]
+     },
+     "b1": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "orange",
+      "label": "8 bits",
+      "height": 1.23,
+      "tags": [
+       "8.2 GB"
+      ]
+     },
+     "b2": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "4 bits",
+      "height": 0.62,
+      "tags": [
+       "4.1 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "The evidence",
+   "chapter": "insight",
+   "title": "Careful rounding costs surprisingly little",
+   "body": [
+    "The GPTQ method adjusts weights to make up for each other’s rounding errors. Its 2022 paper cut models as large as 175 billion weights to 3 or 4 bits, with negligible accuracy loss on its tests."
+   ],
+   "metrics": {
+    "bits": "3–4",
+    "w": "about a quarter",
+    "tot": "–"
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "16 bits",
+      "height": 2.4
+     },
+     "b": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "green",
+      "label": "4 bits",
+      "height": 0.6,
+      "tags": [
+       {
+        "text": "similar accuracy",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "b",
+      "label": "GPTQ"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "n",
+      "rate": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Not all alike",
+   "chapter": "technique",
+   "title": "Shrink the big parts, spare the rest",
+   "body": [
+    "gpt-oss-20b ships with this choice made. Its experts, over 90% of the weights, are stored at 4.25 bits. Attention, routers and the word tables stay at higher precision.",
+    "Result: it can run in about 16 GB of memory with 21 billion weights."
+   ],
+   "metrics": {
+    "bits": "4.25 and 16",
+    "w": {
+     "value": "13.8 GB",
+     "tone": "good"
+    },
+    "tot": "about 16 GB"
+   },
+   "sources": [
+    3,
+    4
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "experts",
+      "size": 1.3,
+      "tags": [
+       "4.25 bits"
+      ]
+     },
+     "b": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "attention",
+      "icon": "👀",
+      "tags": [
+       "16 bits"
+      ]
+     },
+     "c": {
+      "type": "papers",
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "word tables",
+      "height": 0.8,
+      "tags": [
+       "16 bits"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "The budget",
+   "chapter": "technique",
+   "title": "Leave room for the cache",
+   "body": [
+    "Back to the laptop. Qwen3-8B at 4 bits: 4.1 GB. Its cache at a full 32,768 tokens: 4.8 GB. Together, 8.9 GB.",
+    "That leaves about 7 GB for everything else. Need more room? Limit the context length."
+   ],
+   "metrics": {
+    "bits": "4",
+    "w": "4.1 GB",
+    "tot": {
+     "value": "8.9 of 16 GB",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Memory needed ≈ weights + cache + some working space."
+   },
+   "sources": [
+    5
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "weights",
+      "height": 0.82,
+      "tags": [
+       "4.1 GB"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "cache, 32K",
+      "height": 0.96,
+      "tags": [
+       "4.8 GB"
+      ]
+     },
+     "l": {
+      "type": "screen",
+      "x": 4,
+      "y": -4,
+      "color": "sand",
+      "label": "laptop",
+      "tags": [
+       {
+        "text": "fits",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "w",
+      "to": "c"
+     },
+     "y": {
+      "from": "c",
+      "to": "l"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y"
+      ],
+      "kind": "n",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Know the cost",
+   "chapter": "tradeoff",
+   "title": "Fewer bits, more small errors",
+   "body": [
+    "Rounding always loses something, and an average score can hide a failure in the one skill you need.",
+    "Try the original and the small version on twenty of your own questions. If you can’t tell them apart, keep the small one."
+   ],
+   "metrics": {
+    "bits": "your choice",
+    "w": "smaller",
+    "tot": {
+     "value": "check quality",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "robot",
+      "x": -4,
+      "y": 4,
+      "color": "violet",
+      "label": "16-bit"
+     },
+     "y": {
+      "type": "person",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "you",
+      "tags": [
+       "20 questions"
+      ]
+     },
+     "b": {
+      "type": "robot",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "4-bit"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "y"
+     },
+     "z": {
+      "from": "b",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "n",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "z"
+      ],
+      "kind": "n",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Count, multiply, add the cache",
+   "body": [
+    "You can now tell from a config whether a model will run on your machine, before downloading a byte.",
+    "Last lesson: read several real models side by side."
+   ],
+   "metrics": {
+    "bits": "4",
+    "w": "4.1 GB",
+    "tot": {
+     "value": "8.9 of 16 GB",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Will it fit?",
+      "lines": [
+       "weights = parameters × bits ÷ 8",
+       "cache   = per-token size × context",
+       "= 4.1 GB + 4.8 GB = 8.9 GB",
+       "# Qwen3-8B, 4 bits, 32,768 tokens"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "the laptop and the rounding example are invented; sizes are calculated"
+}

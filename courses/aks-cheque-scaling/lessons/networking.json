@@ -1,0 +1,586 @@
+{
+ "title": "Closing the Network",
+ "summary": "Cheque images are private. Shut every path that the system does not need.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "open",
+   "label": "Open paths"
+  },
+  {
+   "id": "pub",
+   "label": "Public internet"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "a",
+   "label": "Azure AI call",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How a network policy works",
+   "step": 2
+  },
+  {
+   "text": "Why policies must be tested",
+   "step": 3
+  },
+  {
+   "text": "What a private endpoint does",
+   "step": 4
+  },
+  {
+   "text": "Why outgoing traffic matters",
+   "step": 5
+  },
+  {
+   "text": "How a small subnet stops scaling",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Network Policies",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler overview",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "All open",
+   "chapter": "problem",
+   "title": "Every pod can talk to every pod",
+   "body": [
+    "By default Kubernetes allows all pod traffic, in and out. So if someone breaks into the small status page, they can try to reach the cheque readers and send data outside.",
+    "Easy for starting. Not acceptable for a bank."
+   ],
+   "metrics": {
+    "open": {
+     "value": "all",
+     "tone": "bad"
+    },
+    "pub": {
+     "value": "yes",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "status page",
+      "tags": [
+       {
+        "text": "broken into",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "o": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "grey",
+      "label": "internet"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>o": {
+      "from": "b",
+      "to": "o"
+     },
+     "c>o": {
+      "from": "c",
+      "to": "o"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>o"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Network policy",
+   "chapter": "technique",
+   "title": "Write down who may talk to whom",
+   "body": [
+    "A **NetworkPolicy** picks pods by label and lists the allowed traffic. As soon as one policy selects a pod, everything not listed is blocked in that direction.",
+    "The cheque reader has no incoming traffic at all, so we allow none."
+   ],
+   "metrics": {
+    "open": {
+     "value": "listed only",
+     "tone": "good"
+    },
+    "pub": "yes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "status page"
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.0,
+      "y": -3.0,
+      "color": "blue",
+      "label": "cheque reader",
+      "tags": [
+       {
+        "text": "in: nothing",
+        "tone": "green"
+       }
+      ]
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "upload API"
+     },
+     "o": {
+      "type": "cloud",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "grey",
+      "label": "internet"
+     },
+     "g": {
+      "type": "shield",
+      "x": -3.5,
+      "y": 0.5,
+      "color": "green",
+      "label": "policy"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>o": {
+      "from": "b",
+      "to": "o"
+     },
+     "c>o": {
+      "from": "c",
+      "to": "o"
+     },
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Check it works",
+   "chapter": "problem",
+   "title": "The policy that did nothing",
+   "body": [
+    "A policy is only a wish until the **network plugin** enforces it. If the cluster was created without a policy engine, the file is accepted and nothing is blocked.",
+    "So always test: open a shell in one pod and try to reach the other."
+   ],
+   "metrics": {
+    "open": {
+     "value": "all, silently",
+     "tone": "bad"
+    },
+    "pub": "yes"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "policy file",
+      "tags": [
+       "accepted"
+      ]
+     },
+     "n": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "grey",
+      "label": "no policy engine",
+      "state": "off"
+     },
+     "x": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "still reachable"
+     }
+    },
+    "links": {
+     "p>n": {
+      "from": "p",
+      "to": "n"
+     },
+     "n>x": {
+      "from": "n",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>n",
+       "n>x"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "No error does not mean it is protected. Test the block."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Private door",
+   "chapter": "technique",
+   "title": "Reach Azure AI without the public road",
+   "body": [
+    "Blob, Service Bus and Azure AI normally have public addresses. With a **private endpoint**, each one gets an address inside the bank's own network.",
+    "Then you can switch off public access on that service."
+   ],
+   "metrics": {
+    "open": "all, silently",
+    "pub": {
+     "value": "no",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "bank network",
+      "w": 9.0,
+      "d": 8.0
+     },
+     "r": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "cheque reader",
+      "size": 0.8
+     },
+     "e": {
+      "type": "shield",
+      "x": -0.5,
+      "y": -1.5,
+      "color": "green",
+      "label": "private endpoint"
+     },
+     "ai": {
+      "type": "cloud",
+      "x": 4.0,
+      "y": -6.0,
+      "color": "violet",
+      "label": "Azure AI"
+     }
+    },
+    "links": {
+     "r>e": {
+      "from": "r",
+      "to": "e"
+     },
+     "e>ai": {
+      "from": "e",
+      "to": "ai"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>e",
+       "e>ai"
+      ],
+      "kind": "a",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "The way out",
+   "chapter": "technique",
+   "title": "Control what leaves",
+   "body": [
+    "A thief must also send the data out. So outgoing traffic passes through one checked point, for example a firewall, with a short list of allowed names.",
+    "The reader needs three Azure services and its database. It has no reason to open any other site."
+   ],
+   "metrics": {
+    "open": {
+     "value": "4 paths",
+     "tone": "good"
+    },
+    "pub": {
+     "value": "no",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "f": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "firewall",
+      "tags": [
+       "allow list"
+      ]
+     },
+     "ok": {
+      "type": "cloud",
+      "x": 2.0,
+      "y": -7.0,
+      "color": "green",
+      "label": "services we need"
+     },
+     "no": {
+      "type": "cloud",
+      "x": 7.5,
+      "y": -1.5,
+      "color": "red",
+      "label": "anything else"
+     }
+    },
+    "links": {
+     "r>f": {
+      "from": "r",
+      "to": "f"
+     },
+     "f>ok": {
+      "from": "f",
+      "to": "ok"
+     },
+     "f>no": {
+      "from": "f",
+      "to": "no",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>f",
+       "f>ok"
+      ],
+      "kind": "a",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "r>f"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "short": "IP addresses",
+   "chapter": "tradeoff",
+   "title": "A surge also needs IP addresses",
+   "body": [
+    "Each new node takes addresses from the subnet. If the subnet is too small, new nodes cannot join, and scaling stops even if budget and quota are fine.",
+    "With Azure CNI **Overlay**, pods use a separate address range, so the subnet mostly feeds nodes."
+   ],
+   "metrics": {
+    "open": "4 paths",
+    "pub": "no"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "subnet",
+      "height": 0.4,
+      "tags": [
+       {
+        "text": "no IPs left",
+        "tone": "red"
+       }
+      ]
+     },
+     "n": {
+      "type": "server",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "grey",
+      "label": "new node",
+      "state": "off",
+      "tags": [
+       {
+        "text": "cannot join",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "s>n": {
+      "from": "s",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>n"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Size the subnet for surge day plus upgrades, not for a normal day."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Close first, then open what is needed",
+   "body": [
+    "Policy inside, private endpoints to Azure, one checked way out, and enough addresses to grow.",
+    "The platform is ready. Now we build the cheque line itself."
+   ],
+   "metrics": {
+    "open": {
+     "value": "4 paths",
+     "tone": "good"
+    },
+    "pub": {
+     "value": "no",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cheque reader network",
+      "lines": [
+       "incoming         nothing",
+       "outgoing         Blob, queue, AI, database",
+       "public internet  no",
+       "=subnet           sized for surge day"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

@@ -1,0 +1,542 @@
+{
+ "title": "Storage and Stateless Workers",
+ "summary": "Decide what must survive a pod, and why our cheque readers keep nothing.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "keep",
+   "label": "Data is kept in"
+  },
+  {
+   "id": "lost",
+   "label": "If pod dies"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Volumes and claims",
+   "step": 2
+  },
+  {
+   "text": "Why shared disks block scaling",
+   "step": 3
+  },
+  {
+   "text": "What stateless means",
+   "step": 4
+  },
+  {
+   "text": "Where the hard part moved",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Persistent Volumes",
+   "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Saved inside",
+   "chapter": "problem",
+   "title": "The results file disappeared",
+   "body": [
+    "The first version of the reader writes results to a file in its own container. After a restart the file is gone, with 340 cheque results in it.",
+    "A container's own disk lives only as long as the container."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "the container",
+     "tone": "bad"
+    },
+    "lost": {
+     "value": "340 results",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "cheque reader",
+      "tags": [
+       {
+        "text": "results.csv lost",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Volumes",
+   "chapter": "technique",
+   "title": "A volume can live longer",
+   "body": [
+    "A **PersistentVolume** is real storage outside the pod, for example an Azure disk. A pod asks for it with a **claim**, which says size and type.",
+    "The pod can die. The disk stays, and the next pod attaches it."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "Azure disk",
+     "tone": "good"
+    },
+    "lost": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "pod"
+     },
+     "c": {
+      "type": "envelope",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "claim: 100 GB"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "Azure disk",
+      "tags": [
+       {
+        "text": "survives",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "p>c": {
+      "from": "p",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>c",
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "One at a time",
+   "chapter": "problem",
+   "title": "But a disk does not like 24 friends",
+   "body": [
+    "Many disk types can attach to only one node at a time. Our 24 readers run on several nodes, so they cannot all share it.",
+    "A disk also sits in one zone, and it can stop pods from moving to another."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "one node",
+     "tone": "bad"
+    },
+    "lost": {
+     "value": "cannot scale",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "cylinder",
+      "x": -3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "one disk",
+      "tags": [
+       {
+        "text": "one node only",
+        "tone": "red"
+       }
+      ]
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.5,
+      "y": 6.5,
+      "color": "blue",
+      "label": "node 1 pod",
+      "size": 0.8
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": 3.0,
+      "color": "blue",
+      "label": "node 2 pod",
+      "size": 0.8,
+      "state": "off"
+     },
+     "c": {
+      "type": "hex",
+      "x": 6.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "node 3 pod",
+      "size": 0.8,
+      "state": "off"
+     }
+    },
+    "links": {
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d",
+      "style": "off"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Keep nothing",
+   "chapter": "solution",
+   "title": "Make the worker stateless",
+   "body": [
+    "The cleaner answer: a reader keeps nothing. Images live in **Blob Storage**, jobs live in the queue, results live in the database.",
+    "Such a worker is **stateless**. Any pod can take any cheque, and killing one loses nothing."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "outside services",
+     "tone": "good"
+    },
+    "lost": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "cylinder",
+      "x": -7.5,
+      "y": 2.5,
+      "color": "sand",
+      "label": "Blob: images"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": -2.5,
+      "y": 7.5,
+      "color": "orange",
+      "label": "queue: jobs"
+     },
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "stateless readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "database: results"
+     }
+    },
+    "links": {
+     "b>z": {
+      "from": "b",
+      "to": "z"
+     },
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     },
+     "z>d": {
+      "from": "z",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>z"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "q>z"
+      ],
+      "kind": "c",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "z>d"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Stateless is what makes 1 to 24 pods possible in a minute."
+   }
+  },
+  {
+   "short": "Scratch space",
+   "chapter": "technique",
+   "title": "Temporary files are still fine",
+   "body": [
+    "A reader may need to rotate or clean a scanned image. It can use temporary space inside the pod for that.",
+    "The rule is easy: if losing the file means only doing 8 seconds of work again, it is scratch."
+   ],
+   "metrics": {
+    "keep": "pod, short time",
+    "lost": "8 s of work"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "cheque reader"
+     },
+     "t": {
+      "type": "papers",
+      "x": 2.5,
+      "y": -2.5,
+      "color": "grey",
+      "label": "temp image",
+      "tags": [
+       "safe to lose"
+      ]
+     }
+    },
+    "links": {
+     "p>t": {
+      "from": "p",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>t"
+      ],
+      "kind": "c",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "State moved",
+   "chapter": "tradeoff",
+   "title": "Somebody still has to hold the data",
+   "body": [
+    "State did not vanish. We moved it to Blob, the queue and the database, and those are now the parts that must be backed up and sized.",
+    "You can run a database inside Kubernetes, but it is harder. A managed database is usually easier for a small team."
+   ],
+   "metrics": {
+    "keep": "managed services",
+    "lost": "depends on backups"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "managed database",
+      "tags": [
+       {
+        "text": "Azure backs it up",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "building",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "database in cluster",
+      "tags": [
+       "you do backups"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Workers forget, services remember",
+   "body": [
+    "Volumes exist and are useful, but the cheque readers do not need one.",
+    "Module 3 is finished. We know pods, their size and their place. Now we rent the machines from Azure."
+   ],
+   "metrics": {
+    "keep": {
+     "value": "outside",
+     "tone": "good"
+    },
+    "lost": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Where each thing lives",
+      "lines": [
+       "cheque image  Blob Storage",
+       "job           queue",
+       "result        database",
+       "temp file     pod, can be lost"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course"
+}

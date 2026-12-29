@@ -1,0 +1,627 @@
+{
+ "title": "From Word to Vector",
+ "summary": "See how a word becomes 4,096 numbers, and why that alone isn’t enough to understand it.",
+ "minutes": 8,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "form",
+   "label": "The word is now"
+  },
+  {
+   "id": "ctx",
+   "label": "Knows its context"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "sand"
+  },
+  {
+   "id": "v",
+   "label": "vector",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a token id is",
+   "step": 2
+  },
+  {
+   "text": "How the embedding table works",
+   "step": 3
+  },
+  {
+   "text": "Why similar words get similar vectors",
+   "step": 4
+  },
+  {
+   "text": "Why small models share the table",
+   "step": 6
+  },
+  {
+   "text": "What the table cannot tell",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Vaswani et al., Attention Is All You Need",
+   "url": "https://arxiv.org/abs/1706.03762"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  },
+  {
+   "title": "Mikolov et al., Efficient Estimation of Word Representations",
+   "url": "https://arxiv.org/abs/1301.3781"
+  },
+  {
+   "title": "Qwen3-0.6B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/config.json"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Only numbers",
+   "chapter": "problem",
+   "title": "Layers do arithmetic. “dog” isn’t a number.",
+   "body": [
+    "Every layer multiplies and adds. Before the first one can start, the text *dog bites man* has to become numbers, in a way that keeps something of its meaning."
+   ],
+   "metrics": {
+    "form": "text",
+    "ctx": "no"
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cloud",
+      "x": -3,
+      "y": 3,
+      "color": "sand",
+      "label": "dog bites man",
+      "icon": "💬"
+     },
+     "l": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2,
+      "tags": [
+       {
+        "text": "numbers only",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "l",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Token ids",
+   "chapter": "technique",
+   "title": "The tokenizer swaps text for ids",
+   "body": [
+    "The **tokenizer** cuts the text into tokens and looks each one up in a fixed list. The result is a row of ids.",
+    "An id is only a position in that list. Id 500 isn’t bigger or better than id 20."
+   ],
+   "metrics": {
+    "form": "an id",
+    "ctx": "no"
+   },
+   "changes": [
+    "+ One id per token"
+   ],
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "dog": {
+      "type": "tile",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "sand",
+      "label": "dog",
+      "tags": [
+       "id 5562"
+      ]
+     },
+     "bites": {
+      "type": "tile",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "sand",
+      "label": "bites",
+      "tags": [
+       "id 30129"
+      ]
+     },
+     "man": {
+      "type": "tile",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "sand",
+      "label": "man",
+      "tags": [
+       "id 893"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Look it up",
+   "chapter": "technique",
+   "title": "The id picks one row of a big table",
+   "body": [
+    "The **embedding** table has a row of 4,096 learned numbers for each token. Id 5562 means: take row 5562.",
+    "That row, a **vector**, is what travels through the model from here on."
+   ],
+   "metrics": {
+    "form": "4,096 numbers",
+    "ctx": "no"
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "tile",
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "dog",
+      "tags": [
+       "id 5562"
+      ]
+     },
+     "t": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "embedding table",
+      "height": 1,
+      "tags": [
+       "151,936 rows"
+      ]
+     },
+     "v": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "blue",
+      "label": "vector",
+      "tags": [
+       "4,096 numbers"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "d",
+      "to": "t"
+     },
+     "b": {
+      "from": "t",
+      "to": "v"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "t",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Nearby",
+   "chapter": "insight",
+   "title": "Training places similar words close together",
+   "body": [
+    "Nobody types these numbers in. They start random and are adjusted during training. Tokens used in similar ways tend to end up with similar vectors.",
+    "This was shown with word vectors in 2013, before today’s models existed."
+   ],
+   "metrics": {
+    "form": "a place on a map",
+    "ctx": "no"
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "The real map has 4,096 directions. Two are drawn here."
+   },
+   "sources": [
+    4
+   ],
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "d": 10,
+      "color": "blue",
+      "label": "map of words"
+     },
+     "a": {
+      "type": "hex",
+      "x": -3.4,
+      "y": 1.6,
+      "color": "green",
+      "label": "dog",
+      "size": 0.55
+     },
+     "b": {
+      "type": "hex",
+      "x": -1,
+      "y": -1.4,
+      "color": "green",
+      "label": "wolf",
+      "size": 0.55
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.6,
+      "y": -1,
+      "color": "orange",
+      "label": "bank",
+      "size": 0.55
+     },
+     "d": {
+      "type": "hex",
+      "x": 1,
+      "y": 3.6,
+      "color": "orange",
+      "label": "loan",
+      "size": 0.55
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "b"
+     },
+     "y": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": []
+   }
+  },
+  {
+   "short": "Table cost",
+   "chapter": "tradeoff",
+   "title": "For a small model this table is heavy",
+   "body": [
+    "The table’s size depends on the vocabulary and width, not on depth. In Qwen3-8B it is 8% of all weights.",
+    "In the tiny Qwen3-0.6B the same vocabulary takes 26%."
+   ],
+   "metrics": {
+    "form": "4,096 numbers",
+    "ctx": "no"
+   },
+   "sources": [
+    2,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "Qwen3-8B",
+      "height": 0.4,
+      "tags": [
+       "table: 8%"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "Qwen3-0.6B",
+      "height": 1.3,
+      "tags": [
+       "table: 26%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Share it",
+   "chapter": "solution",
+   "title": "So small models use the table twice",
+   "body": [
+    "The model needs a similar grid at the end, to turn a vector back into a token. Qwen3-0.6B uses the same one for both. This is **weight tying**.",
+    "Qwen3-8B can afford two separate grids. Look for `tie_word_embeddings` in the config."
+   ],
+   "metrics": {
+    "form": "4,096 numbers",
+    "ctx": "no"
+   },
+   "sources": [
+    5,
+    2,
+    1
+   ],
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "one shared table",
+      "height": 1,
+      "tags": [
+       {
+        "text": "156M saved",
+        "tone": "green"
+       }
+      ]
+     },
+     "i": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "way in"
+     },
+     "o": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "violet",
+      "label": "way out"
+     }
+    },
+    "links": {
+     "a": {
+      "from": "i",
+      "to": "t"
+     },
+     "b": {
+      "from": "t",
+      "to": "o"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "b"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Same row",
+   "chapter": "problem",
+   "title": "“Bank” gets one row, whatever it means",
+   "body": [
+    "The table is fixed. *River bank* and *bank loan* fetch the same 4,096 numbers. *Dog bites man* and *man bites dog* fetch the same three rows.",
+    "Context and word order have to come from somewhere else."
+   ],
+   "metrics": {
+    "form": "4,096 numbers",
+    "ctx": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Everything the layers do from here is about adding context to this starting vector."
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -4.6,
+      "y": 1.4,
+      "color": "sand",
+      "label": "river bank",
+      "icon": "🏞️"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -1.4,
+      "y": 4.6,
+      "color": "sand",
+      "label": "bank loan",
+      "icon": "💰"
+     },
+     "t": {
+      "type": "papers",
+      "x": 0,
+      "y": 0,
+      "color": "sand",
+      "label": "row for “bank”",
+      "height": 0.14
+     },
+     "v": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "blue",
+      "label": "same vector",
+      "tags": [
+       {
+        "text": "no context",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "t"
+     },
+     "y": {
+      "from": "b",
+      "to": "t"
+     },
+     "z": {
+      "from": "t",
+      "to": "v"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "z"
+      ],
+      "kind": "v",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A starting point, not an understanding",
+   "body": [
+    "Text → ids → rows of learned numbers. Each vector holds what the token tends to mean in general.",
+    "Next: the layer that lets “bank” notice “river”."
+   ],
+   "metrics": {
+    "form": "4,096 numbers",
+    "ctx": {
+     "value": "not yet",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "tile",
+      "x": -6,
+      "y": 6,
+      "color": "sand",
+      "label": "bank",
+      "tags": [
+       "id"
+      ]
+     },
+     "t": {
+      "type": "papers",
+      "x": -2,
+      "y": 2,
+      "color": "sand",
+      "label": "embedding table",
+      "height": 1
+     },
+     "v": {
+      "type": "hex",
+      "x": 2,
+      "y": -2,
+      "color": "blue",
+      "label": "vector"
+     },
+     "l": {
+      "type": "coins",
+      "x": 6,
+      "y": -6,
+      "color": "blue",
+      "label": "36 layers",
+      "height": 2
+     }
+    },
+    "links": {
+     "a": {
+      "from": "w",
+      "to": "t"
+     },
+     "b": {
+      "from": "t",
+      "to": "v"
+     },
+     "c": {
+      "from": "v",
+      "to": "l"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a"
+      ],
+      "kind": "t",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b",
+       "c"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  }
+ ],
+ "illustrative": "token ids and the map of words are invented"
+}

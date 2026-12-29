@@ -1,0 +1,622 @@
+{
+ "title": "The Cache and Shared Heads",
+ "summary": "Generating text wastes work. Fix that, and memory becomes the new problem.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "mem",
+   "label": "Cache, 32K tokens"
+  },
+  {
+   "id": "per",
+   "label": "Per token"
+  }
+ ],
+ "legend": [
+  {
+   "id": "w",
+   "label": "repeated work",
+   "color": "red"
+  },
+  {
+   "id": "k",
+   "label": "keys and values",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What the KV cache stores",
+   "step": 2
+  },
+  {
+   "text": "Why it can outgrow the model",
+   "step": 3
+  },
+  {
+   "text": "What GQA shares",
+   "step": 5
+  },
+  {
+   "text": "What MLA compresses",
+   "step": 6
+  },
+  {
+   "text": "Why many users cost memory",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Qwen3-8B model page and files",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B"
+  },
+  {
+   "title": "Ainslie et al., GQA: Generalized Multi-Query Transformers",
+   "url": "https://arxiv.org/abs/2305.13245"
+  },
+  {
+   "title": "DeepSeek-V2 paper",
+   "url": "https://arxiv.org/abs/2405.04434"
+  },
+  {
+   "title": "DeepSeek-V3 Technical Report",
+   "url": "https://arxiv.org/abs/2412.19437"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Wasted work",
+   "chapter": "problem",
+   "title": "Token 1,001 recalculates the first 1,000",
+   "body": [
+    "To write the next token, attention needs the keys and values of all earlier tokens. Nothing about those has changed since the last step.",
+    "Working them out again for every new token repeats nearly everything."
+   ],
+   "metrics": {
+    "mem": "0",
+    "per": "–"
+   },
+   "scene": {
+    "entities": {
+     "o": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "sand",
+      "label": "1,000 old tokens"
+     },
+     "m": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "red",
+      "label": "attention",
+      "icon": "👀",
+      "tags": [
+       {
+        "text": "redo all",
+        "tone": "red"
+       }
+      ]
+     },
+     "n": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "new token"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "o",
+      "to": "m"
+     },
+     "y": {
+      "from": "m",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "w",
+      "rate": 4
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "k",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Keep them",
+   "chapter": "solution",
+   "title": "Store keys and values once",
+   "body": [
+    "The **KV cache** saves each token’s keys and values the first time. A new token computes only its own and reads the rest from memory.",
+    "Much faster. But the store grows with every token."
+   ],
+   "metrics": {
+    "mem": "growing",
+    "per": "–"
+   },
+   "changes": [
+    "+ Cache for every layer",
+    "− Repeated work"
+   ],
+   "scene": {
+    "entities": {
+     "o": {
+      "type": "cylinder",
+      "x": -4,
+      "y": 4,
+      "color": "green",
+      "label": "KV cache",
+      "height": 1.2,
+      "tags": [
+       "1,000 saved"
+      ]
+     },
+     "m": {
+      "type": "sphere",
+      "x": 0,
+      "y": 0,
+      "color": "orange",
+      "label": "attention",
+      "icon": "👀"
+     },
+     "n": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "new token"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "o",
+      "to": "m"
+     },
+     "y": {
+      "from": "m",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x"
+      ],
+      "kind": "k",
+      "rate": 1.5
+     },
+     {
+      "route": [
+       "y"
+      ],
+      "kind": "k",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Do the sums",
+   "chapter": "problem",
+   "title": "The cache could outgrow the model",
+   "body": [
+    "Take Qwen3-8B with a separate K and V for each of its 32 heads: 36 layers × 2 × 4,096 numbers × 2 bytes = 0.59 MB per token.",
+    "At its native 32,768 tokens that is 19.3 GB, more than the 16.4 GB of weights."
+   ],
+   "metrics": {
+    "mem": {
+     "value": "19.3 GB",
+     "tone": "bad"
+    },
+    "per": {
+     "value": "0.59 MB",
+     "tone": "bad"
+    }
+   },
+   "sources": [
+    1,
+    2
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "weights",
+      "height": 1.64,
+      "tags": [
+       "16.4 GB"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3,
+      "y": -3,
+      "color": "red",
+      "label": "cache, 32 heads",
+      "height": 1.93,
+      "tags": [
+       {
+        "text": "19.3 GB",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "One for all",
+   "chapter": "tradeoff",
+   "title": "Share a single set? Too blunt.",
+   "body": [
+    "**Multi-query attention** goes to the extreme: all heads share one K and V. The cache shrinks 32 times, to 0.6 GB.",
+    "But the heads now search the same keys, and quality can drop."
+   ],
+   "metrics": {
+    "mem": {
+     "value": "0.6 GB",
+     "tone": "good"
+    },
+    "per": "0.02 MB"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "q0": {
+      "type": "sphere",
+      "x": -5.8,
+      "y": 2.2,
+      "color": "orange",
+      "label": "query 1",
+      "height": 1.1,
+      "size": 0.7
+     },
+     "q1": {
+      "type": "sphere",
+      "x": -1.8,
+      "y": -1.8,
+      "color": "orange",
+      "label": "query 2",
+      "height": 1.1,
+      "size": 0.7
+     },
+     "q2": {
+      "type": "sphere",
+      "x": 2.2,
+      "y": -5.8,
+      "color": "orange",
+      "label": "query 32",
+      "height": 1.1,
+      "size": 0.7
+     },
+     "kv": {
+      "type": "cylinder",
+      "x": 2.6,
+      "y": 2.6,
+      "color": "green",
+      "label": "one shared K, V"
+     }
+    },
+    "links": {
+     "l0": {
+      "from": "q0",
+      "to": "kv"
+     },
+     "l1": {
+      "from": "q1",
+      "to": "kv"
+     },
+     "l2": {
+      "from": "q2",
+      "to": "kv"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "-l0"
+      ],
+      "kind": "k",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "-l1"
+      ],
+      "kind": "k",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "-l2"
+      ],
+      "kind": "k",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Share by four",
+   "chapter": "solution",
+   "title": "Small groups are the sweet spot",
+   "body": [
+    "**Grouped-query attention** (GQA) lets a few heads share. In Qwen3-8B, 32 query heads share 8 sets of K and V, four heads to a set.",
+    "The cache drops to 4.8 GB. The GQA paper found quality close to full attention, at nearly the speed of a single set."
+   ],
+   "metrics": {
+    "mem": {
+     "value": "4.8 GB",
+     "tone": "good"
+    },
+    "per": "0.15 MB"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "In a config, compare `num_attention_heads` with `num_key_value_heads`: 32 and 8 here."
+   },
+   "sources": [
+    3,
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -6,
+      "y": 2,
+      "color": "orange",
+      "label": "heads 1–4",
+      "icon": "👀"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 2,
+      "y": -6,
+      "color": "orange",
+      "label": "heads 5–8",
+      "icon": "👀"
+     },
+     "x": {
+      "type": "cylinder",
+      "x": -2,
+      "y": 6,
+      "color": "green",
+      "label": "K, V set 1"
+     },
+     "y": {
+      "type": "cylinder",
+      "x": 6,
+      "y": -2,
+      "color": "green",
+      "label": "K, V set 2"
+     }
+    },
+    "links": {
+     "l": {
+      "from": "a",
+      "to": "x"
+     },
+     "m": {
+      "from": "b",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "-l"
+      ],
+      "kind": "k",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "-m"
+      ],
+      "kind": "k",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Compress",
+   "chapter": "technique",
+   "title": "Or store a compressed version",
+   "body": [
+    "DeepSeek took another road. **Multi-head latent attention** (MLA) saves one small summary per token and expands it when needed.",
+    "DeepSeek-V2 reported a 93% smaller cache than the company’s earlier 67B model. More steps to compute, far less to store."
+   ],
+   "metrics": {
+    "mem": "much smaller",
+    "per": "compressed"
+   },
+   "sources": [
+    4,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "token"
+     },
+     "f": {
+      "type": "funnel",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "compress",
+      "icon": "🗜️"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 2,
+      "y": -2,
+      "color": "green",
+      "label": "small cache",
+      "height": 0.3,
+      "tags": [
+       {
+        "text": "−93%",
+        "tone": "green"
+       }
+      ]
+     },
+     "m": {
+      "type": "sphere",
+      "x": 6,
+      "y": -6,
+      "color": "orange",
+      "label": "expand and use",
+      "icon": "👀"
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "f"
+     },
+     "y": {
+      "from": "f",
+      "to": "c"
+     },
+     "z": {
+      "from": "c",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y",
+       "z"
+      ],
+      "kind": "k",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "More users",
+   "chapter": "tradeoff",
+   "title": "Every conversation needs its own cache",
+   "body": [
+    "Weights are loaded once and shared by everyone. Caches are not. Ten people with full 32K-token chats on Qwen3-8B need 48 GB of cache, plus 16 GB of weights.",
+    "That is why servers care so much about these tricks."
+   ],
+   "metrics": {
+    "mem": {
+     "value": "48 GB for 10",
+     "tone": "bad"
+    },
+    "per": "0.15 MB"
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Short chats use far less. The cache only fills as the text grows."
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "cylinder",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "weights, shared",
+      "height": 0.82,
+      "tags": [
+       "16.4 GB"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3,
+      "y": -3,
+      "color": "orange",
+      "label": "10 caches",
+      "height": 2.4,
+      "tags": [
+       {
+        "text": "48 GB",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Cache to save time, share to save space",
+   "body": [
+    "Caching avoids repeated work. GQA and MLA keep the cache small enough to live with.",
+    "But it still grows with every token. Next: models that stop looking at everything."
+   ],
+   "metrics": {
+    "mem": {
+     "value": "4.8 GB",
+     "tone": "good"
+    },
+    "per": "0.15 MB"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "Qwen3-8B cache at 32,768 tokens",
+      "lines": [
+       "32 K,V sets   19.3 GB",
+       "8 sets (GQA)   4.8 GB   ← real model",
+       "1 set (MQA)    0.6 GB",
+       "= fewer sets, smaller cache"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "cache sizes are calculated from the config at 16 bits; the 32-head and 1-head versions are what-ifs"
+}

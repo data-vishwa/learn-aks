@@ -1,0 +1,545 @@
+{
+ "title": "Network Policies",
+ "summary": "Close the open network, one rule at a time, without breaking the shop.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "open",
+   "label": "Open paths"
+  },
+  {
+   "id": "blog",
+   "label": "Hacked blog can reach"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What is open by default",
+   "step": 1
+  },
+  {
+   "text": "How a policy is written",
+   "step": 2
+  },
+  {
+   "text": "Why to start closed",
+   "step": 4
+  },
+  {
+   "text": "Ingress and egress rules",
+   "step": 5
+  },
+  {
+   "text": "Why you must test policies",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Network Policies",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+  },
+  {
+   "title": "Kubernetes: DNS for Services and Pods",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "All open",
+   "chapter": "problem",
+   "title": "The blog can call payment",
+   "body": [
+    "By default every pod may talk to every pod. A hole in the blog software gives an attacker a pod in your cluster. From there he tries all doors.",
+    "He finds the payment service in some seconds."
+   ],
+   "metrics": {
+    "open": {
+     "value": "all",
+     "tone": "bad"
+    },
+    "blog": {
+     "value": "everything",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "red",
+      "label": "blog",
+      "tags": [
+       {
+        "text": "hacked",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "payment"
+     },
+     "c": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -1.0,
+      "color": "green",
+      "label": "cart"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.5,
+      "y": 2.5,
+      "color": "green",
+      "label": "database"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "a>d": {
+      "from": "a",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "a>d"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "A policy",
+   "chapter": "technique",
+   "title": "A list of allowed callers",
+   "body": [
+    "A **NetworkPolicy** chooses pods by label and lists who may call them. As soon as a pod is chosen, everything that is not on the list is blocked.",
+    "There is no \"deny\" rule. You only write what is allowed."
+   ],
+   "metrics": {
+    "open": {
+     "value": "only cart → payment",
+     "tone": "good"
+    },
+    "blog": "everything"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -3.0,
+      "y": 3.0,
+      "title": "policy for payment",
+      "lines": [
+       "podSelector: app=payment",
+       "allow from: app=cart",
+       "port: 8080"
+      ]
+     },
+     "s": {
+      "type": "shield",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "payment protected"
+     }
+    },
+    "links": {
+     "p>s": {
+      "from": "p",
+      "to": "s"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Test it",
+   "chapter": "solution",
+   "title": "Cart may, the blog may not",
+   "body": [
+    "Cart has the label `app: cart`, so its calls go through. The blog has another label, so it gets no answer at all.",
+    "The attacker is still in the blog pod. But now it is a small room without doors."
+   ],
+   "metrics": {
+    "open": "only cart → payment",
+    "blog": {
+     "value": "not payment",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -7.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "cart"
+     },
+     "b": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 7.0,
+      "color": "red",
+      "label": "blog"
+     },
+     "s": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "policy"
+     },
+     "p": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "payment"
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     },
+     "s>p": {
+      "from": "s",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s",
+       "s>p"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "b>s"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Close first",
+   "chapter": "technique",
+   "title": "Start with \"nobody\"",
+   "body": [
+    "Good practice: for each namespace write one policy that chooses all pods and allows nothing. Then add the needed paths one by one.",
+    "Do not forget DNS. If you block it, all names fail, and people think the network is broken."
+   ],
+   "metrics": {
+    "open": {
+     "value": "3 paths + DNS",
+     "tone": "good"
+    },
+    "blog": "not payment"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "namespace shop: default closed",
+      "w": 8.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "green",
+      "label": "web",
+      "size": 0.7
+     },
+     "b": {
+      "type": "hex",
+      "x": -1.0,
+      "y": -2.0,
+      "color": "green",
+      "label": "cart",
+      "size": 0.7
+     },
+     "c": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -2.0,
+      "color": "orange",
+      "label": "payment",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Default closed also closes DNS. Allow it on purpose."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Way out",
+   "chapter": "technique",
+   "title": "Outgoing traffic too",
+   "body": [
+    "There are two directions: **ingress** is coming in, **egress** is going out. Many teams only close the first.",
+    "But stolen data must go **out**. The payment pod needs the bank's address, and no other place on the internet."
+   ],
+   "metrics": {
+    "open": "3 paths + DNS",
+    "blog": {
+     "value": "no way out",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "hex",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "payment"
+     },
+     "b": {
+      "type": "building",
+      "x": 0.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "the bank",
+      "height": 1.4
+     },
+     "x": {
+      "type": "cloud",
+      "x": 6.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "unknown site"
+     }
+    },
+    "links": {
+     "p>b": {
+      "from": "p",
+      "to": "b"
+     },
+     "p>x": {
+      "from": "p",
+      "to": "x",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>b"
+      ],
+      "kind": "u",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "p>x"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Needs engine",
+   "chapter": "tradeoff",
+   "title": "A rule needs somebody who enforces it",
+   "body": [
+    "Policies are enforced by the network plugin. If yours does not support them, Kubernetes accepts the file and nothing is blocked. No error, no warning.",
+    "On AKS you choose the policy engine at creation. Always test from a pod with `curl`."
+   ],
+   "metrics": {
+    "open": {
+     "value": "all, silently",
+     "tone": "bad"
+    },
+    "blog": "no way out"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "green",
+      "label": "policy",
+      "tags": [
+       "accepted"
+      ]
+     },
+     "x": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "still open",
+      "tags": [
+       {
+        "text": "no engine",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "p>x": {
+      "from": "p",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>x"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Default closed, small openings",
+   "body": [
+    "Labels choose, lists allow, everything else is closed, and you test it.",
+    "Networking is finished. Now we give our pods settings, disks and limits."
+   ],
+   "metrics": {
+    "open": {
+     "value": "4 paths",
+     "tone": "good"
+    },
+    "blog": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pine Shop paths",
+      "lines": [
+       "gateway → web   allowed",
+       "web → cart      allowed",
+       "cart → payment  allowed",
+       "all → DNS       allowed",
+       "=all other       closed"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its addresses and its timings are invented for the course"
+}

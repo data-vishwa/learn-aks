@@ -1,0 +1,556 @@
+{
+ "title": "Containers and Images",
+ "summary": "Pack the cheque reader once, so it runs the same way on any machine.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "start",
+   "label": "Start time"
+  },
+  {
+   "id": "same",
+   "label": "Same everywhere?"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What goes inside an image",
+   "step": 2
+  },
+  {
+   "text": "Why version tags matter",
+   "step": 3
+  },
+  {
+   "text": "How a container differs from a VM",
+   "step": 5
+  },
+  {
+   "text": "Why image size hurts scaling",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Works here",
+   "chapter": "problem",
+   "title": "\"But it works on my laptop\"",
+   "body": [
+    "Asha writes the cheque reader on her laptop. It needs Python 3.12, an image library and one system package.",
+    "The server has a different Python version, so the program crashes there on the first cheque."
+   ],
+   "metrics": {
+    "start": "manual",
+    "same": {
+     "value": "no",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "l": {
+      "type": "screen",
+      "x": -3.0,
+      "y": 1.0,
+      "color": "green",
+      "label": "laptop",
+      "tags": [
+       {
+        "text": "works",
+        "tone": "green"
+       }
+      ]
+     },
+     "s": {
+      "type": "server",
+      "x": 2.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "server",
+      "state": "hot",
+      "tags": [
+       {
+        "text": "crash",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "l>s": {
+      "from": "l",
+      "to": "s",
+      "label": "copy the code"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l>s"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "short": "The image",
+   "chapter": "technique",
+   "title": "Pack the program with everything it needs",
+   "body": [
+    "A **container image** is a package with your code, its libraries and its settings, all in one read-only file set.",
+    "Asha builds the image once. Nothing extra has to be installed on the server."
+   ],
+   "metrics": {
+    "start": "manual",
+    "same": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "l": {
+      "type": "screen",
+      "x": -3.0,
+      "y": 1.0,
+      "color": "green",
+      "label": "laptop"
+     },
+     "s": {
+      "type": "server",
+      "x": 2.5,
+      "y": -4.5,
+      "color": "grey",
+      "label": "server"
+     },
+     "i": {
+      "type": "coins",
+      "x": 0.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "image v1",
+      "height": 0.8
+     },
+     "p": {
+      "type": "panel",
+      "x": -3.5,
+      "y": -5.5,
+      "title": "Inside the image",
+      "lines": [
+       "cheque reader code",
+       "Python 3.12",
+       "image library",
+       "system packages"
+      ]
+     }
+    },
+    "links": {
+     "l>i": {
+      "from": "l",
+      "to": "i",
+      "label": "build"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l>i"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Registry",
+   "chapter": "technique",
+   "title": "Store images in one trusted place",
+   "body": [
+    "The image goes to a **registry**, a shared store for images. On Azure this is usually Azure Container Registry.",
+    "Each image has a tag such as `cheque-reader:1.4.2`, so everyone knows exactly which version is running."
+   ],
+   "metrics": {
+    "start": "manual",
+    "same": "yes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.5,
+      "y": 6.5,
+      "color": "sand",
+      "label": "Asha"
+     },
+     "l": {
+      "type": "screen",
+      "x": -3.0,
+      "y": 1.0,
+      "color": "green",
+      "label": "laptop"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 1.0,
+      "y": -3.0,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦",
+      "tags": [
+       "cheque-reader:1.4.2"
+      ]
+     }
+    },
+    "links": {
+     "l>r": {
+      "from": "l",
+      "to": "r",
+      "label": "push"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "l>r"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Avoid the tag `latest` in production. You cannot tell which version it was last Tuesday."
+   }
+  },
+  {
+   "short": "Run it",
+   "chapter": "solution",
+   "title": "A running image is a container",
+   "body": [
+    "Any machine with a container runtime can pull the image and start it. The running copy is a **container**.",
+    "Start one or start twenty. All of them are the same, because they came from the same image."
+   ],
+   "metrics": {
+    "start": {
+     "value": "seconds",
+     "tone": "good"
+    },
+    "same": "yes"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "cylinder",
+      "x": -2.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦"
+     },
+     "n1": {
+      "type": "server",
+      "x": -0.5,
+      "y": -8.5,
+      "color": "blue",
+      "label": "machine 1"
+     },
+     "n2": {
+      "type": "server",
+      "x": 3.5,
+      "y": -4.5,
+      "color": "blue",
+      "label": "machine 2"
+     },
+     "n3": {
+      "type": "server",
+      "x": 7.5,
+      "y": -0.5,
+      "color": "blue",
+      "label": "machine 3"
+     }
+    },
+    "links": {
+     "r>n1": {
+      "from": "r",
+      "to": "n1"
+     },
+     "r>n2": {
+      "from": "r",
+      "to": "n2"
+     },
+     "r>n3": {
+      "from": "r",
+      "to": "n3"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>n1"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "r>n2"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "r>n3"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Not a VM",
+   "chapter": "insight",
+   "title": "Lighter than a virtual machine",
+   "body": [
+    "A virtual machine carries its own operating system. A container shares the **kernel** of the machine it runs on, so it is small and starts quickly.",
+    "That speed matters to us. On a surge day we want new copies in seconds, not after a long boot."
+   ],
+   "metrics": {
+    "start": "seconds, VM: minutes",
+    "same": "yes"
+   },
+   "scene": {
+    "entities": {
+     "v": {
+      "type": "building",
+      "x": -3.5,
+      "y": 3.5,
+      "color": "orange",
+      "label": "virtual machine",
+      "tags": [
+       "own OS"
+      ]
+     },
+     "c1": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "container",
+      "size": 0.7
+     },
+     "c2": {
+      "type": "hex",
+      "x": 5.5,
+      "y": -3.5,
+      "color": "blue",
+      "label": "container",
+      "size": 0.7
+     },
+     "k": {
+      "type": "tile",
+      "x": 6.5,
+      "y": -0.5,
+      "color": "grey",
+      "label": "shared kernel",
+      "size": 1.2
+     }
+    },
+    "links": {
+     "c1>k": {
+      "from": "c1",
+      "to": "k"
+     },
+     "c2>k": {
+      "from": "c2",
+      "to": "k"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Small and quick to start is what makes scaling out practical."
+   }
+  },
+  {
+   "short": "The cost",
+   "chapter": "tradeoff",
+   "title": "Isolation is thinner, and size matters",
+   "body": [
+    "Sharing the kernel means the wall between containers is thinner than between virtual machines. Banks often keep sensitive work on separate machines for this reason.",
+    "Big images are slow too. A 3 GB image must be downloaded to every new machine before the first cheque is read."
+   ],
+   "metrics": {
+    "start": {
+     "value": "slow if image is big",
+     "tone": "bad"
+    },
+    "same": "yes"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "violet",
+      "label": "registry",
+      "icon": "📦"
+     },
+     "a": {
+      "type": "papers",
+      "x": -2.5,
+      "y": -3.5,
+      "color": "green",
+      "label": "small image",
+      "height": 0.4
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": 2.0,
+      "color": "red",
+      "label": "3 GB image",
+      "height": 2.2
+     },
+     "n": {
+      "type": "server",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "blue",
+      "label": "new machine"
+     }
+    },
+    "links": {
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "a>n": {
+      "from": "a",
+      "to": "n"
+     },
+     "b>n": {
+      "from": "b",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>a",
+       "a>n"
+      ],
+      "kind": "t",
+      "rate": 1.0
+     },
+     {
+      "route": [
+       "r>b",
+       "b>n"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Keep the image small: only what the program needs to run."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "One package, many equal copies",
+   "body": [
+    "Code plus libraries becomes an image. The registry keeps versions. A container is one running copy.",
+    "Now we can start 24 equal copies. But typing 24 start commands on surge day is not a plan. Something must keep them running."
+   ],
+   "metrics": {
+    "start": {
+     "value": "seconds",
+     "tone": "good"
+    },
+    "same": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Containers",
+      "lines": [
+       "image      the package",
+       "registry   the store",
+       "container  a running copy",
+       "tag        the exact version",
+       "=next: who keeps them running?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "the bank, its volumes and its timings are invented for the course; start times are typical, not measured"
+}

@@ -1,0 +1,420 @@
+{
+ "title": "What to Watch",
+ "summary": "Six numbers that tell you if cheques are really moving, while the dashboard is green.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "age",
+   "label": "Oldest cheque"
+  },
+  {
+   "id": "dash",
+   "label": "Dashboard says"
+  },
+  {
+   "id": "real",
+   "label": "Truth"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The single best number",
+   "step": 2
+  },
+  {
+   "text": "Six numbers and their questions",
+   "step": 3
+  },
+  {
+   "text": "Why every cheque needs a trace ID",
+   "step": 4
+  },
+  {
+   "text": "What never goes in a log",
+   "step": 5
+  },
+  {
+   "text": "When to wake someone up",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  },
+  {
+   "title": "Microsoft: Document Intelligence limits",
+   "url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits"
+  }
+ ],
+ "steps": [
+  {
+   "short": "All green",
+   "chapter": "problem",
+   "title": "Everything is green, nothing moves",
+   "body": [
+    "CPU is 5%, memory is fine, all pods are Running. The dashboard is green.",
+    "But since 09:40 no cheque was processed, because a role was removed from the identity. The customers noticed before the team."
+   ],
+   "metrics": {
+    "age": {
+     "value": "80 min",
+     "tone": "bad"
+    },
+    "dash": "green",
+    "real": {
+     "value": "stopped",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "screen",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "dashboard",
+      "tags": [
+       "all green"
+      ]
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "red",
+      "label": "queue",
+      "height": 2.4,
+      "tags": [
+       {
+        "text": "not moving",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Best number",
+   "chapter": "insight",
+   "title": "Ask: how old is the oldest cheque?",
+   "body": [
+    "If you can have only one number, take the **age of the oldest waiting cheque**. It covers everything: broken code, missing pods, slow AI, wrong role.",
+    "Queue length alone can mislead. 10,000 waiting is fine if they move fast."
+   ],
+   "metrics": {
+    "age": "14 min or for ever",
+    "dash": {
+     "value": "honest",
+     "tone": "good"
+    },
+    "real": "stopped"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Same length, different truth",
+      "lines": [
+       "10,000 waiting, 720 / min    14 min",
+       "10,000 waiting, 0 / min    for ever"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Waiting time = queue length ÷ speed. The age shows it without calculation."
+   }
+  },
+  {
+   "short": "Six numbers",
+   "chapter": "technique",
+   "title": "A small and honest dashboard",
+   "body": [
+    "Each number answers one question. If you cannot say what you will do when it goes red, remove it.",
+    "Most are free: Service Bus, Kubernetes and Document Intelligence already publish them."
+   ],
+   "metrics": {
+    "age": "14 min or for ever",
+    "dash": "honest",
+    "real": "stopped"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Watch these",
+      "lines": [
+       "oldest cheque age   are we late?",
+       "cheques per minute  are we moving?",
+       "429 per minute      is AI the limit?",
+       "pending pods        do we lack machines?",
+       "dead letters        who is forgotten?",
+       "review line         do we lack people?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Follow one",
+   "chapter": "technique",
+   "title": "Find the story of one cheque",
+   "body": [
+    "A customer asks about cheque 000740. If each program writes the same **trace ID** in its logs, you can see the full path in one search: uploaded, queued, read, sent to review.",
+    "Without it you open 24 log files and guess."
+   ],
+   "metrics": {
+    "age": "14 min or for ever",
+    "dash": "honest",
+    "real": {
+     "value": "known",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "sand",
+      "label": "upload 10:02:01"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "orange",
+      "label": "queue 10:02:01"
+     },
+     "c": {
+      "type": "tile",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "read 10:05:40"
+     },
+     "d": {
+      "type": "tile",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "green",
+      "label": "review 10:05:48"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "short": "Private data",
+   "chapter": "problem",
+   "title": "Logs are also a leak",
+   "body": [
+    "A helpful developer logs the full AI answer. Now names, account numbers and signatures are in the logs, where many people can read them.",
+    "Log the ID, the timing and the status. Never the content of the cheque."
+   ],
+   "metrics": {
+    "age": "14 min or for ever",
+    "dash": "honest",
+    "real": "known"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "red",
+      "label": "bad log",
+      "tags": [
+       {
+        "text": "name + account no.",
+        "tone": "red"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "green",
+      "label": "good log",
+      "tags": [
+       {
+        "text": "ID + 8.1 s + ok",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Treat logs as public inside the company. Write only what you accept others to read."
+   }
+  },
+  {
+   "short": "Alerts",
+   "chapter": "tradeoff",
+   "title": "An alert is a phone call at night",
+   "body": [
+    "If 40 alerts come each night, people stop reading. Wake somebody only when customers feel it: the oldest cheque is above 30 minutes, or a dead letter waits for an hour.",
+    "All other things can wait for the morning."
+   ],
+   "metrics": {
+    "age": {
+     "value": "31 min",
+     "tone": "bad"
+    },
+    "dash": "calls you",
+    "real": "known"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "envelope",
+      "x": -6.0,
+      "y": 1.0,
+      "color": "grey",
+      "label": "CPU 82%",
+      "tags": [
+       "morning"
+      ]
+     },
+     "b": {
+      "type": "envelope",
+      "x": -1.0,
+      "y": 6.0,
+      "color": "red",
+      "label": "oldest cheque 31 min",
+      "tags": [
+       {
+        "text": "wake up",
+        "tone": "red"
+       }
+      ]
+     },
+     "p": {
+      "type": "person",
+      "x": 3.5,
+      "y": -3.5,
+      "color": "sand",
+      "label": "on call"
+     }
+    },
+    "links": {
+     "b>p": {
+      "from": "b",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>p"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Watch the cheque, not the server",
+   "body": [
+    "Oldest age first, then speed, 429, pending, dead letters and review line. One ID through all systems, no private data in logs, few alerts.",
+    "One more number is left, and your manager will ask about it: money."
+   ],
+   "metrics": {
+    "age": {
+     "value": "4 min",
+     "tone": "good"
+    },
+    "dash": "green",
+    "real": {
+     "value": "green",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "When it is red",
+      "lines": [
+       "late + 429 high      AI limit",
+       "late + pending pods  nodes or quota",
+       "late + all calm      permission or bug",
+       "not late             go home"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented for the course; alert levels are examples"
+}

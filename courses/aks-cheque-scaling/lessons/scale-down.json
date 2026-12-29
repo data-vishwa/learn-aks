@@ -1,0 +1,595 @@
+{
+ "title": "Scaling Down Safely",
+ "summary": "Growing is exciting. Shrinking is where cheques get dropped in the middle.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "run",
+   "label": "Pods"
+  },
+  {
+   "id": "half",
+   "label": "Half-done cheques"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "c",
+   "label": "cheque",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why shrinking is risky",
+   "step": 1
+  },
+  {
+   "text": "What happens when a pod stops",
+   "step": 2
+  },
+  {
+   "text": "Three steps of a clean stop",
+   "step": 3
+  },
+  {
+   "text": "What saves you in a hard crash",
+   "step": 4
+  },
+  {
+   "text": "Deployment or ScaledJob",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "Kubernetes: Pod Lifecycle",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  },
+  {
+   "title": "Microsoft: Service Bus locks and settlement",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement"
+  },
+  {
+   "title": "KEDA: ScaledJob spec",
+   "url": "https://keda.sh/docs/2.17/reference/scaledjob-spec/"
+  },
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The rush ends",
+   "chapter": "setup",
+   "title": "The queue is empty, go home",
+   "body": [
+    "At 12:12 the queue is empty. 23 of 24 pods must stop. But the last pods are still working on cheques at this moment.",
+    "The HPA cannot see which pod is busy. It may choose one in the middle of the work."
+   ],
+   "metrics": {
+    "run": "24",
+    "half": {
+     "value": "up to 96",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "24 readers",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "g": {
+      "type": "gear",
+      "x": -5.0,
+      "y": -5.0,
+      "color": "orange",
+      "label": "HPA",
+      "tags": [
+       "which one?"
+      ]
+     }
+    },
+    "links": {
+     "g>z": {
+      "from": "g",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>z"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "SIGTERM",
+   "chapter": "technique",
+   "title": "Kubernetes asks first, then forces",
+   "body": [
+    "Kubernetes sends the signal **SIGTERM**, which means \"please finish\". Then it waits, 30 seconds by default. After that it kills the program.",
+    "If your code ignores the signal, those 30 seconds are wasted."
+   ],
+   "metrics": {
+    "run": "24",
+    "half": "depends on code"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "orange",
+      "label": "SIGTERM",
+      "tags": [
+       "please finish"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "30 seconds"
+     },
+     "c": {
+      "type": "tile",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "red",
+      "label": "SIGKILL",
+      "tags": [
+       {
+        "text": "forced",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Clean exit",
+   "chapter": "solution",
+   "title": "Stop taking, finish, then leave",
+   "body": [
+    "On SIGTERM our reader does three things: stops taking new tickets, finishes the 4 it has, completes them and exits.",
+    "One cheque needs 8 seconds, so 30 is enough. We set 60 to have some air for a slow day."
+   ],
+   "metrics": {
+    "run": "24",
+    "half": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "cylinder",
+      "x": -5.0,
+      "y": 5.0,
+      "color": "orange",
+      "label": "queue"
+     },
+     "w": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "reader",
+      "tags": [
+       "finishing 4"
+      ]
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.0,
+      "y": -5.0,
+      "color": "green",
+      "label": "results"
+     }
+    },
+    "links": {
+     "q>w": {
+      "from": "q",
+      "to": "w",
+      "style": "off"
+     },
+     "w>d": {
+      "from": "w",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "w>d"
+      ],
+      "kind": "r",
+      "rate": 1.0
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Set terminationGracePeriodSeconds above your longest normal work, not the average."
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Hard crash",
+   "chapter": "technique",
+   "title": "The lock is your second net",
+   "body": [
+    "Sometimes the machine just disappears, with no signal. Then the lock on the ticket ends after a minute, another pod takes it, and the unique key stops a double save.",
+    "You built all this in module 5. Here it pays back."
+   ],
+   "metrics": {
+    "run": "24",
+    "half": {
+     "value": "retried",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "w": {
+      "type": "hex",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "grey",
+      "label": "reader",
+      "state": "off",
+      "tags": [
+       {
+        "text": "vanished",
+        "tone": "red"
+       }
+      ]
+     },
+     "q": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "lock ends"
+     },
+     "n": {
+      "type": "hex",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "green",
+      "label": "other reader",
+      "tags": [
+       {
+        "text": "retries",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {
+     "w>q": {
+      "from": "w",
+      "to": "q",
+      "style": "off"
+     },
+     "q>n": {
+      "from": "q",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>n"
+      ],
+      "kind": "c",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Long work",
+   "chapter": "tradeoff",
+   "title": "What if one job takes 20 minutes?",
+   "body": [
+    "For very long jobs, waiting 20 minutes to stop is not practical. KEDA has another object, the **ScaledJob**. It starts one Kubernetes Job for the work, and the Job ends by itself.",
+    "Nothing is ever cut in the middle by scaling down."
+   ],
+   "metrics": {
+    "run": "24",
+    "half": "retried"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.5,
+      "y": 3.5,
+      "title": "Deployment",
+      "lines": [
+       "short work, seconds",
+       "pod is reused",
+       "=our cheques"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 3.5,
+      "y": -3.5,
+      "title": "ScaledJob",
+      "lines": [
+       "long work, minutes",
+       "new pod per job",
+       "=big PDF archives"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "Short jobs: reuse pods. Long jobs: one Job each."
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Do not flap",
+   "chapter": "technique",
+   "title": "Wait before you shrink",
+   "body": [
+    "If pods go away at the first quiet second and come back a minute later, you lose time each round. The HPA uses the highest wish of the last 5 minutes for this reason.",
+    "In our run the pods start to leave at 12:13 and only 1 is left by 12:18."
+   ],
+   "metrics": {
+    "run": {
+     "value": "24 → 1",
+     "tone": "good"
+    },
+    "half": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "blue",
+      "label": "12:12",
+      "height": 3.4,
+      "tags": [
+       "24"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": -1.5,
+      "y": 1.5,
+      "color": "blue",
+      "label": "12:15",
+      "height": 2.0,
+      "tags": [
+       "14"
+      ]
+     },
+     "c": {
+      "type": "coins",
+      "x": 1.5,
+      "y": -1.5,
+      "color": "blue",
+      "label": "12:17",
+      "height": 0.6,
+      "tags": [
+       "2"
+      ]
+     },
+     "d": {
+      "type": "coins",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "green",
+      "label": "12:18",
+      "height": 0.2,
+      "tags": [
+       "1"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Finish, then leave",
+   "body": [
+    "Listen to SIGTERM, give enough time, keep the lock as a second net, and shrink slowly.",
+    "The system can now breathe in and out alone. Module 7 keeps it healthy for years."
+   ],
+   "metrics": {
+    "run": {
+     "value": "1",
+     "tone": "good"
+    },
+    "half": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Safe shrinking",
+      "lines": [
+       "normal stop   SIGTERM, finish, exit",
+       "sudden death  lock ends, retry",
+       "double work   unique key",
+       "long jobs     ScaledJob"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "illustrative": "the bank and its volumes are invented; pod and node timings come from our small simulation using the documented defaults"
+}

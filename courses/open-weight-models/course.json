@@ -1,0 +1,78 @@
+{
+ "id": "open-weight-models",
+ "title": "Open-Weight Models and Their Layers",
+ "modules": [
+  {
+   "title": "The Download",
+   "color": "sand",
+   "lessons": [
+    {
+     "id": "what-you-get",
+     "title": "What “Open Weights” Gives You"
+    },
+    {
+     "id": "count-the-weights",
+     "title": "Count the Weights"
+    }
+   ]
+  },
+  {
+   "title": "Inside the Stack",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "word-to-vector",
+     "title": "From Word to Vector"
+    },
+    {
+     "id": "attention",
+     "title": "Attention: Looking Back"
+    },
+    {
+     "id": "feed-forward",
+     "title": "Feed-Forward: The Big Half"
+    },
+    {
+     "id": "residuals-norms",
+     "title": "What Holds 36 Layers Together"
+    },
+    {
+     "id": "vector-to-word",
+     "title": "From Last Layer to a Word"
+    }
+   ]
+  },
+  {
+   "title": "Where Designs Differ",
+   "color": "violet",
+   "lessons": [
+    {
+     "id": "kv-cache",
+     "title": "The Cache and Shared Heads"
+    },
+    {
+     "id": "long-context",
+     "title": "Position and Long Context"
+    },
+    {
+     "id": "experts",
+     "title": "Mixture of Experts"
+    }
+   ]
+  },
+  {
+   "title": "Real Cases",
+   "color": "green",
+   "lessons": [
+    {
+     "id": "fit-it",
+     "title": "Fit It on Your Machine"
+    },
+    {
+     "id": "compare-models",
+     "title": "Real Models, Layer by Layer"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,643 @@
+{
+ "title": "Services",
+ "summary": "A steady address in front of moving pods, in four types.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "type",
+   "label": "Type"
+  },
+  {
+   "id": "from",
+   "label": "Reachable from"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why we need Services",
+   "step": 1
+  },
+  {
+   "text": "How the list of pods is kept",
+   "step": 2
+  },
+  {
+   "text": "What a Service really is",
+   "step": 3
+  },
+  {
+   "text": "ClusterIP and NodePort",
+   "step": 4
+  },
+  {
+   "text": "What type LoadBalancer creates",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kubernetes: Service",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  {
+   "title": "Kubernetes: Probes",
+   "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  },
+  {
+   "title": "Kubernetes: Virtual IPs and Service Proxies",
+   "url": "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+  },
+  {
+   "title": "Kubernetes: Components",
+   "url": "https://kubernetes.io/docs/concepts/overview/components/"
+  },
+  {
+   "title": "Microsoft: Deploy an AKS cluster with Azure CLI",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/learn/quick-kubernetes-deploy-cli"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The idea",
+   "chapter": "solution",
+   "title": "A reception desk",
+   "body": [
+    "A **Service** is one steady address for a group of pods. Cart calls the Service `payment`. The Service passes the call to one of the healthy pods.",
+    "Pods change all the time. The desk stays."
+   ],
+   "metrics": {
+    "type": "ClusterIP",
+    "from": "inside"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "cart"
+     },
+     "s": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "Service: payment",
+      "size": 1.2
+     },
+     "x": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -8.0,
+      "color": "orange",
+      "size": 0.7
+     },
+     "y": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "size": 0.7
+     },
+     "z": {
+      "type": "hex",
+      "x": 8.0,
+      "y": -1.0,
+      "color": "orange",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "s>x": {
+      "from": "s",
+      "to": "x"
+     },
+     "s>y": {
+      "from": "s",
+      "to": "y"
+     },
+     "s>z": {
+      "from": "s",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s",
+       "s>x"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>s",
+       "s>y"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>s",
+       "s>z"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The list",
+   "chapter": "technique",
+   "title": "It always knows who is healthy",
+   "body": [
+    "The Service has a selector, `app: payment`. Kubernetes keeps a list of all matching pods that are **ready**. This list is called an **EndpointSlice**.",
+    "A pod fails its readiness probe, and it leaves the list within seconds."
+   ],
+   "metrics": {
+    "type": "ClusterIP",
+    "from": "inside"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4.5,
+      "y": 4.5,
+      "color": "green",
+      "label": "cart"
+     },
+     "s": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "Service: payment",
+      "size": 1.2
+     },
+     "x": {
+      "type": "hex",
+      "x": 1.0,
+      "y": -8.0,
+      "color": "orange",
+      "size": 0.7
+     },
+     "y": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "size": 0.7,
+      "state": "off",
+      "tags": [
+       {
+        "text": "not ready",
+        "tone": "red"
+       }
+      ]
+     },
+     "z": {
+      "type": "hex",
+      "x": 8.0,
+      "y": -1.0,
+      "color": "orange",
+      "size": 0.7
+     },
+     "l": {
+      "type": "panel",
+      "x": -4.5,
+      "y": -4.5,
+      "title": "EndpointSlice",
+      "lines": [
+       "10.244.1.4",
+       "10.244.3.9"
+      ]
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "s>x": {
+      "from": "s",
+      "to": "x"
+     },
+     "s>z": {
+      "from": "s",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s",
+       "s>x"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>s",
+       "s>z"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>s",
+       "s>x"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "a>s",
+       "s>z"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Not a box",
+   "chapter": "insight",
+   "title": "There is no Service machine",
+   "body": [
+    "You cannot find a Service anywhere as a running program. It is a set of network rules on **every** node, written by kube-proxy.",
+    "The address is virtual. The node changes the target of the packet and sends it to a real pod."
+   ],
+   "metrics": {
+    "type": "ClusterIP",
+    "from": "inside"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "rules on the node",
+      "w": 8.0,
+      "d": 8.0
+     },
+     "a": {
+      "type": "hex",
+      "x": -3.0,
+      "y": 3.0,
+      "color": "green",
+      "label": "cart",
+      "size": 0.7
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "kube-proxy rules"
+     },
+     "b": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -3.0,
+      "color": "orange",
+      "label": "payment",
+      "size": 0.7
+     }
+    },
+    "links": {
+     "a>k": {
+      "from": "a",
+      "to": "k"
+     },
+     "k>b": {
+      "from": "k",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>k",
+       "k>b"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "A Service is an address and rules. It uses no CPU of its own and cannot crash."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "NodePort",
+   "chapter": "technique",
+   "title": "Type NodePort: a door on each node",
+   "body": [
+    "**ClusterIP** is the normal type and works only inside. **NodePort** opens the same port on every node, in the range 30000 to 32767.",
+    "Good for a quick test. Customers do not want to type `:31422`."
+   ],
+   "metrics": {
+    "type": "NodePort",
+    "from": "node address"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "tester"
+     },
+     "a": {
+      "type": "server",
+      "x": -2.5,
+      "y": -2.5,
+      "color": "blue",
+      "label": "node 1",
+      "tags": [
+       ":31422"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "blue",
+      "label": "node 2",
+      "tags": [
+       ":31422"
+      ]
+     },
+     "s": {
+      "type": "tile",
+      "x": 5.5,
+      "y": -5.5,
+      "color": "teal",
+      "label": "Service"
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a",
+       "a>s"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "LoadBalancer",
+   "chapter": "technique",
+   "title": "Type LoadBalancer: ask Azure",
+   "body": [
+    "With type **LoadBalancer** Kubernetes asks the cloud for a load balancer with a public or private address. In AKS an Azure Load Balancer is set up in a minute or so.",
+    "Now customers can reach it."
+   ],
+   "metrics": {
+    "type": "LoadBalancer",
+    "from": {
+     "value": "internet",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -5.5,
+      "y": 5.5,
+      "color": "sand",
+      "label": "customer"
+     },
+     "l": {
+      "type": "cloud",
+      "x": -1.0,
+      "y": 1.0,
+      "color": "blue",
+      "label": "Azure load balancer",
+      "tags": [
+       "20.50.1.9"
+      ]
+     },
+     "z": {
+      "type": "zone",
+      "x": 4.5,
+      "y": -4.5,
+      "color": "orange",
+      "label": "web pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 3.0,
+      "y": -4.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -6.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 4.5,
+      "y": -3.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "orange"
+     }
+    },
+    "links": {
+     "u>l": {
+      "from": "u",
+      "to": "l"
+     },
+     "l>z": {
+      "from": "l",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>l",
+       "l>z"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Too many",
+   "chapter": "tradeoff",
+   "title": "20 services, 20 public addresses?",
+   "body": [
+    "Each LoadBalancer Service gets its own address. 20 of them means 20 addresses, 20 certificates and 20 places to protect.",
+    "For websites, use one clever door for all. That is Ingress or Gateway, after the next lesson."
+   ],
+   "metrics": {
+    "type": "LoadBalancer",
+    "from": {
+     "value": "20 doors",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -7.0,
+      "y": 2.0,
+      "color": "red",
+      "label": "20.50.1.9"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -3.5,
+      "y": -3.5,
+      "color": "red",
+      "label": "20.50.1.10"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 2.0,
+      "y": -7.0,
+      "color": "red",
+      "label": "20.50.1.11"
+     },
+     "d": {
+      "type": "cloud",
+      "x": 2.5,
+      "y": 2.5,
+      "color": "red",
+      "label": "... and 17 more"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Four types, one idea",
+   "body": [
+    "Inside: ClusterIP. Quick test: NodePort. From outside: LoadBalancer. ExternalName is only a nickname for something outside the cluster.",
+    "But how does cart find the Service by the word `payment`?"
+   ],
+   "metrics": {
+    "type": {
+     "value": "ClusterIP mostly",
+     "tone": "good"
+    },
+    "from": {
+     "value": "as needed",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Service types",
+      "lines": [
+       "ClusterIP     inside only, the default",
+       "NodePort      a port on each node",
+       "LoadBalancer  cloud address",
+       "ExternalName  a nickname"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "illustrative": "Pine Shop, its addresses and its timings are invented for the course"
+}

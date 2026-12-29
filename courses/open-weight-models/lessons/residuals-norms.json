@@ -1,0 +1,645 @@
+{
+ "title": "What Holds 36 Layers Together",
+ "summary": "Two small tricks keep a deep stack from losing or blowing up its signal.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "sig",
+   "label": "Early signal"
+  },
+  {
+   "id": "scale",
+   "label": "Size of numbers"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "running vector",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "change",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why deep stacks used to fail",
+   "step": 1
+  },
+  {
+   "text": "What a residual connection is",
+   "step": 2
+  },
+  {
+   "text": "What RMSNorm does",
+   "step": 5
+  },
+  {
+   "text": "Where norms sit in a layer",
+   "step": 6
+  },
+  {
+   "text": "How to read a full layer",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "He et al., Deep Residual Learning",
+   "url": "https://arxiv.org/abs/1512.03385"
+  },
+  {
+   "title": "Qwen3-8B config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json"
+  },
+  {
+   "title": "Zhang and Sennrich, Root Mean Square Layer Normalization",
+   "url": "https://arxiv.org/abs/1910.07467"
+  },
+  {
+   "title": "Qwen3-8B file list and sizes",
+   "url": "https://huggingface.co/Qwen/Qwen3-8B/tree/main"
+  },
+  {
+   "title": "gpt-oss-120b and gpt-oss-20b Model Card",
+   "url": "https://arxiv.org/abs/2508.10925"
+  },
+  {
+   "title": "Gemma 3 Technical Report",
+   "url": "https://arxiv.org/abs/2503.19786"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Too deep",
+   "chapter": "problem",
+   "title": "Stack more layers and training gets harder",
+   "body": [
+    "Suppose each layer *replaced* the vector with its own output. After 36 rewrites, little of the original word might survive.",
+    "Before 2015, very deep networks were known to be hard to train."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "fades",
+     "tone": "bad"
+    },
+    "scale": "–"
+   },
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "l0": {
+      "type": "hex",
+      "x": -6.0,
+      "y": 6.0,
+      "color": "blue",
+      "label": "word",
+      "state": "ok",
+      "tags": [
+       "clear"
+      ]
+     },
+     "l1": {
+      "type": "hex",
+      "x": -2.0,
+      "y": 2.0,
+      "color": "blue",
+      "label": "layer 1",
+      "state": "ok",
+      "tags": [
+       "weaker"
+      ]
+     },
+     "l2": {
+      "type": "hex",
+      "x": 2.0,
+      "y": -2.0,
+      "color": "blue",
+      "label": "layer 2",
+      "state": "ok",
+      "tags": [
+       "weak"
+      ]
+     },
+     "l3": {
+      "type": "hex",
+      "x": 6.0,
+      "y": -6.0,
+      "color": "blue",
+      "label": "layer 36",
+      "state": "off",
+      "tags": [
+       {
+        "text": "lost?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "k0": {
+      "from": "l0",
+      "to": "l1"
+     },
+     "k1": {
+      "from": "l1",
+      "to": "l2"
+     },
+     "k2": {
+      "from": "l2",
+      "to": "l3"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k0",
+       "k1",
+       "k2"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "short": "Add instead",
+   "chapter": "solution",
+   "title": "Don’t replace the vector. Add to it.",
+   "body": [
+    "A **residual connection** gives the vector a straight path past the layer. The layer computes only a *change*, which is added at the end.",
+    "If a layer has nothing useful to say, it can add almost nothing."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": "–"
+   },
+   "changes": [
+    "+ Straight path around the layer"
+   ],
+   "sources": [
+    1
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "blue",
+      "label": "vector in"
+     },
+     "g": {
+      "type": "gear",
+      "x": 0,
+      "y": -4,
+      "color": "green",
+      "label": "layer",
+      "tags": [
+       "computes a change"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "blue",
+      "label": "vector + change"
+     }
+    },
+    "links": {
+     "s": {
+      "from": "a",
+      "to": "b"
+     },
+     "x": {
+      "from": "a",
+      "to": "g"
+     },
+     "y": {
+      "from": "g",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s"
+      ],
+      "kind": "v",
+      "rate": 1
+     },
+     {
+      "route": [
+       "x",
+       "y"
+      ],
+      "kind": "d",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "72 edits",
+   "chapter": "insight",
+   "title": "One vector, edited 72 times",
+   "body": [
+    "In Qwen3-8B each of the 36 layers adds twice: once after attention, once after feed-forward.",
+    "So picture a single document passing 72 editors. Each adds notes, and none starts again from a blank page."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": "–"
+   },
+   "sources": [
+    2
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -6,
+      "y": 6,
+      "color": "blue",
+      "label": "word"
+     },
+     "m1": {
+      "type": "sphere",
+      "x": -2,
+      "y": 2,
+      "color": "orange",
+      "label": "+ attention",
+      "icon": "👀"
+     },
+     "m2": {
+      "type": "gear",
+      "x": 2,
+      "y": -2,
+      "color": "green",
+      "label": "+ feed-forward"
+     },
+     "b": {
+      "type": "hex",
+      "x": 6,
+      "y": -6,
+      "color": "blue",
+      "label": "after 1 layer",
+      "tags": [
+       "× 36"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "m1"
+     },
+     "y": {
+      "from": "m1",
+      "to": "m2"
+     },
+     "z": {
+      "from": "m2",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y",
+       "z"
+      ],
+      "kind": "v",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Growing",
+   "chapter": "problem",
+   "title": "All that adding makes numbers drift",
+   "body": [
+    "Add 72 changes and the vector’s numbers can become much larger than where they began. The next grid then gets inputs of unpredictable size, and training becomes unstable."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": {
+     "value": "drifts up",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c0": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": 4.0,
+      "color": "blue",
+      "label": "layer 1",
+      "height": 0.4
+     },
+     "c1": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": -0.0,
+      "color": "orange",
+      "label": "layer 18",
+      "height": 1.3
+     },
+     "c2": {
+      "type": "cylinder",
+      "x": 4.0,
+      "y": -4.0,
+      "color": "red",
+      "label": "layer 36",
+      "height": 2.6
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "RMSNorm",
+   "chapter": "solution",
+   "title": "Rescale to a standard size",
+   "body": [
+    "**RMSNorm** divides a vector by its typical size: the root of the average square. Then learned factors, one per number, stretch each a little.",
+    "For 3 and 4 the typical size is 3.54, so they become 0.85 and 1.13. The proportions stay the same."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": {
+     "value": "steady",
+     "tone": "good"
+    }
+   },
+   "callout": {
+    "kind": "insight",
+    "text": "√((3² + 4²) / 2) ≈ 3.54"
+   },
+   "sources": [
+    3
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -4,
+      "y": 4,
+      "color": "red",
+      "label": "before",
+      "tags": [
+       "3 and 4"
+      ]
+     },
+     "n": {
+      "type": "funnel",
+      "x": 0,
+      "y": 0,
+      "color": "grey",
+      "label": "RMSNorm",
+      "icon": "⚖️",
+      "tags": [
+       "÷ 3.54"
+      ]
+     },
+     "b": {
+      "type": "hex",
+      "x": 4,
+      "y": -4,
+      "color": "green",
+      "label": "after",
+      "tags": [
+       "0.85 and 1.13"
+      ]
+     }
+    },
+    "links": {
+     "x": {
+      "from": "a",
+      "to": "n"
+     },
+     "y": {
+      "from": "n",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x",
+       "y"
+      ],
+      "kind": "v",
+      "rate": 1
+     }
+    ]
+   }
+  },
+  {
+   "short": "Where it sits",
+   "chapter": "technique",
+   "title": "Normalise the copy, not the main path",
+   "body": [
+    "Qwen3 and gpt-oss normalise just *before* each part, on the side path. The main vector travels on untouched. This is **pre-norm**.",
+    "In the Qwen3 file: `input_layernorm` before attention, `post_attention_layernorm` before feed-forward."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": {
+     "value": "steady",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    4,
+    5
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "hex",
+      "x": -5,
+      "y": 5,
+      "color": "blue",
+      "label": "vector"
+     },
+     "n": {
+      "type": "funnel",
+      "x": -4,
+      "y": -1,
+      "color": "grey",
+      "label": "norm",
+      "icon": "⚖️"
+     },
+     "g": {
+      "type": "sphere",
+      "x": 1,
+      "y": -6,
+      "color": "orange",
+      "label": "attention",
+      "icon": "👀"
+     },
+     "b": {
+      "type": "hex",
+      "x": 5,
+      "y": -5,
+      "color": "blue",
+      "label": "vector + change"
+     }
+    },
+    "links": {
+     "s": {
+      "from": "a",
+      "to": "b"
+     },
+     "x": {
+      "from": "a",
+      "to": "n"
+     },
+     "y": {
+      "from": "n",
+      "to": "g"
+     },
+     "z": {
+      "from": "g",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s"
+      ],
+      "kind": "v",
+      "rate": 1
+     },
+     {
+      "route": [
+       "x",
+       "y",
+       "z"
+      ],
+      "kind": "d",
+      "rate": 0.7
+     }
+    ]
+   }
+  },
+  {
+   "short": "Variants",
+   "chapter": "tradeoff",
+   "title": "Designers disagree on where to put it",
+   "body": [
+    "Gemma 3 normalises both before and after each part. It is a cheap choice: a norm in Qwen3-8B holds 4,096 numbers, in a layer of 193 million.",
+    "Tiny in size, but they are there to keep training stable."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": {
+     "value": "steady",
+     "tone": "good"
+    }
+   },
+   "sources": [
+    6,
+    3
+   ],
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "coins",
+      "x": -3,
+      "y": 3,
+      "color": "blue",
+      "label": "Qwen3-8B",
+      "height": 1,
+      "tags": [
+       "norm before"
+      ]
+     },
+     "b": {
+      "type": "coins",
+      "x": 3,
+      "y": -3,
+      "color": "violet",
+      "label": "Gemma 3",
+      "height": 1,
+      "tags": [
+       "before and after"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Now you can read a whole layer",
+   "body": [
+    "Norm, attention, add. Norm, feed-forward, add. Repeat 36 times.",
+    "With small changes, this is the layer inside most open-weight models. Next: what comes out at the top."
+   ],
+   "metrics": {
+    "sig": {
+     "value": "kept",
+     "tone": "good"
+    },
+    "scale": {
+     "value": "steady",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0,
+      "y": 0,
+      "title": "One layer of Qwen3-8B",
+      "lines": [
+       "x = x + attention( norm(x) )",
+       "x = x + feed_forward( norm(x) )",
+       "= repeat 36 times",
+       "# x is the running vector, 4,096 numbers"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  }
+ ],
+ "illustrative": "signal levels and growth are drawn for the idea, not measured"
+}

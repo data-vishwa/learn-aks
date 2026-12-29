@@ -1,0 +1,34 @@
+{
+ "id": "neural-networks",
+ "title": "Neural Networks",
+ "modules": [
+  {
+   "title": "How It Works",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "one-neuron",
+     "title": "One Neuron"
+    },
+    {
+     "id": "layers",
+     "title": "Layers: Why One Isn’t Enough"
+    }
+   ]
+  },
+  {
+   "title": "How It Learns",
+   "color": "green",
+   "lessons": [
+    {
+     "id": "learning",
+     "title": "Learning From Mistakes"
+    },
+    {
+     "id": "digits",
+     "title": "A Real One: Reading Digits"
+    }
+   ]
+  }
+ ]
+}
