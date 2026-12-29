@@ -1,0 +1,10 @@
+SKILL.md
+README.md
+scripts
+references
+example
+assets/template.html
+courses/*/lessons
+courses/*/*.py
+courses/*/*.md
+courses/*/course.json
