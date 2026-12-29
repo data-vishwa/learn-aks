@@ -1,0 +1,475 @@
+{
+ "title": "Serving Your Own Model",
+ "summary": "vLLM on GPUs: size it, scale it, and know when it is worth it.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "mem",
+   "label": "GPU memory"
+  },
+  {
+   "id": "users",
+   "label": "Users at once"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "GPU memory math",
+   "step": 2
+  },
+  {
+   "text": "Why use a serving engine",
+   "step": 3
+  },
+  {
+   "text": "GPU cold start",
+   "step": 4
+  },
+  {
+   "text": "The right scaling signal",
+   "step": 5
+  },
+  {
+   "text": "Break-even thinking",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Kwon et al.: PagedAttention (vLLM)",
+   "url": "https://arxiv.org/abs/2309.06180"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  },
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why own",
+   "chapter": "setup",
+   "title": "When you bring the model home",
+   "body": [
+    "Cedar's tuned small model must run inside its own network, 24 hours, at high volume. So: own GPUs on AKS.",
+    "Three questions: does it fit, how many users, how does it scale?"
+   ],
+   "metrics": {
+    "mem": "?",
+    "users": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "apps"
+     },
+     "b": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "gateway"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "teal",
+      "size": 0.95,
+      "label": "vLLM on GPU"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Fit",
+   "chapter": "technique",
+   "title": "Memory: weights plus cache",
+   "body": [
+    "8B model in 16 bit: 8 × 2 = 16 GB weights. On a 24 GB GPU about 6 GB is left for the **KV cache** after overhead. If one user with 4,000 tokens needs about 0.5 GB, then 12 users fit.",
+    "More users? Quantise, shorter context, or bigger GPU."
+   ],
+   "metrics": {
+    "mem": "24 GB, full",
+    "users": "12"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "24 GB GPU",
+      "lines": [
+       "weights          16 GB",
+       "overhead          2 GB",
+       "KV cache          6 GB",
+       "=users at 0.5 GB     12"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "GPU memory is weights plus KV cache. The cache decides how many users run at once."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Engine",
+   "chapter": "technique",
+   "title": "Do not write your own server",
+   "body": [
+    "**vLLM** and similar engines give continuous batching, paged KV cache, prefix caching, quantisation, LoRA adapters and an OpenAI-style API. A simple Python loop with one request at a time wastes most of the GPU.",
+    "The vLLM paper reports 2 to 4 times more throughput than earlier systems."
+   ],
+   "metrics": {
+    "mem": "24 GB, full",
+    "users": {
+     "value": "12 and more",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Simple loop",
+      "lines": [
+       "users       1",
+       "GPU busy  20%"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "vLLM",
+      "lines": [
+       "users     12+",
+       "GPU busy  85%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata: { name: claims-llm }\nspec:\n  replicas: 2\n  selector: { matchLabels: { app: claims-llm } }\n  template:\n    metadata: { labels: { app: claims-llm } }\n    spec:\n      nodeSelector: { pool: gpu }\n      tolerations:\n        - { key: gpu, operator: Exists, effect: NoSchedule }\n      containers:\n        - name: vllm\n          image: cedar.azurecr.io/vllm:PINNED\n          args: [\"--model\", \"/models/claims-8b\",\n                 \"--max-model-len\", \"8192\",\n                 \"--gpu-memory-utilization\", \"0.9\",\n                 \"--enable-prefix-caching\"]\n          resources: { limits: { nvidia.com/gpu: 1 } }\n          readinessProbe:\n            httpGet: { path: /health, port: 8000 }\n            failureThreshold: 60        # loading takes minutes",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cold start",
+   "chapter": "problem",
+   "title": "A new GPU pod needs 8 minutes",
+   "body": [
+    "New node 4 minutes, image 1, model from storage 3. If you scale when users already wait, it is too late.",
+    "Help: keep minimum 2 replicas, model files on fast disk or in the node image, scale early, and use the hosted model as overflow through the gateway."
+   ],
+   "metrics": {
+    "mem": "24 GB, full",
+    "users": {
+     "value": "wait",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cold start",
+      "lines": [
+       "GPU node    4 min",
+       "image       1 min",
+       "load model  3 min",
+       "=total       8 min"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Signal",
+   "chapter": "technique",
+   "title": "Scale on the queue, not on CPU",
+   "body": [
+    "CPU is quiet while the GPU burns. GPU use is 100% also with few users, because of batching. Good signals: **requests waiting** in vLLM, or KV cache use.",
+    "KEDA reads this number from Prometheus and adds pods."
+   ],
+   "metrics": {
+    "mem": "24 GB, full",
+    "users": {
+     "value": "scales early",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "vLLM",
+      "tags": [
+       {
+        "text": "18 waiting",
+        "tone": "orange"
+       }
+      ]
+     },
+     "k": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "KEDA"
+     },
+     "z": {
+      "type": "zone",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "green",
+      "label": "pods",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 2.2,
+      "y": -3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -5.2,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -2.2,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "m>k": {
+      "from": "m",
+      "to": "k"
+     },
+     "k>z": {
+      "from": "k",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>k",
+       "k>z"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Cheaper?",
+   "chapter": "tradeoff",
+   "title": "Is it cheaper than an API?",
+   "body": [
+    "A GPU costs the same if it works or sleeps. At 80% busy, own hosting can win. At 10% busy, the API wins clearly.",
+    "Add people: patches, driver problems, night calls. Do this math with the real price list, then decide."
+   ],
+   "metrics": {
+    "mem": "paid always",
+    "users": "must be many"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "GPU 80% busy",
+      "lines": [
+       "own  can be cheaper"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "GPU 10% busy",
+      "lines": [
+       "own  much dearer"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Fit, engine, start, signal",
+   "body": [
+    "Weights plus KV cache, a real engine, warm replicas, scale on waiting requests, overflow to hosted model, honest cost math.",
+    "Models are done. Now the platform around them: Azure."
+   ],
+   "metrics": {
+    "mem": "planned",
+    "users": "12 per GPU"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "orange",
+      "size": 0.95,
+      "label": "gateway"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "own model"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "hosted overflow"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you size GPUs for an open model?",
+   "a": "Weights: parameters times bytes. Then KV cache per user times active users, plus about 10 percent overhead. From tokens per second per GPU, measured with a load test, I get the number of replicas, plus one for failure."
+  },
+  {
+   "q": "What metric do you use to autoscale an LLM server?",
+   "a": "Waiting requests or time to first token. Not CPU, and not plain GPU use, since batching keeps it high always. And I keep warm replicas because start takes minutes."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

@@ -1,0 +1,743 @@
+{
+ "title": "Put It on Azure and AKS",
+ "summary": "Minutes 34 to 40: names on the boxes, pods on the nodes, and who runs it.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "az",
+   "label": "Azure parts"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Map the case to Azure",
+   "step": 1
+  },
+  {
+   "text": "The cluster drawing",
+   "step": 2
+  },
+  {
+   "text": "Scaling signals in the case",
+   "step": 3
+  },
+  {
+   "text": "Security in 30 seconds",
+   "step": 4
+  },
+  {
+   "text": "Delivery and operations",
+   "step": 5
+  },
+  {
+   "text": "Close with cost and rollout",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "Microsoft: AKS system node pools",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/use-system-pools"
+  },
+  {
+   "title": "Microsoft: Cluster autoscaler",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler-overview"
+  },
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "Kubernetes: Horizontal Pod Autoscaling",
+   "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+  },
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Microsoft: Optimize Foundry costs",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/optimize-costs"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Names",
+   "chapter": "technique",
+   "title": "Now write the product names",
+   "body": [
+    "Under each box: Front Door with WAF, API Management as API and LLM gateway, AKS for API and workers, Azure AI Search, Foundry model deployments, Service Bus, Blob, PostgreSQL, Cosmos DB, Managed Redis.",
+    "They asked for AKS, it exists already. Good reason. Say it."
+   ],
+   "metrics": {
+    "min": "35",
+    "az": "10"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Box → Azure",
+      "lines": [
+       "entry         Front Door + WAF",
+       "gateway       API Management",
+       "API, workers  AKS",
+       "index         AI Search S1, 3 replicas",
+       "models        Foundry, PTU + standard",
+       "queue         Service Bus",
+       "chats         Cosmos DB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "You already run AKS with a platform team, so I use it. Without that team I would take Container Apps."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Cluster",
+   "chapter": "technique",
+   "title": "Draw the cluster once",
+   "body": [
+    "Three pools: system, API (3 zones), workers on spot machines from zero to 10 nodes. Namespaces: `chat`, `ingest`. No GPU pool, because models are hosted.",
+    "Not more. Nobody wants to see 40 pods on the board."
+   ],
+   "metrics": {
+    "min": "36",
+    "az": "AKS, 3 pools"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "grey",
+      "label": "system",
+      "w": 4.0,
+      "d": 3.0
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "api, 3 zones",
+      "w": 5.0,
+      "d": 4.0
+     },
+     "c": {
+      "type": "zone",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "sand",
+      "label": "workers, spot",
+      "w": 4.0,
+      "d": 4.0
+     },
+     "ap0": {
+      "type": "hex",
+      "x": -3.7,
+      "y": 3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "ap1": {
+      "type": "hex",
+      "x": -5.2,
+      "y": 3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "cp0": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "cp1": {
+      "type": "hex",
+      "x": 2.2,
+      "y": -3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "cp2": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -5.2,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "cp3": {
+      "type": "hex",
+      "x": 3.7,
+      "y": -2.2,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "cp4": {
+      "type": "hex",
+      "x": 5.2,
+      "y": -3.7,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Scaling",
+   "chapter": "technique",
+   "title": "Two scaling signals",
+   "body": [
+    "Chat API: open streams per pod, minimum 3 pods for zones. Workers: queue length by KEDA, from 0, maximum by the **OCR quota**.",
+    "Nodes follow the pods by the cluster autoscaler. For Monday 8:30 a scheduled scale-up, because we know the peak comes."
+   ],
+   "metrics": {
+    "min": "37",
+    "az": {
+     "value": "KEDA + HPA",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "orange",
+      "label": "streams per pod"
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.07,
+      "y": -4.37,
+      "color": "blue",
+      "label": "API pods",
+      "w": 4.0,
+      "d": 3.0
+     },
+     "c": {
+      "type": "gear",
+      "x": -0.75,
+      "y": 5.91,
+      "color": "orange",
+      "label": "queue length"
+     },
+     "d": {
+      "type": "zone",
+      "x": 4.8,
+      "y": 0.36,
+      "color": "sand",
+      "label": "worker pods",
+      "w": 4.0,
+      "d": 3.0
+     },
+     "bp0": {
+      "type": "hex",
+      "x": 0.07,
+      "y": -4.37,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp1": {
+      "type": "hex",
+      "x": -1.43,
+      "y": -4.37,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp2": {
+      "type": "hex",
+      "x": 0.07,
+      "y": -5.87,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "bp3": {
+      "type": "hex",
+      "x": 0.07,
+      "y": -2.87,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "blue"
+     },
+     "dp0": {
+      "type": "hex",
+      "x": 4.8,
+      "y": 0.36,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "dp1": {
+      "type": "hex",
+      "x": 3.3,
+      "y": 0.36,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "dp2": {
+      "type": "hex",
+      "x": 4.8,
+      "y": -1.14,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "dp3": {
+      "type": "hex",
+      "x": 4.8,
+      "y": 1.86,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     },
+     "dp4": {
+      "type": "hex",
+      "x": 6.3,
+      "y": 0.36,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "sand"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Secure",
+   "chapter": "technique",
+   "title": "Private, no passwords",
+   "body": [
+    "All data and model services by private endpoint. Pods use workload identity: chat may read the index, workers may write. One public door. Outgoing traffic by firewall.",
+    "This is 30 seconds of talk. It is expected at senior level, so do not wait to be asked."
+   ],
+   "metrics": {
+    "min": "38",
+    "az": {
+     "value": "private",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "shield",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "orange",
+      "label": "one door"
+     },
+     "z": {
+      "type": "zone",
+      "x": 1.48,
+      "y": -1.48,
+      "color": "blue",
+      "label": "private network",
+      "w": 9.0,
+      "d": 6.0
+     },
+     "a": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "AKS"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 1.24,
+      "y": -4.68,
+      "color": "violet",
+      "label": "search"
+     },
+     "c": {
+      "type": "server",
+      "x": 4.68,
+      "y": -1.24,
+      "color": "teal",
+      "label": "models"
+     }
+    },
+    "links": {
+     "d>a": {
+      "from": "d",
+      "to": "a"
+     },
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>a"
+      ],
+      "kind": "u",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    7
+   ]
+  },
+  {
+   "short": "Ship",
+   "chapter": "technique",
+   "title": "Deploy and run it",
+   "body": [
+    "Bicep for Azure, Helm and GitOps for the cluster. Pipeline with golden set gate. Canary 5%. Long termination grace, so streams finish.",
+    "Dashboard: first word p95, not-found rate, sampled faithfulness, cost per answer, index age, dead letters."
+   ],
+   "metrics": {
+    "min": "39",
+    "az": "pipeline"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "Git"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "golden set"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "5% canary"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "dashboard"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    8,
+    9
+   ]
+  },
+  {
+   "short": "Money",
+   "chapter": "tradeoff",
+   "title": "Give one cost line",
+   "body": [
+    "\"60,000 answers a day at about 1 cent is 600 dollars a day for models, more than all servers together. So I watch tokens, not CPUs. I would check current prices before I promise it.\"",
+    "And a plan: 6 weeks to first 500 users, then by department."
+   ],
+   "metrics": {
+    "min": "40",
+    "az": "cost known"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Per day, example",
+      "lines": [
+       "answers  60,000",
+       "each      $0.01",
+       "=models     $600"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    10
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Real, and possible to run",
+   "body": [
+    "Names with reasons, 3 pools, 2 signals, private with identities, safe delivery, one cost line.",
+    "Five minutes left. The last lesson puts all words together, as you would speak them."
+   ],
+   "metrics": {
+    "min": "40",
+    "az": {
+     "value": "10",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "entry + APIM"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "AKS"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "AI Search"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "Foundry"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How would you deploy this on AKS?",
+   "a": "Three node pools: system, API over three zones, spot workers. API scales on open streams, workers with KEDA on Service Bus from zero, capped by OCR quota. Workload identity, private endpoints, GitOps, canary, long grace for streams."
+  },
+  {
+   "q": "Why not put everything in Foundry?",
+   "a": "For a simple internal bot I would consider it. Here we have own ingestion logic, an AKS team and strict rights, so I use Foundry for models, safety and evaluation, and keep the services on AKS. I can move the agent part later."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

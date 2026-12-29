@@ -1,0 +1,597 @@
+{
+ "title": "Senior Level Stories",
+ "summary": "What 10 years must sound like: decisions, failures, people.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "story",
+   "label": "Story"
+  },
+  {
+   "id": "has",
+   "label": "It has"
+  }
+ ],
+ "legend": [
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why stories matter",
+   "step": 1
+  },
+  {
+   "text": "Structure of a good story",
+   "step": 2
+  },
+  {
+   "text": "The six stories to prepare",
+   "step": 3
+  },
+  {
+   "text": "Tell a failure well",
+   "step": 4
+  },
+  {
+   "text": "Say no with a test",
+   "step": 5
+  },
+  {
+   "text": "Two languages for one result",
+   "step": 6
+  },
+  {
+   "text": "Questions to ask the interviewer",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Chip Huyen: AI Engineering, book resources",
+   "url": "https://github.com/chiphuyen/aie-book"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The other half",
+   "chapter": "insight",
+   "title": "Half of the interview is about you",
+   "body": [
+    "\"Tell me about a project that failed.\" At senior level they do not only buy knowledge. They buy judgement: how you decide, how you say no, how you help others.",
+    "Prepare **six stories**. Your own real ones. Never invent, one follow-up question opens a false story."
+   ],
+   "metrics": {
+    "story": "6",
+    "has": {
+     "value": "real facts",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "you"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "size": 0.95,
+      "label": "6 stories"
+     },
+     "c": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "they"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Shape",
+   "chapter": "technique",
+   "title": "The shape of a story",
+   "body": [
+    "Situation in 2 sentences. The **decision** and the other options. What you did. The **number** after. What you would do differently today. Two minutes in total.",
+    "Most people talk 4 minutes on the situation and forget the decision. The decision is what they want."
+   ],
+   "metrics": {
+    "story": "2 minutes",
+    "has": "decision, number"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "situation",
+      "tags": [
+       "20 s"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "decision",
+      "tags": [
+       "40 s"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "size": 0.8,
+      "label": "action",
+      "tags": [
+       "30 s"
+      ]
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "number",
+      "tags": [
+       "10 s"
+      ]
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "lesson",
+      "tags": [
+       "20 s"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Six",
+   "chapter": "technique",
+   "title": "Which six",
+   "body": [
+    "1. A system you designed, from zero. 2. A failure in production. 3. A time you said **no**. 4. A disagreement with a colleague or boss. 5. Someone you helped to grow. 6. A thing you made much faster or cheaper.",
+    "One story can serve two questions."
+   ],
+   "metrics": {
+    "story": "6 types",
+    "has": "decision, number"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Six stories",
+      "lines": [
+       "1 designed from zero",
+       "2 production failure",
+       "3 I said no",
+       "4 disagreement",
+       "5 helped someone grow",
+       "6 faster or cheaper"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Failure",
+   "chapter": "technique",
+   "title": "The failure story",
+   "body": [
+    "Choose a real one with **your** part in it. \"The index was empty for two hours. The alias switched before the check. My review missed it. We added a count check before each switch, and an alert.\"",
+    "No blame on others, no fake weakness. What changed after it is the main thing."
+   ],
+   "metrics": {
+    "story": "failure",
+    "has": {
+     "value": "own part",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "what broke"
+     },
+     "b": {
+      "type": "person",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "my part"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "the fix"
+     },
+     "d": {
+      "type": "shield",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "never again"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "The example shows only the shape. Use your own incident, with details you can explain."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Say no",
+   "chapter": "technique",
+   "title": "The \"no\" story",
+   "body": [
+    "A boss wanted fine-tuning on all documents. A senior does not only say no. He offers a **small test**: \"two weeks, RAG against a tuned model, on 100 questions. Then we decide by numbers.\"",
+    "People accept a test easier than an opinion."
+   ],
+   "metrics": {
+    "story": "no",
+    "has": "a test"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "wants X"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "2 week test"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "numbers"
+     },
+     "d": {
+      "type": "person",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "decides"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Business",
+   "chapter": "technique",
+   "title": "Speak money and time",
+   "body": [
+    "\"I improved recall from 78 to 91\" is for engineers. \"The team finds the rule in 2 minutes, before it was 12\" is for the manager.",
+    "Prepare each number in both languages. And know who used your system, how many, how often. Many candidates do not know this about their own project!"
+   ],
+   "metrics": {
+    "story": "any",
+    "has": {
+     "value": "both languages",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "For engineers",
+      "lines": [
+       "recall  78 to 91%",
+       "p95     8 to 1.4 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "For managers",
+      "lines": [
+       "search  12 to 2 minutes",
+       "users   3,000 a week"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Your side",
+   "chapter": "technique",
+   "title": "Questions you ask them",
+   "body": [
+    "\"How do you know today that an AI answer is good?\" \"What happened in your last incident?\" \"Who runs the platform at night?\" \"What should be different after my first six months?\"",
+    "These show your level, and you learn if you want the job."
+   ],
+   "metrics": {
+    "story": "-",
+    "has": "your questions"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Ask them",
+      "lines": [
+       "how do you evaluate?",
+       "last incident?",
+       "who is on call?",
+       "first six months?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Six true stories, two minutes each",
+   "body": [
+    "Decision and number in each. Own part in the failure. No with a test. Both languages.",
+    "Write them down tonight, 5 lines each. Then come to the mock interview."
+   ],
+   "metrics": {
+    "story": "6",
+    "has": {
+     "value": "decision + number",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "write 6"
+     },
+     "b": {
+      "type": "person",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "size": 0.95,
+      "label": "tell aloud"
+     },
+     "c": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "cut to 2 minutes"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Tell me about a time you disagreed with a technical decision.",
+   "a": "Use your own story in this shape: what was at stake, both opinions told fairly, the test or data you proposed, who decided, what happened, and what you learned, also if you were wrong."
+  },
+  {
+   "q": "How do you help junior engineers?",
+   "a": "Use a real person and result. Useful points: pair on trace reading, small owned component with your review, design notes before code, and praise in public with correction in private."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

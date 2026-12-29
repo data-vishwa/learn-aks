@@ -1,0 +1,1260 @@
+{
+ "title": "Sequence Diagrams",
+ "summary": "Who calls whom, in which order: draw it in two minutes.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "msg",
+   "label": "Messages"
+  },
+  {
+   "id": "shows",
+   "label": "It shows"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a sequence diagram shows",
+   "step": 1
+  },
+  {
+   "text": "Draw the chat sequence",
+   "step": 2
+  },
+  {
+   "text": "Draw the failure path",
+   "step": 3
+  },
+  {
+   "text": "Draw an async flow",
+   "step": 4
+  },
+  {
+   "text": "Draw human approval",
+   "step": 5
+  },
+  {
+   "text": "Limits for a good diagram",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  }
+ ],
+ "steps": [
+  {
+   "short": "When",
+   "chapter": "technique",
+   "title": "When the order matters",
+   "body": [
+    "HLD shows parts. A **sequence diagram** shows time: top to bottom, who speaks to whom. Use it for: streaming, login, approval, retry, async upload.",
+    "Participants on top, a line down from each, arrows between."
+   ],
+   "metrics": {
+    "msg": "1",
+    "shows": "order"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -7.2,
+      "y": -0.54,
+      "color": "blue",
+      "label": "user",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -3.87,
+      "y": -3.87,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "server",
+      "x": -0.54,
+      "y": -7.2,
+      "color": "teal",
+      "label": "model",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -5.308,
+      "y": 1.352,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -1.978,
+      "y": -1.978,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "question"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Chat flow",
+   "chapter": "technique",
+   "title": "The chat request",
+   "body": [
+    "User asks. API gets chunks from search, with the user's groups. API sends the prompt to the model. Tokens come back, and go to the user while they arrive.",
+    "Ask yourself: at which arrow does the user see the first word?"
+   ],
+   "metrics": {
+    "msg": "5",
+    "shows": "the happy path"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "user",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "sphere",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "violet",
+      "label": "search",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "server",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "teal",
+      "label": "model",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -2.224,
+      "y": 1.106,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 2.525,
+      "y": -0.805,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m33": {
+      "type": "tile",
+      "x": 7.274,
+      "y": -2.716,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m43": {
+      "type": "tile",
+      "x": 8.693,
+      "y": -1.297,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m40": {
+      "type": "tile",
+      "x": -1.297,
+      "y": 8.693,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "question"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m11>m12": {
+      "from": "m11",
+      "to": "m12",
+      "label": "search + groups"
+     },
+     "m12>m22": {
+      "from": "m12",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m11>m21": {
+      "from": "m11",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m22>m21": {
+      "from": "m22",
+      "to": "m21",
+      "label": "5 chunks"
+     },
+     "m21>m31": {
+      "from": "m21",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "h3>m33": {
+      "from": "h3",
+      "to": "m33",
+      "style": "dashed"
+     },
+     "m31>m33": {
+      "from": "m31",
+      "to": "m33",
+      "label": "prompt"
+     },
+     "m33>m43": {
+      "from": "m33",
+      "to": "m43",
+      "style": "dashed"
+     },
+     "m00>m40": {
+      "from": "m00",
+      "to": "m40",
+      "style": "dashed"
+     },
+     "m43>m40": {
+      "from": "m43",
+      "to": "m40",
+      "label": "tokens stream"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m12"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m22>m21"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m31>m33"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m43>m40"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Failure",
+   "chapter": "technique",
+   "title": "Now the unhappy path",
+   "body": [
+    "Same drawing, model 1 gives 429. API asks model 2, and the user only waits a bit longer. Showing the **failure** without being asked is a strong moment.",
+    "Mark the timeouts on the arrows: \"2 s\"."
+   ],
+   "metrics": {
+    "msg": "5",
+    "shows": {
+     "value": "fallback",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "user",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "shield",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "orange",
+      "label": "gateway",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "server",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "red",
+      "label": "model 1",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "server",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "teal",
+      "label": "model 2",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -2.224,
+      "y": 1.106,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "red",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 2.525,
+      "y": -0.805,
+      "color": "red",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m33": {
+      "type": "tile",
+      "x": 7.274,
+      "y": -2.716,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m43": {
+      "type": "tile",
+      "x": 8.693,
+      "y": -1.297,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m40": {
+      "type": "tile",
+      "x": -1.297,
+      "y": 8.693,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "question"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m11>m12": {
+      "from": "m11",
+      "to": "m12",
+      "label": "prompt"
+     },
+     "m12>m22": {
+      "from": "m12",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m11>m21": {
+      "from": "m11",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m22>m21": {
+      "from": "m22",
+      "to": "m21",
+      "label": "429"
+     },
+     "m21>m31": {
+      "from": "m21",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "h3>m33": {
+      "from": "h3",
+      "to": "m33",
+      "style": "dashed"
+     },
+     "m31>m33": {
+      "from": "m31",
+      "to": "m33",
+      "label": "same prompt"
+     },
+     "m33>m43": {
+      "from": "m33",
+      "to": "m43",
+      "style": "dashed"
+     },
+     "m00>m40": {
+      "from": "m00",
+      "to": "m40",
+      "style": "dashed"
+     },
+     "m43>m40": {
+      "from": "m43",
+      "to": "m40",
+      "label": "tokens stream"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m12"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m22>m21"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m31>m33"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m43>m40"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "That was the happy path. Let me show what happens when the model is overloaded."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Async",
+   "chapter": "technique",
+   "title": "Async: the user does not wait",
+   "body": [
+    "Upload a document: API saves the file, puts a message, and answers **202 accepted** with a job id at once. The worker works later. The user gets a push or asks for the status.",
+    "The important point: the answer comes **before** the work."
+   ],
+   "metrics": {
+    "msg": "5",
+    "shows": "async work"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "user",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "cylinder",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "orange",
+      "label": "queue",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "gear",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "sand",
+      "label": "worker",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -2.224,
+      "y": 1.106,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m20": {
+      "type": "tile",
+      "x": -4.135,
+      "y": 5.855,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m32": {
+      "type": "tile",
+      "x": 3.944,
+      "y": 0.614,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m33": {
+      "type": "tile",
+      "x": 7.274,
+      "y": -2.716,
+      "color": "sand",
+      "size": 0.22
+     },
+     "m43": {
+      "type": "tile",
+      "x": 8.693,
+      "y": -1.297,
+      "color": "sand",
+      "size": 0.22
+     },
+     "m40": {
+      "type": "tile",
+      "x": -1.297,
+      "y": 8.693,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "upload"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m11>m12": {
+      "from": "m11",
+      "to": "m12",
+      "label": "job 77"
+     },
+     "m11>m21": {
+      "from": "m11",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m00>m20": {
+      "from": "m00",
+      "to": "m20",
+      "style": "dashed"
+     },
+     "m21>m20": {
+      "from": "m21",
+      "to": "m20",
+      "label": "202, job 77"
+     },
+     "m12>m32": {
+      "from": "m12",
+      "to": "m32",
+      "style": "dashed"
+     },
+     "h3>m33": {
+      "from": "h3",
+      "to": "m33",
+      "style": "dashed"
+     },
+     "m32>m33": {
+      "from": "m32",
+      "to": "m33",
+      "label": "job 77"
+     },
+     "m33>m43": {
+      "from": "m33",
+      "to": "m43",
+      "style": "dashed"
+     },
+     "m20>m40": {
+      "from": "m20",
+      "to": "m40",
+      "style": "dashed"
+     },
+     "m43>m40": {
+      "from": "m43",
+      "to": "m40",
+      "label": "ready"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m12"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m21>m20"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m32>m33"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m43>m40"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Approval",
+   "chapter": "technique",
+   "title": "Approval: a long pause",
+   "body": [
+    "Agent wants to pay. It saves its state and **ends**. Hours later the manager clicks yes, the state is loaded, and the payment runs with an idempotency key.",
+    "Write \"hours\" on the line. Nobody should think a thread waits there."
+   ],
+   "metrics": {
+    "msg": "5",
+    "shows": "human step"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "server",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "teal",
+      "label": "agent",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "cylinder",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "green",
+      "label": "state",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "person",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "blue",
+      "label": "manager",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "gear",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "orange",
+      "label": "payment",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "green",
+      "size": 0.22
+     },
+     "m10": {
+      "type": "tile",
+      "x": -5.554,
+      "y": 4.436,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 2.525,
+      "y": -0.805,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "green",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "green",
+      "size": 0.22
+     },
+     "m30": {
+      "type": "tile",
+      "x": -2.716,
+      "y": 7.274,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m40": {
+      "type": "tile",
+      "x": -1.297,
+      "y": 8.693,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m43": {
+      "type": "tile",
+      "x": 8.693,
+      "y": -1.297,
+      "color": "orange",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "save"
+     },
+     "m00>m10": {
+      "from": "m00",
+      "to": "m10",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m10>m12": {
+      "from": "m10",
+      "to": "m12",
+      "label": "approve 4,200?"
+     },
+     "m12>m22": {
+      "from": "m12",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m01>m21": {
+      "from": "m01",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m22>m21": {
+      "from": "m22",
+      "to": "m21",
+      "label": "yes, hours later"
+     },
+     "m21>m31": {
+      "from": "m21",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "m10>m30": {
+      "from": "m10",
+      "to": "m30",
+      "style": "dashed"
+     },
+     "m31>m30": {
+      "from": "m31",
+      "to": "m30",
+      "label": "load"
+     },
+     "m30>m40": {
+      "from": "m30",
+      "to": "m40",
+      "style": "dashed"
+     },
+     "h3>m43": {
+      "from": "h3",
+      "to": "m43",
+      "style": "dashed"
+     },
+     "m40>m43": {
+      "from": "m40",
+      "to": "m43",
+      "label": "pay, key 88"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m10>m12"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m22>m21"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m31>m30"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m40>m43"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Rules",
+   "chapter": "tradeoff",
+   "title": "Keep it readable",
+   "body": [
+    "Maximum 5 participants and about 8 arrows. More? Split in two drawings. Leave out logging and health checks.",
+    "It takes time to draw, so use it **once or twice** in an interview, for the flow with the highest risk."
+   ],
+   "metrics": {
+    "msg": "max 8",
+    "shows": "human step"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Limits",
+      "lines": [
+       "participants   5",
+       "arrows         8",
+       "per interview  1 or 2",
+       "label every arrow"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Top to bottom, label each arrow",
+   "body": [
+    "Happy path, failure path, async, approval. These four cover nearly every AI system question.",
+    "Next: what exactly is on these arrows? API and data model."
+   ],
+   "metrics": {
+    "msg": "clear",
+    "shows": {
+     "value": "time",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "happy path"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "failure"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "async"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "approval"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Draw the sequence of a RAG question with streaming.",
+   "a": "User to API with token. API loads history, calls retrieval with the user's groups, gets chunks, sends the prompt through the gateway to the model, streams tokens back by SSE, then saves the turn and sends the trace in the background."
+  },
+  {
+   "q": "When do you prefer a sequence diagram over an HLD?",
+   "a": "When order, waiting or failure is the topic: streaming, fallback, async jobs, human approval, login. HLD shows structure, sequence shows time."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

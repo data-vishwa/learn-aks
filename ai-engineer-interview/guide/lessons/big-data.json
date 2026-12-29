@@ -1,0 +1,771 @@
+{
+ "title": "Millions of Documents",
+ "summary": "What breaks when 1,000 files become 1 million, and how to load them.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "docs",
+   "label": "Documents"
+  },
+  {
+   "id": "time",
+   "label": "Load time"
+  },
+  {
+   "id": "limit",
+   "label": "Bottleneck"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why scripts do not scale",
+   "step": 1
+  },
+  {
+   "text": "Throughput calculation",
+   "step": 2
+  },
+  {
+   "text": "Decouple the steps",
+   "step": 3
+  },
+  {
+   "text": "Find the real bottleneck",
+   "step": 4
+  },
+  {
+   "text": "Batching and quota split",
+   "step": 5
+  },
+  {
+   "text": "Resumable processing",
+   "step": 6
+  },
+  {
+   "text": "Partitions versus replicas",
+   "step": 7
+  },
+  {
+   "text": "Load by priority",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Optimize Foundry costs",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/optimize-costs"
+  },
+  {
+   "title": "Microsoft: Model deployment types",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Search capacity planning",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-capacity-planning"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  }
+ ],
+ "steps": [
+  {
+   "short": "It worked",
+   "chapter": "problem",
+   "title": "The demo took one hour",
+   "body": [
+    "1,000 files, one Python script, one hour. The boss says: now 1 million. Same script would need 1,000 hours, that is 42 days.",
+    "And on day 12 it stops at a broken file and starts from zero."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": {
+     "value": "42 days",
+     "tone": "bad"
+    },
+    "limit": "one worker"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "1M files"
+     },
+     "b": {
+      "type": "person",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "one script"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Do the math",
+   "chapter": "technique",
+   "title": "Count before you build",
+   "body": [
+    "1 million files × 10 pages = 10 million pages. In 7 days: about 17 pages every second. Then × 3 chunks per page = 30 million chunks to embed.",
+    "Now you know the speed that each step must reach. The slowest step decides the date."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": "7 days goal",
+    "limit": {
+     "value": "known now",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Target: 7 days",
+      "lines": [
+       "pages              10,000,000",
+       "per second                 17",
+       "chunks             30,000,000",
+       "=embeds per second          50"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Let me do quick math first, so I know which step is the bottleneck."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Queues",
+   "chapter": "technique",
+   "title": "A queue between each step",
+   "body": [
+    "Parse, chunk, embed and index are separate workers with a queue between. Parse is slow? Add only parse workers. Embed is down? Messages wait and nothing is lost.",
+    "Each message is small: a file id, never the file itself."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": "7 days",
+    "limit": {
+     "value": "each step alone",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "label": "parse"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "label": "queue"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "embed"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "sand",
+      "label": "queue"
+     },
+     "c": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>q": {
+      "from": "a",
+      "to": "q"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "b>r": {
+      "from": "b",
+      "to": "r"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>q",
+       "q>b",
+       "b>r",
+       "r>c"
+      ],
+      "kind": "d",
+      "rate": 1.4
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Real limit",
+   "chapter": "problem",
+   "title": "50 workers, same speed",
+   "body": [
+    "You start 50 embed workers. Speed does not change, but errors 429 come. The limit is not your computers, it is the **quota** of the model service.",
+    "Scaling workers above the quota only creates retries. Match workers to quota."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": "7 days",
+    "limit": {
+     "value": "API quota",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "teal",
+      "label": "50 workers",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -2.96,
+      "y": 2.96,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -4.46,
+      "y": 2.96,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -2.96,
+      "y": 1.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -2.96,
+      "y": 4.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -1.46,
+      "y": 2.96,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -4.46,
+      "y": 1.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": -1.46,
+      "y": 4.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -4.46,
+      "y": 4.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": -1.46,
+      "y": 1.46,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "m": {
+      "type": "server",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "red",
+      "label": "embedding API",
+      "tags": [
+       {
+        "text": "429 too many",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "z>m": {
+      "from": "z",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>m"
+      ],
+      "kind": "x",
+      "rate": 2.4
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Batch",
+   "chapter": "technique",
+   "title": "Send many in one call",
+   "body": [
+    "Embed 100 or more texts per call. For the first big load use a **batch** mode where you wait hours but pay less, if your model offers it. Ask for more quota weeks before.",
+    "And limit speed on your side, so live users still have quota."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": {
+     "value": "5 days",
+     "tone": "good"
+    },
+    "limit": "quota, used well"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "100 texts"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "one call"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "100 vectors"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "The first load and live users share the same quota. Give the load its own deployment, or the chat dies on day one."
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Resume",
+   "chapter": "technique",
+   "title": "Remember every file's state",
+   "body": [
+    "One row per file: received, parsed, embedded, indexed, failed, and why. After a crash, continue with rows which are not done.",
+    "This table also answers the boss's daily question: \"how much is finished?\""
+   ],
+   "metrics": {
+    "docs": "73% done",
+    "time": "day 4 of 5",
+    "limit": "quota, used well"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "State table",
+      "lines": [
+       "indexed    731,204",
+       "in work      1,840",
+       "failed       9,120",
+       "waiting    257,836",
+       "=total    1,000,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Index size",
+   "chapter": "technique",
+   "title": "Can one index hold it?",
+   "body": [
+    "30 million chunks × 1,024 numbers × 1 byte (int8) is about 31 GB, plus graph. On Azure AI Search S1, one partition gives 35 GB vector quota. So 1 partition is tight, take 2.",
+    "**Partitions** hold more data. **Replicas** serve more questions and give availability."
+   ],
+   "metrics": {
+    "docs": "30M chunks",
+    "time": "day 4 of 5",
+    "limit": "memory"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.94,
+      "y": 0.5,
+      "color": "violet",
+      "label": "partition 1"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.5,
+      "y": -3.94,
+      "color": "violet",
+      "label": "partition 2"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.36,
+      "y": 4.8,
+      "color": "grey",
+      "label": "replica"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.8,
+      "y": 0.36,
+      "color": "grey",
+      "label": "replica"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "more data"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c",
+      "label": "more users"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    7,
+    8
+   ]
+  },
+  {
+   "short": "Less is more",
+   "chapter": "tradeoff",
+   "title": "Do you need all of them?",
+   "body": [
+    "Ask: which of the 1 million are ever read? Often 10% gives 90% of the answers. Load the important ones first, users start in week one.",
+    "Old archive can wait, or go to a cheaper index. Less documents also means less noise in search."
+   ],
+   "metrics": {
+    "docs": {
+     "value": "100,000 first",
+     "tone": "good"
+    },
+    "time": {
+     "value": "1 day",
+     "tone": "good"
+    },
+    "limit": "memory"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "green",
+      "label": "100k active",
+      "tags": [
+       {
+        "text": "load first",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "grey",
+      "label": "900k archive",
+      "tags": [
+       "later"
+      ]
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Users start",
+      "lines": [
+       "week 1, not week 6"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    9
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Math, queues, quota, state",
+   "body": [
+    "Count the speed, separate steps with queues, respect the quota, batch calls, keep state per file, load important documents first.",
+    "Data side is ready. Now we make the answer side fast and correct."
+   ],
+   "metrics": {
+    "docs": "1,000,000",
+    "time": "5 days",
+    "limit": "quota"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "files"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queues"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "workers"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    7
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How would you ingest one million PDFs?",
+   "a": "First math: pages per second needed. Then stateless workers per step with queues between, autoscaled on queue length, a state table for resume, dead letters, batch embedding with separate quota, and priority order so active documents come first."
+  },
+  {
+   "q": "You add workers but it does not get faster. Why?",
+   "a": "The bottleneck is somewhere else, mostly the model quota or the search service write limit. I look at queue length before each step: the one that grows shows the slow step."
+  },
+  {
+   "q": "Partitions or replicas?",
+   "a": "Partitions when data does not fit or indexing is slow. Replicas when there are many queries or I need the SLA. On Azure AI Search two replicas for query SLA, three for query and indexing."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, sizes, scores and timings are made up for teaching"
+}

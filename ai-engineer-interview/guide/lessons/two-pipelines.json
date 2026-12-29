@@ -1,0 +1,694 @@
+{
+ "title": "The Two Pipelines",
+ "summary": "Offline ingestion and online answering: the first picture to draw in any RAG interview.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "off",
+   "label": "Offline"
+  },
+  {
+   "id": "on",
+   "label": "Online"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The first line of your diagram",
+   "step": 1
+  },
+  {
+   "text": "The six ingestion boxes",
+   "step": 2
+  },
+  {
+   "text": "The six query boxes",
+   "step": 3
+  },
+  {
+   "text": "Why the split is useful",
+   "step": 4
+  },
+  {
+   "text": "What a DAG is and when to use it",
+   "step": 5
+  },
+  {
+   "text": "Queue versus DAG",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Split first",
+   "chapter": "technique",
+   "title": "Draw one line across the board",
+   "body": [
+    "A RAG system is two systems. **Ingestion** runs in background: files become an index. **Query** runs when a user asks.",
+    "They have different speed, different failures and different scaling. Say this first, and your drawing is already clean."
+   ],
+   "metrics": {
+    "off": "minutes to hours",
+    "on": "seconds"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "zone",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "sand",
+      "label": "offline: ingestion",
+      "w": 16.0,
+      "d": 3.0
+     },
+     "b": {
+      "type": "zone",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "blue",
+      "label": "online: question",
+      "w": 16.0,
+      "d": 3.0
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 0.215,
+      "y": 0.215,
+      "color": "violet",
+      "label": "index"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I will split this in two paths: an offline path that builds the index, and an online path that answers. Let me start with the offline one."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Offline",
+   "chapter": "technique",
+   "title": "Ingestion: six boxes",
+   "body": [
+    "**Collect** files from the source. **Parse** them to clean text. **Chunk** in passages. **Enrich** with title, date, permissions. **Embed**. **Index**.",
+    "Slow is OK here. Losing a document silently is not OK."
+   ],
+   "metrics": {
+    "off": "6 boxes",
+    "on": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "collect"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.886,
+      "y": 2.886,
+      "color": "orange",
+      "size": 0.8,
+      "label": "parse"
+     },
+     "c": {
+      "type": "papers",
+      "x": -0.962,
+      "y": 0.962,
+      "color": "sand",
+      "size": 0.8,
+      "label": "chunk"
+     },
+     "d": {
+      "type": "gear",
+      "x": 0.962,
+      "y": -0.962,
+      "color": "teal",
+      "size": 0.8,
+      "label": "enrich"
+     },
+     "e": {
+      "type": "sphere",
+      "x": 2.886,
+      "y": -2.886,
+      "color": "violet",
+      "size": 0.8,
+      "label": "embed"
+     },
+     "f": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     },
+     "e>f": {
+      "from": "e",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e",
+       "e>f"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Online",
+   "chapter": "technique",
+   "title": "Query: six boxes",
+   "body": [
+    "**Check** user and input. **Rewrite** the question if needed. **Retrieve** maybe 50 candidates. **Rerank** and keep the best 5. **Generate** with citations. **Log** everything.",
+    "Here every 100 ms counts, because a person is waiting."
+   ],
+   "metrics": {
+    "off": "6 boxes",
+    "on": "6 boxes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "check"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.886,
+      "y": 2.886,
+      "color": "blue",
+      "size": 0.8,
+      "label": "rewrite"
+     },
+     "c": {
+      "type": "sphere",
+      "x": -0.962,
+      "y": 0.962,
+      "color": "violet",
+      "size": 0.8,
+      "label": "retrieve"
+     },
+     "d": {
+      "type": "funnel",
+      "x": 0.962,
+      "y": -0.962,
+      "color": "orange",
+      "size": 0.8,
+      "label": "rerank"
+     },
+     "e": {
+      "type": "server",
+      "x": 2.886,
+      "y": -2.886,
+      "color": "teal",
+      "size": 0.8,
+      "label": "generate"
+     },
+     "f": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "log"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     },
+     "e>f": {
+      "from": "e",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e",
+       "e>f"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "They meet",
+   "chapter": "insight",
+   "title": "They meet only at the index",
+   "body": [
+    "The index is the contract between both sides. Ingestion may be down for one hour and users can still ask. Users may be 10 times more and ingestion does not care.",
+    "But both sides must use the **same embedding model** and the same text cleaning. If not, search quietly gets bad."
+   ],
+   "metrics": {
+    "off": "can stop",
+    "on": {
+     "value": "keeps running",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.62,
+      "y": 2.04,
+      "color": "sand",
+      "label": "ingestion"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "index",
+      "tags": [
+       {
+        "text": "same embedding model",
+        "tone": "orange"
+       }
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 4.62,
+      "y": -2.04,
+      "color": "blue",
+      "label": "query API"
+     }
+    },
+    "links": {
+     "a>i": {
+      "from": "a",
+      "to": "i"
+     },
+     "i>b": {
+      "from": "i",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>i"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "i>b"
+      ],
+      "kind": "v",
+      "rate": 0.9
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Orchestrate",
+   "chapter": "technique",
+   "title": "Ingestion needs a boss",
+   "body": [
+    "Someone must start the job, retry failures and show what ran. Simple case: a queue with workers. Many dependent steps, schedules and re-runs: a **DAG** in a tool like Airflow or Azure Data Factory.",
+    "A DAG is only a list of tasks with arrows and no circles."
+   ],
+   "metrics": {
+    "off": {
+     "value": "visible, can re-run",
+     "tone": "good"
+    },
+    "on": "keeps running"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "gear",
+      "x": -3.01,
+      "y": -3.01,
+      "color": "orange",
+      "label": "scheduler"
+     },
+     "a": {
+      "type": "tile",
+      "x": -2.84,
+      "y": 4.56,
+      "color": "sand",
+      "label": "fetch"
+     },
+     "b": {
+      "type": "tile",
+      "x": -0.25,
+      "y": 1.97,
+      "color": "sand",
+      "label": "parse"
+     },
+     "c": {
+      "type": "tile",
+      "x": 2.34,
+      "y": -0.62,
+      "color": "sand",
+      "label": "chunk"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.93,
+      "y": -3.21,
+      "color": "violet",
+      "label": "index"
+     }
+    },
+    "links": {
+     "d>a": {
+      "from": "d",
+      "to": "a",
+      "label": "starts"
+     },
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>e": {
+      "from": "c",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "d>a"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "code": "# Airflow 3: daily ingestion\nfrom airflow.sdk import dag, task\n\n@dag(schedule=\"0 2 * * *\", catchup=False)\ndef cedar_ingest():\n    @task(retries=3)\n    def changed_files():            # only new or changed\n        return list_changes(since=last_watermark())\n\n    @task(retries=3, max_active_tis_per_dag=20)\n    def process(path):              # one task per file\n        return index(embed(chunk(parse(path))))\n\n    process.expand(path=changed_files())\n\ncedar_ingest()",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Queue or DAG",
+   "chapter": "tradeoff",
+   "title": "Queue or DAG?",
+   "body": [
+    "**Queue**: file arrives, worker takes it. Fresh in minutes and scales easily. Harder to see the full history.",
+    "**DAG**: good view, re-run for one day, good for nightly loads. Not made for one million tiny tasks. Many teams use both: DAG for full loads, queue for live changes."
+   ],
+   "metrics": {
+    "off": "choose by freshness",
+    "on": "keeps running"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Queue",
+      "lines": [
+       "fresh    minutes",
+       "scale    very easy",
+       "history  build it"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "DAG",
+      "lines": [
+       "fresh    per run",
+       "scale    batches",
+       "history  built in"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Two paths, one index",
+   "body": [
+    "Offline builds, online answers, index is between them. Each path has six boxes, and the next lessons open these boxes one by one.",
+    "If you remember only one picture from Part 1, take this."
+   ],
+   "metrics": {
+    "off": "6 boxes",
+    "on": "6 boxes"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "sand",
+      "size": 0.95,
+      "label": "files"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "orange",
+      "size": 0.95,
+      "label": "parse + chunk"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "violet",
+      "size": 0.95,
+      "label": "embed"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 6.29,
+      "y": -6.29,
+      "color": "violet",
+      "label": "index"
+     },
+     "q": {
+      "type": "person",
+      "x": -1.18,
+      "y": 5.48,
+      "color": "blue",
+      "size": 0.95,
+      "label": "user"
+     },
+     "r": {
+      "type": "sphere",
+      "x": 2.15,
+      "y": 2.15,
+      "color": "blue",
+      "size": 0.95,
+      "label": "retrieve"
+     },
+     "g": {
+      "type": "server",
+      "x": 5.48,
+      "y": -1.18,
+      "color": "teal",
+      "size": 0.95,
+      "label": "generate"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>i": {
+      "from": "c",
+      "to": "i"
+     },
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>g": {
+      "from": "r",
+      "to": "g"
+     },
+     "i>g": {
+      "from": "i",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "q>r",
+       "r>g"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>i"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Draw a basic RAG system.",
+   "a": "I draw a line: offline on top, online below, index in the middle. Offline: collect, parse, chunk, enrich, embed, index. Online: check, rewrite, retrieve, rerank, generate, log. Then I ask which part you want to go deep on."
+  },
+  {
+   "q": "Why separate ingestion from the query API?",
+   "a": "Different load and different failure. A big file load must not slow the users, and I scale workers by queue length but the API by requests. Also I can deploy them separately."
+  },
+  {
+   "q": "Airflow or a queue with workers?",
+   "a": "If freshness is minutes and events arrive any time, queue. If there are nightly loads with dependencies and backfills, Airflow. For large systems I use Airflow to plan and the queue to do the heavy work."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

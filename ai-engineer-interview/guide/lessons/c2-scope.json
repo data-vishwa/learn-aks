@@ -1,0 +1,366 @@
+{
+ "title": "What Mobile Changes",
+ "summary": "Case 2: a native mobile app with an AI chatbot, 50,000 users and 1 million PDFs. Minutes 0 to 9.",
+ "minutes": 6,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "board",
+   "label": "On the board"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "See what is really new",
+   "step": 1
+  },
+  {
+   "text": "Mobile questions",
+   "step": 2
+  },
+  {
+   "text": "Load for case 2",
+   "step": 3
+  },
+  {
+   "text": "Size for one million PDFs",
+   "step": 4
+  },
+  {
+   "text": "Name the new hard parts",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The task",
+   "chapter": "setup",
+   "title": "\"A native mobile app with an AI chatbot. 50,000 users, 1 million PDFs\"",
+   "body": [
+    "Your head says: same as case 1, only bigger. Half true. The backend is a cousin of case 1. But **the phone** and **the size** bring new problems.",
+    "Say this, and the interviewer sees that you reuse and do not start from zero."
+   ],
+   "metrics": {
+    "min": "0",
+    "board": "empty"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "building",
+      "x": -3.82,
+      "y": 2.1,
+      "color": "blue",
+      "label": "mobile app",
+      "size": 0.8
+     },
+     "b": {
+      "type": "papers",
+      "x": 2.1,
+      "y": -3.82,
+      "color": "sand",
+      "label": "1 million PDFs"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "New here",
+      "lines": [
+       "the phone",
+       "the size"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The core is a RAG backend. What is different here is the phone: bad network, small screen, app versions. And ten times more documents."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Ask",
+   "chapter": "technique",
+   "title": "Questions for mobile",
+   "body": [
+    "Who: field technicians, repairing machines. Where: basements, bad network. iOS **and** Android. Must it work offline? Photos from the camera? Push messages? Company phones or private ones?",
+    "Answers: weak network yes, full offline no, photos yes, private phones."
+   ],
+   "metrics": {
+    "min": "4",
+    "board": "needs"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Phone",
+      "lines": [
+       "iOS + Android",
+       "weak network",
+       "camera photos",
+       "private phones"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Documents",
+      "lines": [
+       "1M PDF manuals",
+       "drawings, tables",
+       "by machine model",
+       "2,000 new a day"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Count users",
+   "chapter": "technique",
+   "title": "Users: the same math",
+   "body": [
+    "50,000 users, 40% active, 6 questions: 120,000 a day. Peak hour 15% × 2: 600 a minute, **10 a second**. × 6 seconds = 60 streams together.",
+    "Tokens: 600 × 3,500 = 2.1 million a minute. More than case 1, because drawings and photos cost tokens too."
+   ],
+   "metrics": {
+    "min": "6",
+    "board": "needs, users"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → result",
+      "lines": [
+       "40% × 6     120,000 a day",
+       "peak        600 a minute",
+       "per second  10",
+       "streams     60",
+       "=tokens      2.1M a minute"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Count files",
+   "chapter": "technique",
+   "title": "Documents: here it gets big",
+   "body": [
+    "1 million × 10 pages = 10 million pages. × 3 = **30 million chunks**. With 1,024 numbers in int8: 31 GB of vectors, plus graph. Files: 2 TB.",
+    "First load in 14 days: 10 million / 1.2 million seconds = about **8 pages per second**, day and night."
+   ],
+   "metrics": {
+    "min": "8",
+    "board": {
+     "value": "needs, users, files",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → result",
+      "lines": [
+       "pages          10 million",
+       "chunks         30 million",
+       "vectors, int8  31 GB",
+       "files          2 TB",
+       "=14 days        8 pages a second"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Hard parts",
+   "chapter": "insight",
+   "title": "Three hard parts, others than before",
+   "body": [
+    "**1. The weak network**: the answer must survive a lost connection. **2. The big load**: 10 million pages, OCR quota and money. **3. Finding the right manual**: 1 million similar documents, \"pump P-200\" against \"pump P-200B\".",
+    "Write them on the right side of the board."
+   ],
+   "metrics": {
+    "min": "9",
+    "board": {
+     "value": "3 hard parts",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "red",
+      "label": "weak network"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "10M pages"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "label": "similar manuals"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The hard parts are the unstable connection, the size of the first load, and finding the right manual among very similar ones."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Reuse, then show what is new",
+   "body": [
+    "Same questions, mobile questions, same math, bigger numbers, three new hard parts.",
+    "Start with the side nobody else will draw well: the phone."
+   ],
+   "metrics": {
+    "min": "9",
+    "board": "ready"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "questions"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "numbers"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "hard parts"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "draw the phone"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How is a mobile AI chatbot different from a web one?",
+   "a": "The network breaks, the app goes to background, old versions live for months, no secrets may be in the app, screen is small, battery and data matter. So resumable answers, push, versioned API and a thin client."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

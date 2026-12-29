@@ -1,0 +1,444 @@
+{
+ "title": "Trade-off Questions",
+ "summary": "Sixteen \"why not\" questions, and a way to answer any of them.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "side",
+   "label": "Two sides"
+  },
+  {
+   "id": "pick",
+   "label": "You pick"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The answer form",
+   "step": 1
+  },
+  {
+   "text": "Search trade-offs",
+   "step": 2
+  },
+  {
+   "text": "Model trade-offs",
+   "step": 3
+  },
+  {
+   "text": "Agent trade-offs",
+   "step": 4
+  },
+  {
+   "text": "Platform trade-offs",
+   "step": 5
+  },
+  {
+   "text": "Avoid weak answers",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Training in Foundry",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+   "title": "Anthropic: Building effective agents",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The form",
+   "chapter": "technique",
+   "title": "One form for all",
+   "body": [
+    "Four short sentences. **It depends on** one fact. **A is better when**... **B is better when**... **Here I take** A, because... and **I would change when**...",
+    "This is not hiding. You decide, and show the point where you would decide differently."
+   ],
+   "metrics": {
+    "side": "clear",
+    "pick": {
+     "value": "always",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "depends on"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "A when"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "B when"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "here I take"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "change when"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "It depends mainly on one thing. In this case I take A, and I would switch to B when that number passes this limit."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Search",
+   "chapter": "technique",
+   "title": "Search questions",
+   "body": [
+    "**Hybrid or vector only?** Hybrid, if people use codes or names. **pgvector or AI Search?** pgvector up to some hundred thousand chunks when Postgres is there already. **Big or small chunks?** Small to find, parent to read.",
+    "**Rerank always?** No, if the first results are clearly good or time is very short."
+   ],
+   "metrics": {
+    "side": "search",
+    "pick": "by one fact"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Question → decided by",
+      "lines": [
+       "hybrid?      codes in questions",
+       "pgvector?    size, what exists",
+       "chunk size?  test set",
+       "rerank?      gain against 200 ms"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Models",
+   "chapter": "technique",
+   "title": "Model questions",
+   "body": [
+    "**Big model or small?** Smallest that passes your test. **RAG or long context?** Long context for one document, RAG for a library. **Fine-tune or prompt?** Prompt first, tune for narrow high volume. **API or own GPU?** Own only if busy most of the time or law demands it."
+   ],
+   "metrics": {
+    "side": "models",
+    "pick": "by one fact"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Question → decided by",
+      "lines": [
+       "size?          test set, cost",
+       "long context?  how many documents",
+       "fine-tune?     volume, stability",
+       "own GPU?       busy hours, law"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Agents",
+   "chapter": "technique",
+   "title": "Agent questions",
+   "body": [
+    "**Workflow or agent?** Workflow if you can draw the steps now. **One or many agents?** One, until rights or context force a split. **MCP or function?** MCP when several apps share it. **LangGraph or Agent Framework?** What the team knows, and .NET or Python."
+   ],
+   "metrics": {
+    "side": "agents",
+    "pick": "by one fact"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Question → decided by",
+      "lines": [
+       "agent?        steps known?",
+       "many agents?  rights, context",
+       "MCP?          how many apps",
+       "framework?    the team"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Platform",
+   "chapter": "technique",
+   "title": "Platform questions",
+   "body": [
+    "**AKS or Container Apps?** AKS with a team for it. **Queue or DAG?** Queue for live, DAG for backfill. **One index or many?** One with filters, separate for hard isolation. **Second region now?** Only if the business accepts to pay for it: show both prices."
+   ],
+   "metrics": {
+    "side": "platform",
+    "pick": "by one fact"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Question → decided by",
+      "lines": [
+       "AKS?            who operates it",
+       "DAG?            live or batch",
+       "many indexes?   isolation",
+       "second region?  cost of downtime"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    7,
+    8
+   ]
+  },
+  {
+   "short": "Mistake",
+   "chapter": "problem",
+   "title": "Two bad ways to answer",
+   "body": [
+    "**\"It depends\"** and then silence: you hide. **\"Always X\"**: you did not see enough projects. Also do not change your answer only because the interviewer lifts one eyebrow.",
+    "If he brings a new fact, change. If only a face, explain again."
+   ],
+   "metrics": {
+    "side": "-",
+    "pick": "with a limit"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Weak",
+      "lines": [
+       "it depends...",
+       "always Kubernetes"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Strong",
+      "lines": [
+       "here A, because...",
+       "B from this limit on"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "One fact, one choice, one limit",
+   "body": [
+    "Learn the deciding fact for each question, not the answer. Facts change by company, the thinking stays.",
+    "Practise ten of these aloud, 40 seconds each. Next: questions about you."
+   ],
+   "metrics": {
+    "side": "both shown",
+    "pick": {
+     "value": "clear",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "deciding fact"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.95,
+      "label": "my choice"
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "limit to change"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    6
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Why not only use long context instead of RAG?",
+   "a": "It depends on the number of documents. For one or two files I put them fully in the prompt. For 100,000 with permissions I need retrieval, because of cost per question, speed and access control."
+  },
+  {
+   "q": "One index per customer or a shared index?",
+   "a": "Shared with a tenant filter for many small customers, since it is cheaper and simpler. Own index or service for customers with contracts on isolation or very large data. Filters are enforced in one shared function and tested."
+  },
+  {
+   "q": "LangGraph or Microsoft Agent Framework?",
+   "a": "Depends on the team and stack. Python team with existing graphs: LangGraph. .NET, or strong Azure integration: Agent Framework. The design with state, limits and tools stays the same, so I keep business logic outside the framework."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

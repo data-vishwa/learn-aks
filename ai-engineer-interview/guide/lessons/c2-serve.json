@@ -1,0 +1,1033 @@
+{
+ "title": "Serving and HLD",
+ "summary": "The full picture for case 2, one request through it, and what breaks.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "boxes",
+   "label": "Boxes"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "HLD for case 2",
+   "step": 1
+  },
+  {
+   "text": "Walk a photo question",
+   "step": 2
+  },
+  {
+   "text": "Clarify before answering",
+   "step": 3
+  },
+  {
+   "text": "Azure services for case 2",
+   "step": 4
+  },
+  {
+   "text": "LLD of the answer job",
+   "step": 5
+  },
+  {
+   "text": "Failure list for mobile",
+   "step": 6
+  },
+  {
+   "text": "Prove quality and cut scope",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Azure Notification Hubs",
+   "url": "https://learn.microsoft.com/en-us/azure/notification-hubs/notification-hubs-push-notification-overview"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  }
+ ],
+ "steps": [
+  {
+   "short": "HLD",
+   "chapter": "technique",
+   "title": "Draw the full picture",
+   "body": [
+    "Top line: app, Front Door, API Management, chat API, answer job, models. Middle: Redis for the running answers, Cosmos for chats, retrieval, search. Side: push. Bottom: ingestion line.",
+    "11 boxes, in five groups. Say the groups: phone, edge, chat, knowledge, loading."
+   ],
+   "metrics": {
+    "min": "28",
+    "boxes": {
+     "value": "11",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -7.82,
+      "y": 1.8,
+      "color": "blue",
+      "size": 0.8,
+      "label": "app"
+     },
+     "b": {
+      "type": "shield",
+      "x": -5.415,
+      "y": -0.605,
+      "color": "orange",
+      "size": 0.8,
+      "label": "edge"
+     },
+     "c": {
+      "type": "server",
+      "x": -3.01,
+      "y": -3.01,
+      "color": "blue",
+      "size": 0.8,
+      "label": "chat API"
+     },
+     "g": {
+      "type": "server",
+      "x": -0.605,
+      "y": -5.415,
+      "color": "teal",
+      "size": 0.8,
+      "label": "answer job"
+     },
+     "m": {
+      "type": "server",
+      "x": 1.8,
+      "y": -7.82,
+      "color": "teal",
+      "size": 0.8,
+      "label": "models"
+     },
+     "p": {
+      "type": "cloud",
+      "x": -3.95,
+      "y": 5.67,
+      "color": "orange",
+      "label": "push"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "red",
+      "label": "Redis"
+     },
+     "h": {
+      "type": "cylinder",
+      "x": 1.785,
+      "y": -0.065,
+      "color": "green",
+      "label": "chats"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 4.19,
+      "y": -2.47,
+      "color": "violet",
+      "label": "retrieval"
+     },
+     "w": {
+      "type": "gear",
+      "x": 5.04,
+      "y": 3.56,
+      "color": "sand",
+      "label": "ingestion"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 8.74,
+      "y": -0.14,
+      "color": "violet",
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>g": {
+      "from": "c",
+      "to": "g"
+     },
+     "g>m": {
+      "from": "g",
+      "to": "m"
+     },
+     "g>r": {
+      "from": "g",
+      "to": "r"
+     },
+     "c>h": {
+      "from": "c",
+      "to": "h"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s"
+     },
+     "s>i": {
+      "from": "s",
+      "to": "i"
+     },
+     "w>i": {
+      "from": "w",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>g",
+       "g>m"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "g>s",
+       "s>i"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "w>i"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "g>r"
+      ],
+      "kind": "t",
+      "rate": 0.7
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Five groups: phone, edge, chat, knowledge and loading. Let me walk one repair question through it."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "One question",
+   "chapter": "technique",
+   "title": "Walk one question",
+   "body": [
+    "Ali photographs the plate and asks \"torque for the cover bolts?\". Photo goes to Blob, model reads P-200B. Search with filter P-200B, finds the table row. Answer: \"25 Nm, page 87\" with the picture.",
+    "He loses network at word 5. Two minutes later the app gets the rest."
+   ],
+   "metrics": {
+    "min": "30",
+    "boxes": "11"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "Ali",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "sphere",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "violet",
+      "label": "search",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "server",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "teal",
+      "label": "model",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -2.224,
+      "y": 1.106,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m13": {
+      "type": "tile",
+      "x": 4.436,
+      "y": -5.554,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m23": {
+      "type": "tile",
+      "x": 5.855,
+      "y": -4.135,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m32": {
+      "type": "tile",
+      "x": 3.944,
+      "y": 0.614,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m42": {
+      "type": "tile",
+      "x": 5.363,
+      "y": 2.033,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m41": {
+      "type": "tile",
+      "x": 2.033,
+      "y": 5.363,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m51": {
+      "type": "tile",
+      "x": 3.452,
+      "y": 6.782,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m50": {
+      "type": "tile",
+      "x": 0.122,
+      "y": 10.112,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "photo id + question"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "h3>m13": {
+      "from": "h3",
+      "to": "m13",
+      "style": "dashed"
+     },
+     "m11>m13": {
+      "from": "m11",
+      "to": "m13",
+      "label": "read plate"
+     },
+     "m13>m23": {
+      "from": "m13",
+      "to": "m23",
+      "style": "dashed"
+     },
+     "m11>m21": {
+      "from": "m11",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m23>m21": {
+      "from": "m23",
+      "to": "m21",
+      "label": "P-200B"
+     },
+     "m21>m31": {
+      "from": "m21",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "h2>m32": {
+      "from": "h2",
+      "to": "m32",
+      "style": "dashed"
+     },
+     "m31>m32": {
+      "from": "m31",
+      "to": "m32",
+      "label": "filter P-200B"
+     },
+     "m32>m42": {
+      "from": "m32",
+      "to": "m42",
+      "style": "dashed"
+     },
+     "m31>m41": {
+      "from": "m31",
+      "to": "m41",
+      "style": "dashed"
+     },
+     "m42>m41": {
+      "from": "m42",
+      "to": "m41",
+      "label": "row, page 87"
+     },
+     "m41>m51": {
+      "from": "m41",
+      "to": "m51",
+      "style": "dashed"
+     },
+     "m00>m50": {
+      "from": "m00",
+      "to": "m50",
+      "style": "dashed"
+     },
+     "m51>m50": {
+      "from": "m51",
+      "to": "m50",
+      "label": "25 Nm, page 87"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m13"
+      ],
+      "kind": "a",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m23>m21"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m31>m32"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m42>m41"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m51>m50"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Ask back",
+   "chapter": "technique",
+   "title": "When it does not know the machine",
+   "body": [
+    "No photo, no model? The bot asks: \"Which machine? Send a photo of the plate.\" One short question back is better than a wrong torque.",
+    "For safety steps: show the original page, do not rewrite the text. This is a product decision, say it."
+   ],
+   "metrics": {
+    "min": "31",
+    "boxes": "11"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "torque?"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "model known?"
+     },
+     "a": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "asks for photo"
+     }
+    },
+    "links": {
+     "q>g": {
+      "from": "q",
+      "to": "g"
+     },
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>g",
+       "g>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "\"For safety content I show the original page\" is a sentence interviewers remember."
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Azure",
+   "chapter": "technique",
+   "title": "Names on the boxes",
+   "body": [
+    "Front Door and WAF, API Management, AKS for chat API, answer jobs and workers, Managed Redis, Cosmos DB, AI Search with 2 × 3, Foundry models with PTU and standard, Document Intelligence, Service Bus, Blob, Notification Hubs, Entra ID.",
+    "Everything private, except the front."
+   ],
+   "metrics": {
+    "min": "33",
+    "boxes": {
+     "value": "named",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Online",
+      "lines": [
+       "Front Door, APIM",
+       "AKS",
+       "Redis, Cosmos DB",
+       "Foundry models",
+       "Notification Hubs"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Knowledge",
+      "lines": [
+       "AI Search 2 × 3",
+       "Service Bus",
+       "Doc Intelligence",
+       "Blob, PostgreSQL",
+       "Entra ID"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2,
+    6
+   ]
+  },
+  {
+   "short": "LLD",
+   "chapter": "technique",
+   "title": "They say: go deeper on the answer job",
+   "body": [
+    "States: queued, searching, writing, done, failed, cancelled. The job has a lock on the message id. Pod dies? Lock ends after 30 s, another pod starts again, and the phone gets \"restart\".",
+    "Limits: 60 s total, tokens kept one hour in Redis, then only the final text in Cosmos."
+   ],
+   "metrics": {
+    "min": "36",
+    "boxes": "1 open"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -6.1,
+      "y": 3.52,
+      "color": "sand",
+      "size": 0.8,
+      "label": "queued"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.893,
+      "y": 0.313,
+      "color": "violet",
+      "size": 0.8,
+      "label": "searching"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.313,
+      "y": -2.893,
+      "color": "teal",
+      "size": 0.8,
+      "label": "writing"
+     },
+     "d": {
+      "type": "tile",
+      "x": 3.52,
+      "y": -6.1,
+      "color": "green",
+      "size": 0.8,
+      "label": "done"
+     },
+     "f": {
+      "type": "tile",
+      "x": 1.1,
+      "y": 4.06,
+      "color": "red",
+      "label": "failed"
+     },
+     "x": {
+      "type": "tile",
+      "x": 4.8,
+      "y": 0.36,
+      "color": "grey",
+      "label": "cancelled"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "b>f": {
+      "from": "b",
+      "to": "f"
+     },
+     "c>x": {
+      "from": "c",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>f"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    7,
+    1
+   ]
+  },
+  {
+   "short": "Break",
+   "chapter": "technique",
+   "title": "What breaks, and what then",
+   "body": [
+    "Redis down: answers still go direct, without resume. Search down: say so, offer saved manuals. Model full: PTU, standard, model B. Push fails: app asks on opening. Bad app version: server flag off.",
+    "Launch day: everybody updates and logs in the same hour, so warm up the pods before."
+   ],
+   "metrics": {
+    "min": "38",
+    "boxes": "all"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Broken → then",
+      "lines": [
+       "Redis    no resume",
+       "search   saved manuals",
+       "model    fallback chain",
+       "push     app asks",
+       "bad app  flag off"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    8,
+    1
+   ]
+  },
+  {
+   "short": "Test",
+   "chapter": "tradeoff",
+   "title": "How do you prove it is good?",
+   "body": [
+    "Golden set by machine type, with exact numbers checked by code, not by a judge. Tests on slow network and in flight mode. Pilot with 200 technicians for four weeks, measure repair time.",
+    "If you must cut something: photos come later, resume comes first."
+   ],
+   "metrics": {
+    "min": "40",
+    "boxes": {
+     "value": "all",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "golden set"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "bad network test"
+     },
+     "c": {
+      "type": "person",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "200 people"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "repair time"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    9,
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Case 1 plus phone, size, exactness",
+   "body": [
+    "Eleven boxes in five groups, answer job with resume, model as filter, ask back, original page for safety, failure list, pilot.",
+    "One lesson more: say it aloud from start to end."
+   ],
+   "metrics": {
+    "min": "40",
+    "boxes": {
+     "value": "11 in 5 groups",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "phone"
+     },
+     "b": {
+      "type": "shield",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "edge"
+     },
+     "c": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "chat"
+     },
+     "d": {
+      "type": "sphere",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "violet",
+      "size": 0.8,
+      "label": "knowledge"
+     },
+     "e": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "loading"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Give the HLD for a mobile chatbot with 1 million PDFs.",
+   "a": "Five groups. Phone: thin native app. Edge: Front Door, WAF, API Management. Chat: API, answer jobs, Redis for resume, Cosmos for history, push. Knowledge: hybrid search filtered by machine model, reranker, 30 million chunks. Loading: queue per stage, page router, state table."
+  },
+  {
+   "q": "What would you cut for a first version?",
+   "a": "Photos, drawings and the long tail of manuals. I keep login, resume, filters by model, citations and evaluation, because without these nobody trusts the answers."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

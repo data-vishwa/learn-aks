@@ -1,0 +1,731 @@
+{
+ "title": "The Whole Answer, Spoken",
+ "summary": "The complete case 1 as you would say it, with what to draw at each sentence.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "draw",
+   "label": "Draw"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Speak the opening",
+   "step": 1
+  },
+  {
+   "text": "Speak the skeleton",
+   "step": 2
+  },
+  {
+   "text": "Speak the ingestion",
+   "step": 3
+  },
+  {
+   "text": "Speak the query path",
+   "step": 4
+  },
+  {
+   "text": "Speak scale and failure",
+   "step": 5
+  },
+  {
+   "text": "Speak platform and delivery",
+   "step": 6
+  },
+  {
+   "text": "Speak the ending",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Open",
+   "chapter": "technique",
+   "title": "Minutes 0 to 10",
+   "body": [
+    "\"Let me repeat the goal... I have some questions: who are the users, who may see what, how fresh, what if an answer is wrong? ... I assume 30% active. That gives 7 questions a second and 1.2 million tokens a minute. So the hard parts are rights, document quality and model capacity.\""
+   ],
+   "metrics": {
+    "min": "0 to 10",
+    "draw": "left column"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Draw",
+      "lines": [
+       "needs",
+       "scope",
+       "3 numbers"
+      ]
+     },
+     "p": {
+      "type": "person",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "blue",
+      "label": "you speak"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Skeleton",
+   "chapter": "technique",
+   "title": "Minutes 10 to 13",
+   "body": [
+    "\"I split it in two paths. The offline path builds the index, the online path answers. They meet only at the index. So a problem in loading never stops the users.\"",
+    "Draw two lines and one cylinder. Stop. Look at them. Go on."
+   ],
+   "metrics": {
+    "min": "13",
+    "draw": {
+     "value": "two lines",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "blue",
+      "size": 0.95,
+      "label": "user"
+     },
+     "c": {
+      "type": "server",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "blue",
+      "size": 0.95,
+      "label": "API"
+     },
+     "e": {
+      "type": "server",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "teal",
+      "size": 0.95,
+      "label": "model"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 0.645,
+      "y": 0.645,
+      "color": "violet",
+      "label": "index"
+     },
+     "s": {
+      "type": "cloud",
+      "x": 1.775,
+      "y": 5.105,
+      "color": "sand",
+      "size": 0.95,
+      "label": "source"
+     },
+     "w": {
+      "type": "gear",
+      "x": 5.105,
+      "y": 1.775,
+      "color": "sand",
+      "size": 0.95,
+      "label": "workers"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "c>e": {
+      "from": "c",
+      "to": "e"
+     },
+     "s>w": {
+      "from": "s",
+      "to": "w"
+     },
+     "c>i": {
+      "from": "c",
+      "to": "i"
+     },
+     "w>i": {
+      "from": "w",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c",
+       "c>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "s>w"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>i"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "w>i"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Offline",
+   "chapter": "technique",
+   "title": "Minutes 13 to 18",
+   "body": [
+    "\"Changes come as events in a queue. A worker first checks if it knows this file. Then each page goes the cheapest way that reads it well. I cut by headings and put rights and version on every chunk. Deletes go everywhere. Each night I compare with the source.\""
+   ],
+   "metrics": {
+    "min": "18",
+    "draw": "offline details"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "known?"
+     },
+     "c": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.8,
+      "label": "parse router"
+     },
+     "d": {
+      "type": "gear",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "chunk + rights"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Online",
+   "chapter": "technique",
+   "title": "Minutes 18 to 27",
+   "body": [
+    "\"The API takes the groups from the token. Search filters **before** it looks. I take 50 by keyword and vector, rerank, keep up to 5. If nothing is good enough, we say so. The answer streams with page numbers. First word about 1.3 seconds.\""
+   ],
+   "metrics": {
+    "min": "27",
+    "draw": "online details"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "b": {
+      "type": "shield",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "groups"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "50"
+     },
+     "d": {
+      "type": "funnel",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "5"
+     },
+     "e": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "stream"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Break it",
+   "chapter": "technique",
+   "title": "Minutes 27 to 34",
+   "body": [
+    "\"On Monday the model quota breaks first. I cache, use small models, reserve the base, spill the peak, and fall back to a tested second model. If all fail, users still get the documents.\"",
+    "Then: \"Which failure worries you most?\" Now they talk, and you learn what they want."
+   ],
+   "metrics": {
+    "min": "34",
+    "draw": "fallback chain"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "cache"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "PTU"
+     },
+     "c": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "standard"
+     },
+     "d": {
+      "type": "server",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "violet",
+      "size": 0.8,
+      "label": "model B"
+     },
+     "e": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "documents"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "Home",
+   "chapter": "technique",
+   "title": "Minutes 34 to 40",
+   "body": [
+    "\"You have AKS, so API and workers live there. Search, Foundry, Service Bus, Cosmos are managed and private. No passwords. Every change passes 200 test questions before 5% of users see it.\""
+   ],
+   "metrics": {
+    "min": "40",
+    "draw": "names"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "one door"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "AKS"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "managed services"
+     },
+     "d": {
+      "type": "shield",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "test gate"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    8,
+    9
+   ]
+  },
+  {
+   "short": "Close",
+   "chapter": "technique",
+   "title": "Minutes 40 to 45",
+   "body": [
+    "\"In short: two paths, rights in the search, tokens as the main limit, a gate for quality. With more time I would look at Arabic OCR and the SQL questions. My weakest assumption is 30% active, I would test it with a pilot.\"",
+    "Naming your own weak point is a very senior ending."
+   ],
+   "metrics": {
+    "min": "45",
+    "draw": {
+     "value": "nothing",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Last words",
+      "lines": [
+       "summary     3 sentences",
+       "next        OCR, SQL",
+       "weak point  30% active",
+       "question    what would you change?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "My weakest assumption is the share of active users. A two week pilot would tell us, before we buy capacity."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Say it aloud three times",
+   "body": [
+    "Once with these notes, once with only the drawing, once with a friend who interrupts you.",
+    "Words change each time, the order stays. Then case 2 will be easy, because most of it is the same."
+   ],
+   "metrics": {
+    "min": "45",
+    "draw": "from memory"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "with notes"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "size": 0.95,
+      "label": "only drawing"
+     },
+     "c": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "with a friend"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    8
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Give a two minute summary of your chatbot design.",
+   "a": "Two paths that meet at the index. Offline: events, queue, dedupe, parse per page, chunks with rights, nightly check. Online: login, filtered hybrid search, rerank, cited streaming answer. Main limit is model tokens, so cache, reserved base, spill and fallback. On AKS with managed private services, and every release passes a golden set."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

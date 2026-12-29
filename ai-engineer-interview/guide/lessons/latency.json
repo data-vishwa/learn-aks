@@ -1,0 +1,571 @@
+{
+ "title": "The Latency Budget",
+ "summary": "Where 8 seconds go, and how to bring the first word under 1.5 seconds.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "first",
+   "label": "First word p95"
+  },
+  {
+   "id": "full",
+   "label": "Full answer p95"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Start from measurement",
+   "step": 1
+  },
+  {
+   "text": "Read a RAG trace",
+   "step": 2
+  },
+  {
+   "text": "What streaming changes",
+   "step": 3
+  },
+  {
+   "text": "Parallel steps",
+   "step": 4
+  },
+  {
+   "text": "Right model for each step",
+   "step": 5
+  },
+  {
+   "text": "Shorter input and output",
+   "step": 6
+  },
+  {
+   "text": "Timeouts with a plan B",
+   "step": 7
+  },
+  {
+   "text": "Speed against quality",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Model router",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+   "title": "Anthropic: Effective context engineering",
+   "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  }
+ ],
+ "steps": [
+  {
+   "short": "8 seconds",
+   "chapter": "problem",
+   "title": "Users say: it is slow",
+   "body": [
+    "Cedar's bot needs 8 seconds before any word is seen. Everyone has an idea: \"take another database\", \"buy more servers\".",
+    "Stop. First a trace, then a decision."
+   ],
+   "metrics": {
+    "first": {
+     "value": "8.0 s",
+     "tone": "bad"
+    },
+    "full": {
+     "value": "8.0 s",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "user"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "size": 0.95,
+      "label": "bot (8 s)"
+     },
+     "a": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "answer"
+     }
+    },
+    "links": {
+     "u>b": {
+      "from": "u",
+      "to": "b"
+     },
+     "b>a": {
+      "from": "b",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>b",
+       "b>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The trace",
+   "chapter": "technique",
+   "title": "Look where time goes",
+   "body": [
+    "One trace shows every step. Surprise: search takes only 40 ms. Model steps take nearly all.",
+    "Buying a faster vector database would win 20 ms out of 8,000. This is why we measure."
+   ],
+   "metrics": {
+    "first": "8.0 s",
+    "full": "8.0 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → ms",
+      "lines": [
+       "login, checks    150",
+       "rewrite          900",
+       "embed            120",
+       "search            40",
+       "rerank           450",
+       "model reads    1,300",
+       "model writes   5,040",
+       "=total          8,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would open a trace first. In RAG the model steps usually dominate, not the vector search."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Stream",
+   "chapter": "technique",
+   "title": "1. Stream the words",
+   "body": [
+    "Send each token as it comes, with server-sent events. The user starts reading when writing starts, not when it ends.",
+    "Total time is the same, but the feeling is completely different. Also show progress: \"Searching policies...\"."
+   ],
+   "metrics": {
+    "first": {
+     "value": "3.0 s",
+     "tone": "good"
+    },
+    "full": "8.0 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "First word after",
+      "lines": [
+       "before     8.0 s",
+       "=streaming  3.0 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "from fastapi.responses import StreamingResponse\n\n@app.post(\"/chat\")\nasync def chat(req: ChatIn, user=Depends(auth)):\n    async def events():\n        yield sse(\"status\", \"Searching policies\")\n        docs = await retrieve(user, req.question)\n        yield sse(\"sources\", [d.link for d in docs])\n        async for token in llm.stream(build(req, docs)):\n            yield sse(\"token\", token)\n        yield sse(\"done\", \"\")\n    return StreamingResponse(events(), media_type=\"text/event-stream\",\n        headers={\"X-Accel-Buffering\": \"no\"})   # proxies must not buffer",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Parallel",
+   "chapter": "technique",
+   "title": "2. Do things together",
+   "body": [
+    "Login check, rewrite and loading the history do not depend on each other. Keyword and vector search also not. Run them in parallel.",
+    "You can even start the search with the raw question while the rewrite runs, and use it if nothing changed."
+   ],
+   "metrics": {
+    "first": {
+     "value": "2.5 s",
+     "tone": "good"
+    },
+    "full": "7.5 s"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.44,
+      "y": 4.44,
+      "color": "blue",
+      "label": "question"
+     },
+     "a": {
+      "type": "shield",
+      "x": -4.55,
+      "y": -2.33,
+      "color": "green",
+      "label": "check"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "rewrite"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 2.33,
+      "y": 4.55,
+      "color": "sand",
+      "label": "history"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "violet",
+      "label": "search"
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "u>b": {
+      "from": "u",
+      "to": "b"
+     },
+     "u>c": {
+      "from": "u",
+      "to": "c"
+     },
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "b>s": {
+      "from": "b",
+      "to": "s"
+     },
+     "c>s": {
+      "from": "c",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a",
+       "a>s"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "u>b",
+       "b>s"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "u>c",
+       "c>s"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Small models",
+   "chapter": "technique",
+   "title": "3. Small models for small jobs",
+   "body": [
+    "The rewrite used the big model: 900 ms. A small one does it in 250. Rerank 25 candidates and not 50: 250 ms.",
+    "And keep connections open. A new TLS connection for each call adds 50 to 150 ms every time."
+   ],
+   "metrics": {
+    "first": {
+     "value": "1.9 s",
+     "tone": "good"
+    },
+    "full": "6.9 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → before, after",
+      "lines": [
+       "rewrite      900, 250",
+       "rerank       450, 250",
+       "connections  120, 0"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Less input",
+   "chapter": "technique",
+   "title": "4. Give the model less",
+   "body": [
+    "5 good chunks in place of 12. Stable prompt part first, so the prompt cache works. Reading falls from 1,300 to 600 ms.",
+    "And ask for a short answer: \"max 120 words, then offer details\". Output length is the biggest part of total time."
+   ],
+   "metrics": {
+    "first": {
+     "value": "1.2 s",
+     "tone": "good"
+    },
+    "full": {
+     "value": "3.4 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Model",
+      "lines": [
+       "input tokens   9,000 to 3,500",
+       "output tokens  420 to 180",
+       "reads          1,300 to 600 ms",
+       "writes         5.0 to 2.2 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Tail",
+   "chapter": "insight",
+   "title": "Look at p95, not the average",
+   "body": [
+    "Average is 1.2 s, but 1 of 20 users waits 6 s. Reasons: model queue, a retry, a cold pod, one long document.",
+    "Set a **timeout for each step** with a plan B: rerank over 400 ms, then use RRF order. Rewrite over 800 ms, then use the raw question."
+   ],
+   "metrics": {
+    "first": {
+     "value": "1.4 s p95",
+     "tone": "good"
+    },
+    "full": "3.4 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → timeout, plan B",
+      "lines": [
+       "rewrite  800 ms, raw question",
+       "search   500 ms, retry once",
+       "rerank   400 ms, RRF order",
+       "model    5 s first word, fallback"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Every step gets a time budget and a degraded path. I would rather give a slightly worse answer than a late one."
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Cost",
+   "chapter": "tradeoff",
+   "title": "What you give up",
+   "body": [
+    "Fewer chunks can miss a detail. A small model can rewrite wrongly. Short answers can feel poor. So run your test set after **each** change.",
+    "Cedar lost 1 point of quality and won 6.6 seconds. Good deal, and it is written down."
+   ],
+   "metrics": {
+    "first": {
+     "value": "1.4 s",
+     "tone": "good"
+    },
+    "full": {
+     "value": "3.4 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Before",
+      "lines": [
+       "first word  8.0 s",
+       "quality       91%"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "After",
+      "lines": [
+       "first word  1.4 s",
+       "quality       90%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    6
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Measure, stream, cut, limit",
+   "body": [
+    "Trace first. Stream. Parallel. Small models for small jobs. Less input and output. Timeouts with plan B.",
+    "The fastest call is the one you never make. That is caching."
+   ],
+   "metrics": {
+    "first": "1.2 s",
+    "full": "3.4 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "First word",
+      "lines": [
+       "start         8.0 s",
+       "stream        3.0 s",
+       "parallel      2.5 s",
+       "small models  1.9 s",
+       "less input    1.2 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "RAG answer takes 8 seconds. Walk me through your fix.",
+   "a": "Trace first. Then stream, because it changes the feeling at once. Then parallel steps, small models for rewrite, fewer chunks, prompt caching and shorter output. Last, timeouts per step with a fallback for p95. After each change I run the quality test."
+  },
+  {
+   "q": "Which part is usually the slowest?",
+   "a": "Generation, mostly output tokens. Then extra LLM calls before search. Vector search is normally tens of milliseconds, so changing the database is rarely the answer."
+  },
+  {
+   "q": "Why can streaming fail in production though it works on your laptop?",
+   "a": "A proxy or gateway buffers the response. I check buffering and timeouts on every hop: ingress, API gateway, CDN. Also response-changing policies can force buffering."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, scores, timings and costs are made up for teaching"
+}

@@ -1,0 +1,537 @@
+{
+ "title": "Chunking Strategies",
+ "summary": "How to cut documents: seven ways, their price, and how to choose with a test.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "size",
+   "label": "Chunk size"
+  },
+  {
+   "id": "hit",
+   "label": "Found in top 5"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why chunking is needed",
+   "step": 1
+  },
+  {
+   "text": "Fixed size and its weakness",
+   "step": 2
+  },
+  {
+   "text": "Structure-aware chunking",
+   "step": 3
+  },
+  {
+   "text": "When semantic chunking is worth it",
+   "step": 4
+  },
+  {
+   "text": "Parent and child chunks",
+   "step": 5
+  },
+  {
+   "text": "Chunk by document type",
+   "step": 6
+  },
+  {
+   "text": "How to choose with numbers",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why cut",
+   "chapter": "problem",
+   "title": "Whole documents do not work",
+   "body": [
+    "A 60 page manual has 40 topics. One vector for all is an average of everything, near to nothing. And sending 60 pages to the model is slow and costly.",
+    "So we cut in passages. The cut decides what can be found."
+   ],
+   "metrics": {
+    "size": {
+     "value": "60 pages",
+     "tone": "bad"
+    },
+    "hit": {
+     "value": "31%",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "sand",
+      "label": "60 page manual"
+     },
+     "e": {
+      "type": "sphere",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "violet",
+      "label": "one vector",
+      "tags": [
+       {
+        "text": "blurred",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>e"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Fixed size",
+   "chapter": "technique",
+   "title": "1. Fixed size with overlap",
+   "body": [
+    "Cut every 500 tokens, and repeat 50 to 100 tokens from the last chunk. Simple and cheap. Good for plain text like transcripts.",
+    "Problem: it cuts in the middle of a rule. \"Flood is covered\" in one chunk, \"except in zone A\" in the next."
+   ],
+   "metrics": {
+    "size": "500 tokens",
+    "hit": "68%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "block",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "blue",
+      "label": "chunk 1",
+      "tags": [
+       "flood is covered"
+      ]
+     },
+     "b": {
+      "type": "block",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "orange",
+      "label": "chunk 2",
+      "tags": [
+       {
+        "text": "except zone A",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Overlap helps a sentence at the border. It does not repair a bad cut, and it makes the index bigger."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Structure",
+   "chapter": "technique",
+   "title": "2. By structure",
+   "body": [
+    "Cut at headings, then paragraphs, then sentences, and only cut by size when a part is still too long. This is called **recursive** or **layout-aware** chunking.",
+    "Policies, manuals and contracts have good headings. For them this is usually the best start."
+   ],
+   "metrics": {
+    "size": "200 to 700",
+    "hit": {
+     "value": "81%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cut order",
+      "lines": [
+       "1 heading",
+       "2 paragraph",
+       "3 sentence",
+       "4 size limit"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "def chunk(md, max_tokens=600, overlap=60):\n    out = []\n    for path, body in split_by_heading(md):    # \"Home Plus > Flood\"\n        buf = []\n        for para in body.split(\"\\n\\n\"):\n            if buf and n_tokens(buf + [para]) > max_tokens:\n                out.append((path, \"\\n\\n\".join(buf)))\n                buf = tail(buf, overlap)        # small repeat\n            buf.append(para)                    # a very long paragraph:\n        if buf:                                 # split by sentence before\n            out.append((path, \"\\n\\n\".join(buf)))\n    return out                                  # path goes in the metadata",
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Semantic",
+   "chapter": "technique",
+   "title": "3. Semantic, and 4. by LLM",
+   "body": [
+    "**Semantic**: embed each sentence and cut where the topic changes. **LLM based**: ask a model to cut in single facts.",
+    "Both can give nicer chunks, but cost much more for each document, and again for each re-run. Take them only if your test shows a clear gain."
+   ],
+   "metrics": {
+    "size": "changes",
+    "hit": "83%"
+   },
+   "scene": {
+    "entities": {
+     "s1": {
+      "type": "tile",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "flood"
+     },
+     "s2": {
+      "type": "tile",
+      "x": -1.85,
+      "y": 1.85,
+      "color": "blue",
+      "label": "flood"
+     },
+     "s3": {
+      "type": "tile",
+      "x": 1.48,
+      "y": -1.48,
+      "color": "orange",
+      "label": "payment"
+     },
+     "s4": {
+      "type": "tile",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "orange",
+      "label": "payment"
+     },
+     "x": {
+      "type": "panel",
+      "x": 3.01,
+      "y": 3.01,
+      "title": "Topic change",
+      "lines": [
+       "cut here"
+      ]
+     }
+    },
+    "links": {
+     "s1>s2": {
+      "from": "s1",
+      "to": "s2"
+     },
+     "s3>s4": {
+      "from": "s3",
+      "to": "s4"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Parent-child",
+   "chapter": "technique",
+   "title": "5. Small to search, big to read",
+   "body": [
+    "Small chunks match a question sharply. Big chunks give the model full meaning. So do both: search on **child** chunks of 150 tokens, then give the model the **parent** section of 1,000 tokens.",
+    "Very useful for rules with exceptions."
+   ],
+   "metrics": {
+    "size": "150 / 1,000",
+    "hit": {
+     "value": "87%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "c": {
+      "type": "tile",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "violet",
+      "label": "child, 150"
+     },
+     "p": {
+      "type": "papers",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "green",
+      "label": "parent, 1,000"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "label": "model"
+     }
+    },
+    "links": {
+     "q>c": {
+      "from": "q",
+      "to": "c"
+     },
+     "c>p": {
+      "from": "c",
+      "to": "p"
+     },
+     "p>m": {
+      "from": "p",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>c",
+       "c>p",
+       "p>m"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Special types",
+   "chapter": "technique",
+   "title": "6. Tables and 7. special files",
+   "body": [
+    "One rule does not fit all. Table: one chunk with its header. Slide: one slide is one chunk. FAQ: one question with its answer. Code: one function. Contract: one clause.",
+    "So keep a small map: document type to chunker."
+   ],
+   "metrics": {
+    "size": "by type",
+    "hit": {
+     "value": "90%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Type → one chunk is",
+      "lines": [
+       "policy    section",
+       "FAQ       question + answer",
+       "slide     one slide",
+       "table     table + header",
+       "contract  clause"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Choose",
+   "chapter": "tradeoff",
+   "title": "Choose with a test, not with a feeling",
+   "body": [
+    "Take 100 real questions and mark the right passage. Try three or four settings. Measure: is the right passage in the top 5?",
+    "Change one thing at a time. Do it early, because later re-chunking means re-embedding everything."
+   ],
+   "metrics": {
+    "size": "by type",
+    "hit": "90%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "100 questions",
+      "lines": [
+       "setting       hit in top 5",
+       "500 fixed     68%",
+       "structure     81%",
+       "parent-child  87%",
+       "=by type       90%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would start structure-aware at about 500 tokens with small overlap, then tune on a labelled set. There is no magic number."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The cut decides what can be found",
+   "body": [
+    "Start with structure. Use parent-child when context matters. Special handling for tables, slides, FAQ. Test before you index everything.",
+    "But a chunk alone often forgets where it came from. That is next."
+   ],
+   "metrics": {
+    "size": "about 500 to start",
+    "hit": "tested"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "document"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "by structure"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "child"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "parent"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What chunk size do you use?",
+   "a": "I start about 400 to 600 tokens cut by structure, then test. Short facts want small chunks, reasoning questions want bigger ones. Parent-child gives both: small for search, large for the model."
+  },
+  {
+   "q": "What does overlap do, and what is its cost?",
+   "a": "It protects a sentence which sits on the border. It costs a bigger index and near-duplicate results. With structure-aware cuts I need very little of it."
+  },
+  {
+   "q": "You must change the chunking after going live. How?",
+   "a": "Build a new index version from the saved parse output, run the test set on both, then switch the alias. Old one stays for rollback. This is why I store raw parses and never re-run OCR."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

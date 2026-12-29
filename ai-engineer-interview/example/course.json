@@ -1,0 +1,40 @@
+{
+ "id": "ai-engineering",
+ "title": "AI Engineering",
+ "modules": [
+  {
+   "title": "Foundations",
+   "color": "sand",
+   "lessons": [
+    {
+     "id": "how-models-answer",
+     "title": "How a Model Answers"
+    }
+   ]
+  },
+  {
+   "title": "Building",
+   "color": "blue",
+   "lessons": [
+    {
+     "id": "retrieval",
+     "title": "Finding the Right Facts (RAG)"
+    },
+    {
+     "id": "tools-and-agents",
+     "title": "Tools and Agents"
+    }
+   ]
+  },
+  {
+   "title": "Shipping",
+   "color": "green",
+   "lessons": [
+    {
+     "id": "evals",
+     "title": "Evals: Knowing It Works"
+    }
+   ]
+  }
+ ]
+}

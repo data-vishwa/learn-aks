@@ -1,0 +1,577 @@
+{
+ "title": "A Four Week Plan",
+ "summary": "One hour a day, what to read, what to build and what to say aloud.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "day",
+   "label": "Day"
+  },
+  {
+   "id": "out",
+   "label": "You have"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How to use one hour",
+   "step": 1
+  },
+  {
+   "text": "Week 1",
+   "step": 2
+  },
+  {
+   "text": "Week 2",
+   "step": 3
+  },
+  {
+   "text": "Week 3",
+   "step": 4
+  },
+  {
+   "text": "Week 4",
+   "step": 5
+  },
+  {
+   "text": "What to check again",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  },
+  {
+   "title": "LiteLLM project",
+   "url": "https://github.com/BerriAI/litellm"
+  },
+  {
+   "title": "Yao et al.: ReAct",
+   "url": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Chip Huyen: AI Engineering, book resources",
+   "url": "https://github.com/chiphuyen/aie-book"
+  }
+ ],
+ "steps": [
+  {
+   "short": "How",
+   "chapter": "technique",
+   "title": "Read, draw, speak",
+   "body": [
+    "Reading alone feels good and stays not long. Each day: 20 minutes one or two lessons, 20 minutes draw from memory, 20 minutes speak aloud or code.",
+    "If you have only one week: Part 5 first, then the lessons which its steps point to."
+   ],
+   "metrics": {
+    "day": "0",
+    "out": "a habit"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "read 20"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "draw 20"
+     },
+     "c": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "speak 20"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Week 1",
+   "chapter": "technique",
+   "title": "Week 1: Part 1, and build small",
+   "body": [
+    "Lessons of Part 1, two a day. Build a tiny RAG on 20 of your own PDFs: parse, chunk, BM25, vectors, RRF, answer with page. No framework.",
+    "The Mother of AI course is a good guide for this, with code for each week. End: you can draw both pipelines in 3 minutes."
+   ],
+   "metrics": {
+    "day": "1 to 7",
+    "out": {
+     "value": "a small RAG",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "20 PDFs"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "chunk"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "hybrid"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "answer + page"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Week 2",
+   "chapter": "technique",
+   "title": "Week 2: Part 2, and measure",
+   "body": [
+    "Write 50 test questions for your small RAG. Measure recall@5 before and after rerank. Break it: add a duplicate, delete a file, ask a table question.",
+    "Write your own numbers down. In the interview \"in my test recall went from 70 to 86\" is stronger than any blog."
+   ],
+   "metrics": {
+    "day": "8 to 14",
+    "out": {
+     "value": "your own numbers",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Your own numbers",
+      "lines": [
+       "recall before        ?",
+       "recall after rerank  ?",
+       "first word           ?",
+       "cost per answer      ?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Week 3",
+   "chapter": "technique",
+   "title": "Week 3: Parts 3 and 4",
+   "body": [
+    "Write the agent loop by hand with two tools and limits. Put a gateway in front, LiteLLM runs on your laptop, and switch the main model off to see the fallback work.",
+    "Draw the Azure map from memory. If you have an account, deploy the API once, and delete it after."
+   ],
+   "metrics": {
+    "day": "15 to 21",
+    "out": "agent + fallback"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "agent loop"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "gateway"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "main off"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "fallback works"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Week 4",
+   "chapter": "technique",
+   "title": "Week 4: Part 5, only speaking",
+   "body": [
+    "Day 22 to 24: skills lessons. Day 25 and 26: case 1 and case 2 aloud, with a timer. Day 27: mock interview with a friend. Day 28: six stories, light reading, sleep.",
+    "Do not learn new topics on the last day."
+   ],
+   "metrics": {
+    "day": "22 to 28",
+    "out": {
+     "value": "2 cases by heart",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "skills"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "red",
+      "size": 0.8,
+      "label": "case 1"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "case 2"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "mock"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "stories"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Fresh",
+   "chapter": "tradeoff",
+   "title": "Things that change fast",
+   "body": [
+    "Model names, prices, limits, preview features, product names: check them in the week before the interview. Concepts stay for years: chunking, ranks, queues, limits, trust borders.",
+    "The limits here were read in December 2026. If a page of Microsoft says something else today, believe the page."
+   ],
+   "metrics": {
+    "day": "week before",
+    "out": "fresh facts"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Check again",
+      "lines": [
+       "prices, limits",
+       "model names",
+       "preview features"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Stays",
+      "lines": [
+       "two pipelines",
+       "RRF, rerank",
+       "queues, fallback",
+       "permissions"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "You can do this",
+   "body": [
+    "Four weeks, one small RAG, one agent, two cases, six stories, your own numbers.",
+    "No guide can promise a job. But you will draw calmly, ask the right questions, and explain why. That is what they look for. Good luck."
+   ],
+   "metrics": {
+    "day": "28",
+    "out": {
+     "value": "ready to try",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "read"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "build"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "measure"
+     },
+     "d": {
+      "type": "person",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "speak"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    8
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What have you built yourself with RAG?",
+   "a": "Prepare your own answer from week 1 and 2: data, size, what failed first, one number before and after, and what you would do next. Honest and small is better than big and vague."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

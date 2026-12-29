@@ -1,0 +1,13 @@
+{
+  "name": "Senior AI Engineer Interview Guide",
+  "short_name": "AI Interview",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6eefb",
+  "theme_color": "#e6eefb",
+  "icons": [
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    {"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}

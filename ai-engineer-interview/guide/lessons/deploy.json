@@ -1,0 +1,681 @@
+{
+ "title": "Shipping Safely",
+ "summary": "A pipeline for code, prompts, models and indexes, with a way back.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ver",
+   "label": "Version"
+  },
+  {
+   "id": "users",
+   "label": "Users on it"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What must be versioned",
+   "step": 1
+  },
+  {
+   "text": "Prompt versioning",
+   "step": 2
+  },
+  {
+   "text": "CI/CD for an LLM app",
+   "step": 3
+  },
+  {
+   "text": "Infrastructure as code",
+   "step": 4
+  },
+  {
+   "text": "Canary release",
+   "step": 5
+  },
+  {
+   "text": "Rollback with data changes",
+   "step": 6
+  },
+  {
+   "text": "Match tests to risk",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Kubernetes: Deployments",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Search capacity planning",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-capacity-planning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Four things",
+   "chapter": "insight",
+   "title": "Four things change, not one",
+   "body": [
+    "In a normal app only code changes. Here also the **prompt**, the **model version** and the **index**. Each can break quality while all unit tests are green.",
+    "So each needs a version, a test and a rollback."
+   ],
+   "metrics": {
+    "ver": "4 kinds",
+    "users": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "code"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "prompt"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I version code, prompt, model and index separately, and every trace records all four."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Prompt",
+   "chapter": "technique",
+   "title": "A prompt is code",
+   "body": [
+    "Keep prompts in Git, with review and version number. If business people must edit, use a prompt registry, but the same tests run before it goes live.",
+    "Somebody changes one word on Friday in a portal, and nobody knows. This is a real incident type."
+   ],
+   "metrics": {
+    "ver": "prompt v15",
+    "users": "0%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "prompt v15"
+     },
+     "b": {
+      "type": "person",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "review"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "golden set"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "live"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Pipeline",
+   "chapter": "technique",
+   "title": "The pipeline",
+   "body": [
+    "Build image, unit tests with fake model, scan, deploy to test, **run 50 golden questions**, compare with the last release, security prompts, then approval.",
+    "The golden step costs a little money each run. It is the cheapest insurance you have."
+   ],
+   "metrics": {
+    "ver": "v15",
+    "users": "0%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "build"
+     },
+     "b": {
+      "type": "shield",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "unit tests"
+     },
+     "c": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.8,
+      "label": "golden set"
+     },
+     "d": {
+      "type": "shield",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "red",
+      "size": 0.8,
+      "label": "attack set"
+     },
+     "e": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "release"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "jobs:\n  quality:\n    steps:\n      - run: pytest tests/unit\n      - run: docker build -t $IMAGE .\n      - run: ./deploy.sh test $IMAGE\n      - run: python eval/run.py --set golden50 --out new.json\n      - run: >\n          python eval/gate.py --base main.json --new new.json\n          --min recall=0.88 --min faithful=0.94\n          --max-drop 0.02 --max-p95 4.0\n      - run: python eval/attacks.py --max-forbidden-actions 0",
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Infra",
+   "chapter": "technique",
+   "title": "Infrastructure from files",
+   "body": [
+    "Bicep or Terraform makes all Azure resources: network, search, models, roles. Portal clicks are only for looking. Then test and production are the same, and you can rebuild after a disaster.",
+    "For AKS apps: Helm charts, and GitOps with Flux or Argo CD."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "all in Git",
+     "tone": "good"
+    },
+    "users": "0%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "Bicep files"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "pipeline"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "test"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "production"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Canary",
+   "chapter": "technique",
+   "title": "5% first",
+   "body": [
+    "New version gets 5% of users. Watch one hour: errors, first word time, thumbs down, cost per answer. Good? 25%, then all. Bad? Back in one minute.",
+    "Keep each user on one version, otherwise the bot changes character in the middle of a chat."
+   ],
+   "metrics": {
+    "ver": "v14 and v15",
+    "users": {
+     "value": "5%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "a": {
+      "type": "server",
+      "x": -0.67,
+      "y": -3.63,
+      "color": "blue",
+      "label": "v14",
+      "tags": [
+       "95%"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 4.06,
+      "y": 1.1,
+      "color": "green",
+      "label": "v15",
+      "tags": [
+       "5%"
+      ]
+     },
+     "w": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "label": "compare"
+     }
+    },
+    "links": {
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     },
+     "g>b": {
+      "from": "g",
+      "to": "b"
+     },
+     "a>w": {
+      "from": "a",
+      "to": "w"
+     },
+     "b>w": {
+      "from": "b",
+      "to": "w"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>a"
+      ],
+      "kind": "u",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "g>b"
+      ],
+      "kind": "u",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Back",
+   "chapter": "problem",
+   "title": "Rollback is not only the image",
+   "body": [
+    "v15 also came with a new index format. You roll back the code, and the old code can not read the new index.",
+    "So: change data **first** in a way both versions can read, then code, and delete old fields later. Called expand and contract. Old index stays for some days."
+   ],
+   "metrics": {
+    "ver": {
+     "value": "back in 1 minute",
+     "tone": "good"
+    },
+    "users": "all safe"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "add new field"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "new code"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "grey",
+      "size": 0.95,
+      "label": "remove old"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Speed",
+   "chapter": "tradeoff",
+   "title": "Fast or safe?",
+   "body": [
+    "All tests take 40 minutes, and people start to go around them. So: short set for each change, long set at night. Small prompt fix: fast lane with canary. Model change: full set.",
+    "A slow gate that nobody uses protects nobody."
+   ],
+   "metrics": {
+    "ver": "by risk",
+    "users": "all safe"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Change → test",
+      "lines": [
+       "text fix      50 questions",
+       "prompt        50 + canary",
+       "model, index  200 + shadow"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Four versions, one gate, one way back",
+   "body": [
+    "Version code, prompt, model, index. Golden set in the pipeline, infrastructure from files, canary, rollback also for data.",
+    "Next: who can reach these boxes, and with which rights?"
+   ],
+   "metrics": {
+    "ver": {
+     "value": "known",
+     "tone": "good"
+    },
+    "users": "gradual"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "4 versions"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "gate"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "canary"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "way back"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What does CI/CD look like for an LLM app?",
+   "a": "Normal pipeline plus an evaluation gate: golden questions with thresholds and maximum drop, attack prompts, latency check. Prompt, model and index are versioned like code. Release by canary with automatic rollback signals."
+  },
+  {
+   "q": "How do you roll out a new model version?",
+   "a": "Pin versions, run the full golden set, adjust the prompt, shadow on real traffic, canary 5 percent, watch quality, cost and p95, then all. Old deployment stays until I'm sure."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its sizes, timings and costs are made up for teaching"
+}

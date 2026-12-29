@@ -1,0 +1,513 @@
+{
+ "title": "APIM, LiteLLM and Others",
+ "summary": "The main gateway products, honestly compared.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "fit",
+   "label": "Best for"
+  },
+  {
+   "id": "ops",
+   "label": "You run"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What APIM gives",
+   "step": 2
+  },
+  {
+   "text": "What LiteLLM gives",
+   "step": 3
+  },
+  {
+   "text": "Gateway versus model router",
+   "step": 4
+  },
+  {
+   "text": "Two layers and the retry trap",
+   "step": 5
+  },
+  {
+   "text": "Choose with reasons",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "LiteLLM project",
+   "url": "https://github.com/BerriAI/litellm"
+  },
+  {
+   "title": "Microsoft: Model router",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Choices",
+   "chapter": "setup",
+   "title": "Four kinds of gateway",
+   "body": [
+    "A cloud API product with AI functions: **Azure API Management**. An open source proxy: **LiteLLM**. Classic gateways with AI plugins, like Kong. A router inside a platform: **Foundry model router**.",
+    "They overlap. The question is what your company already runs."
+   ],
+   "metrics": {
+    "fit": "?",
+    "ops": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "APIM"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "LiteLLM"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "Kong and others"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "model router"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "short": "APIM",
+   "chapter": "technique",
+   "title": "Azure API Management",
+   "body": [
+    "Has token limits, token metrics, semantic cache, backend pools with priority, circuit breaker, managed identity, content safety, and it can also protect MCP servers. All as policies.",
+    "In August 2026 a special AI Gateway tier came in public preview. Good fit if you live in Azure."
+   ],
+   "metrics": {
+    "fit": {
+     "value": "Azure companies",
+     "tone": "good"
+    },
+    "ops": "managed"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -1.29,
+      "y": -1.29,
+      "color": "blue",
+      "label": "API Management"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.58,
+      "y": 2.58,
+      "title": "Good at",
+      "lines": [
+       "company rules, private network",
+       "backend pools, breaker",
+       "all APIs in one place"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "LiteLLM",
+   "chapter": "technique",
+   "title": "LiteLLM",
+   "body": [
+    "An open source proxy: one OpenAI-style API for very many providers, virtual keys, budgets per key, fallback lists, cost tracking. You start it in ten minutes with one YAML file.",
+    "But **you** run it: updates, database, Redis, high availability, security patches."
+   ],
+   "metrics": {
+    "fit": {
+     "value": "many providers",
+     "tone": "good"
+    },
+    "ops": "you"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -1.29,
+      "y": -1.29,
+      "color": "green",
+      "label": "LiteLLM"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.58,
+      "y": 2.58,
+      "title": "Good at",
+      "lines": [
+       "many providers, one API",
+       "virtual keys, budgets",
+       "fast start"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "model_list:\n  - model_name: chat-main\n    litellm_params:\n      model: azure/main-ptu\n      api_base: os.environ/AZURE_PTU_URL\n  - model_name: chat-main                # same name = load balanced\n    litellm_params:\n      model: azure/main-standard\n      api_base: os.environ/AZURE_STD_URL\n  - model_name: chat-backup\n    litellm_params:\n      model: anthropic/MODEL_ID\n\nrouter_settings:\n  num_retries: 2\n  timeout: 30\nlitellm_settings:\n  fallbacks: [{\"chat-main\": [\"chat-backup\"]}]",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Router",
+   "chapter": "technique",
+   "title": "Model router is another thing",
+   "body": [
+    "A gateway decides by **rules**: limits, health, priority. A **model router** looks at the prompt and decides which model is good enough and cheap. Foundry has one as a deployment you call like a model.",
+    "They work together: gateway outside, router behind it."
+   ],
+   "metrics": {
+    "fit": "both together",
+    "ops": "mixed"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "app"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "gateway: rules"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "router: prompt"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "models"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Both",
+   "chapter": "technique",
+   "title": "Often two layers",
+   "body": [
+    "Cedar uses API Management at the edge for login, network and limits. Behind it, some teams use LiteLLM for providers outside Azure.",
+    "Two layers only when each has its own job. If both retry 3 times, one failure becomes 9 calls. Retry in **one** place only."
+   ],
+   "metrics": {
+    "fit": "mixed needs",
+    "ops": {
+     "value": "two parts",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "apps"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "APIM"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "LiteLLM"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "other providers"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Retries multiply through layers. Decide which layer does retries, and switch it off in the others."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Decide",
+   "chapter": "tradeoff",
+   "title": "How to choose in the interview",
+   "body": [
+    "Only Azure, strict network, platform team exists: APIM. Many providers, small team, Kubernetes skills: LiteLLM. Kong already in company: its AI plugins.",
+    "One app and one model: no gateway yet. Put the model call behind one class in code, so you can add it later."
+   ],
+   "metrics": {
+    "fit": "depends",
+    "ops": "depends"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Situation → choice",
+      "lines": [
+       "Azure, strict rules  APIM",
+       "many providers       LiteLLM",
+       "Kong is there        Kong AI",
+       "one small app        none yet"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would use what the company already operates, unless it can not count tokens or stream."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Product after need",
+   "body": [
+    "APIM for Azure companies, LiteLLM for many providers, model router for choosing by prompt, retries in one layer.",
+    "The model side is safe now. Next: should we change the model itself?"
+   ],
+   "metrics": {
+    "fit": "by need",
+    "ops": "known"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "apps"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "gateway"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "router"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "models"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "APIM or LiteLLM?",
+   "a": "In an Azure enterprise with private network and a platform team, APIM. If we need many providers fast and can run a service ourselves, LiteLLM. I check three things: token limits, streaming without buffering, and who runs it at night."
+  },
+  {
+   "q": "What is the difference between a gateway and a model router?",
+   "a": "The gateway applies rules on any request: identity, quota, health, fallback. The router reads the prompt and picks a suitable model for cost and quality. They are complementary."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

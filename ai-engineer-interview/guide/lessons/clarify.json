@@ -1,0 +1,435 @@
+{
+ "title": "Questions You Must Ask",
+ "summary": "Twelve questions in four groups, and what each answer changes.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "asked",
+   "label": "Asked"
+  },
+  {
+   "id": "known",
+   "label": "We know"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Good questions move boxes",
+   "step": 1
+  },
+  {
+   "text": "User questions",
+   "step": 2
+  },
+  {
+   "text": "Data questions",
+   "step": 3
+  },
+  {
+   "text": "Quality questions",
+   "step": 4
+  },
+  {
+   "text": "Rules and budget questions",
+   "step": 5
+  },
+  {
+   "text": "Agreed, assumed, out",
+   "step": 6
+  },
+  {
+   "text": "The three most important",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: Model deployment types",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why ask",
+   "chapter": "insight",
+   "title": "Each question must change the design",
+   "body": [
+    "\"What colour is the chat window?\" changes nothing. \"Do all users see all documents?\" changes the index, the cache and the search.",
+    "Ask only what can move a box. This is how a senior asks."
+   ],
+   "metrics": {
+    "asked": "0",
+    "known": "little"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Question → changes",
+      "lines": [
+       "who sees what?  index, cache",
+       "how fresh?      events or nightly",
+       "scans?          OCR cost",
+       "colour?         nothing"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Users",
+   "chapter": "technique",
+   "title": "Group 1: users and use",
+   "body": [
+    "1. Who are they, employees or customers? 2. How many at the same time, and when is the peak? 3. What do they do today without the bot, and what is a good result?",
+    "The third one is the gold. \"They search 12 minutes per case\" gives you a business goal."
+   ],
+   "metrics": {
+    "asked": "3",
+    "known": "users"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Users",
+      "lines": [
+       "who?     employees",
+       "active?  30% per day",
+       "peak?    9 to 11",
+       "today?   12 min per search"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Before the design: what does success look like for the business? Less search time, fewer calls, or something else?"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Data",
+   "chapter": "technique",
+   "title": "Group 2: data",
+   "body": [
+    "4. Which types: PDF, scans, tables, images, languages? 5. Where are they, and how often do they change? 6. Are there duplicates and old versions?",
+    "Ask for 50 sample files. In the interview you say: \"I would ask for samples\". It is a real-world sign."
+   ],
+   "metrics": {
+    "asked": "6",
+    "known": "+ data"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Data",
+      "lines": [
+       "types     70% digital, 20% scan",
+       "source    SharePoint",
+       "change    1% per day",
+       "versions  many"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Quality",
+   "chapter": "technique",
+   "title": "Group 3: quality and speed",
+   "body": [
+    "7. What happens if an answer is wrong? 8. How fast should the first word come? 9. Must it show sources?",
+    "Question 7 decides nearly everything. A wrong lunch menu is funny. A wrong claim limit costs money. So checking, humans and tests follow from here."
+   ],
+   "metrics": {
+    "asked": "9",
+    "known": "+ quality"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Quality",
+      "lines": [
+       "wrong answer?  money risk",
+       "first word?    under 2 s",
+       "sources?       yes, page"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Rules",
+   "chapter": "technique",
+   "title": "Group 4: rules and money",
+   "body": [
+    "10. Do all users see all documents? 11. Where may data be stored and processed? 12. What is the budget and the team, and what do we already have in cloud?",
+    "\"We already have AKS and Entra ID\" saves you ten minutes of discussion."
+   ],
+   "metrics": {
+    "asked": "12",
+    "known": {
+     "value": "+ rules",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Rules",
+      "lines": [
+       "access?  by department",
+       "region?  UAE or EU",
+       "cloud?   Azure, AKS exists",
+       "team?    6 people"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Write",
+   "chapter": "technique",
+   "title": "Write answers and assumptions",
+   "body": [
+    "Left column, two lists. **Agreed**: what they said. **Assumed**: what you decided, marked with A. When a question comes later, point to it.",
+    "Then say what is **out of scope**: \"voice and translation I leave out today\". Saying no is part of design."
+   ],
+   "metrics": {
+    "asked": "12",
+    "known": {
+     "value": "on the board",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.33,
+      "y": 3.33,
+      "title": "Agreed",
+      "lines": [
+       "50k users",
+       "100k documents",
+       "first word 2 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Assumed (A)",
+      "lines": [
+       "30% active",
+       "10 pages each"
+      ]
+     },
+     "c": {
+      "type": "panel",
+      "x": 3.33,
+      "y": -3.33,
+      "title": "Out",
+      "lines": [
+       "voice",
+       "training a model"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Too long",
+   "chapter": "tradeoff",
+   "title": "Do not ask for 20 minutes",
+   "body": [
+    "Seven minutes, no more. If they say \"you decide\", then decide and go on. Asking for ever looks like fear.",
+    "One trick: ask the most important three at once: \"access rights, freshness, cost of a wrong answer?\""
+   ],
+   "metrics": {
+    "asked": "3 or 12",
+    "known": "on the board"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "If only 3 questions",
+      "lines": [
+       "1 who may see what?",
+       "2 what if it is wrong?",
+       "3 how fresh?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Twelve questions, four groups",
+   "body": [
+    "Users, data, quality, rules. Each answer moves a box. Write agreed, assumed, out.",
+    "Now change the answers to numbers."
+   ],
+   "metrics": {
+    "asked": "12",
+    "known": {
+     "value": "enough",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "users"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "data"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "quality"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "rules"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Which questions do you ask before designing a RAG chatbot?",
+   "a": "Users and peak, types and change rate of documents, cost of a wrong answer, latency, sources, permissions, data region, existing cloud and team. If time is short: permissions, risk of wrong answers, freshness."
+  },
+  {
+   "q": "Why do you ask about duplicates and versions?",
+   "a": "They decide if I need document families, a status filter and a clean-up before indexing. Old versions are a common reason for wrong answers."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

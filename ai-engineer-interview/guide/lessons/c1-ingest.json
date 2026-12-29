@@ -1,0 +1,840 @@
+{
+ "title": "Draw the Ingestion Side",
+ "summary": "Minutes 10 to 18: from SharePoint to a clean, safe index.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "boxes",
+   "label": "Boxes"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "First ingestion drawing",
+   "step": 1
+  },
+  {
+   "text": "Raw store and state",
+   "step": 2
+  },
+  {
+   "text": "Dedup in the pipeline",
+   "step": 3
+  },
+  {
+   "text": "Parsing by page type",
+   "step": 4
+  },
+  {
+   "text": "What each chunk carries",
+   "step": 5
+  },
+  {
+   "text": "Refresh and rebuild",
+   "step": 6
+  },
+  {
+   "text": "Answer the DAG question",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Line",
+   "chapter": "technique",
+   "title": "Draw five boxes",
+   "body": [
+    "Source, change events, queue, workers, index. Say: \"This runs in background, users never wait for it.\"",
+    "Start with this simple line. Then answer the questions which come: scans, duplicates, rights, deletes."
+   ],
+   "metrics": {
+    "min": "11",
+    "boxes": "5"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "SharePoint"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "change event"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "d": {
+      "type": "gear",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "workers"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "This is the offline path. It turns documents into a searchable index, and it can fail without hurting users."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Raw",
+   "chapter": "technique",
+   "title": "Box 6: keep the original",
+   "body": [
+    "Copy each file to Blob Storage with its version. And one **document table** in PostgreSQL: id, family, version, hash, rights, state.",
+    "Why? You can process again without asking SharePoint, and you always know the state of each file."
+   ],
+   "metrics": {
+    "min": "12",
+    "boxes": "6"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -6.53,
+      "y": 3.09,
+      "color": "sand",
+      "size": 0.8,
+      "label": "SharePoint"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": -3.323,
+      "y": -0.117,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "d": {
+      "type": "gear",
+      "x": -0.117,
+      "y": -3.323,
+      "color": "teal",
+      "size": 0.8,
+      "label": "workers"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 3.09,
+      "y": -6.53,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 0.915,
+      "y": 4.245,
+      "color": "blue",
+      "label": "raw files"
+     },
+     "t": {
+      "type": "cylinder",
+      "x": 4.245,
+      "y": 0.915,
+      "color": "green",
+      "label": "document table"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     },
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "d>t": {
+      "from": "d",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "d>r"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "d>t"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Same file?",
+   "chapter": "technique",
+   "title": "Duplicates and versions",
+   "body": [
+    "First step of the worker: hash of bytes, hash of clean text. Known? Only add the new place and its rights. Near same, by MinHash? Probably a new version: same family, old one gets status \"old\".",
+    "You expect that 20 to 30% disappears here. Say that it is a guess, the sample will tell."
+   ],
+   "metrics": {
+    "min": "13",
+    "boxes": "6"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "file"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "hash"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "known?"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "family + version"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Parse",
+   "chapter": "technique",
+   "title": "Scans and tables: the router",
+   "body": [
+    "Per page: clean text layer goes the cheap way. Scan or table goes to Document Intelligence with layout. Charts get a description by a vision model.",
+    "Output is Markdown with headings and page numbers. Arabic: test the OCR early with 50 real pages."
+   ],
+   "metrics": {
+    "min": "14",
+    "boxes": "7"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "sand",
+      "label": "page"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "tile",
+      "x": -0.48,
+      "y": -6.4,
+      "color": "green",
+      "label": "text layer"
+     },
+     "b": {
+      "type": "tile",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "teal",
+      "label": "Doc Intelligence"
+     },
+     "c": {
+      "type": "tile",
+      "x": 6.4,
+      "y": 0.48,
+      "color": "violet",
+      "label": "vision model"
+     }
+    },
+    "links": {
+     "p>r": {
+      "from": "p",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>r"
+      ],
+      "kind": "d"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "d",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "a",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Chunk",
+   "chapter": "technique",
+   "title": "Chunk with structure and rights",
+   "body": [
+    "By headings, about 500 tokens, child and parent. Title path on top. Tables: summary for search, full table for the model. Each chunk carries **groups, status, version, language, page**.",
+    "Then embed in batches, with a multilingual embedding model."
+   ],
+   "metrics": {
+    "min": "15",
+    "boxes": "8"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -6.1,
+      "y": 3.52,
+      "color": "sand",
+      "size": 0.8,
+      "label": "Markdown"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.893,
+      "y": 0.313,
+      "color": "orange",
+      "size": 0.8,
+      "label": "chunk"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 0.313,
+      "y": -2.893,
+      "color": "violet",
+      "size": 0.8,
+      "label": "embed"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.52,
+      "y": -6.1,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.01,
+      "y": 3.01,
+      "title": "Each chunk",
+      "lines": [
+       "title path, page",
+       "groups, status, version"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Changes",
+   "chapter": "technique",
+   "title": "Updates and deletes",
+   "body": [
+    "1,000 files a day come as events and are live in some minutes. Chunk ids are stable, only changed chunks are embedded, removed ones are deleted. At night a job compares source and index, because events can be lost.",
+    "Big change of chunking? Index v2 beside v1, then switch the alias."
+   ],
+   "metrics": {
+    "min": "16",
+    "boxes": {
+     "value": "9",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "sand",
+      "size": 0.95,
+      "label": "event"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "teal",
+      "size": 0.95,
+      "label": "changed chunks"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "violet",
+      "size": 0.95,
+      "label": "index v1"
+     },
+     "n": {
+      "type": "gear",
+      "x": 0.36,
+      "y": 4.8,
+      "color": "blue",
+      "label": "nightly compare"
+     },
+     "v": {
+      "type": "cylinder",
+      "x": 5.91,
+      "y": -0.75,
+      "color": "green",
+      "label": "index v2",
+      "tags": [
+       "next version"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "n>a": {
+      "from": "n",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "n>a"
+      ],
+      "kind": "m",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "DAG or queue",
+   "chapter": "tradeoff",
+   "title": "\"Would you use Airflow?\"",
+   "body": [
+    "They will ask. Answer: \"For daily changes the queue is enough: fresh, easy to scale. For the first load, backfills and the nightly check I like a DAG, because I see each run and can repeat one day.\"",
+    "So both, each with its job. If the team is small, begin without Airflow and use scheduled jobs."
+   ],
+   "metrics": {
+    "min": "17",
+    "boxes": "9"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "orange",
+      "label": "queue",
+      "tags": [
+       "live changes"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "blue",
+      "label": "DAG",
+      "tags": [
+       "first load, nightly check"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Queue for live changes, DAG for backfill and reconciliation. I would not run a million small tasks inside Airflow."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The offline side is done",
+   "body": [
+    "SharePoint, events, queue, workers with dedupe, parse router, chunk with rights, embed, index. Raw files and document table beside. Nightly check.",
+    "You used 8 minutes. Now the online line above it."
+   ],
+   "metrics": {
+    "min": "18",
+    "boxes": {
+     "value": "9",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -6.96,
+      "y": 2.66,
+      "color": "sand",
+      "size": 0.8,
+      "label": "SharePoint"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -3.753,
+      "y": -0.547,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "c": {
+      "type": "gear",
+      "x": -0.547,
+      "y": -3.753,
+      "color": "teal",
+      "size": 0.8,
+      "label": "workers"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 2.66,
+      "y": -6.96,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": -0.38,
+      "y": 5.54,
+      "color": "blue",
+      "label": "raw files"
+     },
+     "t": {
+      "type": "cylinder",
+      "x": 2.95,
+      "y": 2.21,
+      "color": "green",
+      "label": "document table"
+     },
+     "d": {
+      "type": "papers",
+      "x": 6.28,
+      "y": -1.12,
+      "color": "red",
+      "label": "dead letters"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>e": {
+      "from": "c",
+      "to": "e"
+     },
+     "c>r": {
+      "from": "c",
+      "to": "r"
+     },
+     "c>t": {
+      "from": "c",
+      "to": "t"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>t"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Explain your ingestion pipeline for 100,000 documents.",
+   "a": "Change events to a queue, idempotent workers: hash and version check, page-level parse router, structure-aware chunks with rights and status, batch embedding, upsert to the index. Raw files and a state table beside, dead letters for failures, nightly reconciliation for lost events and deletes."
+  },
+  {
+   "q": "How long is the first load?",
+   "a": "One million pages in three days is 4 pages a second. With 4 seconds per page I need about 16 workers, limited by OCR and embedding quota. I load active documents first, so users can start earlier."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

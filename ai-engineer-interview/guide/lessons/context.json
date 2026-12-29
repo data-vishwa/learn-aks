@@ -1,0 +1,478 @@
+{
+ "title": "Context Engineering",
+ "summary": "Decide what goes in the window, in which order, and what stays out.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "in",
+   "label": "Input tokens"
+  },
+  {
+   "id": "room",
+   "label": "Window used"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What fills the window",
+   "step": 1
+  },
+  {
+   "text": "Why more context can be worse",
+   "step": 2
+  },
+  {
+   "text": "A prompt layout you can defend",
+   "step": 3
+  },
+  {
+   "text": "Why order changes cost and speed",
+   "step": 4
+  },
+  {
+   "text": "How to handle long conversations",
+   "step": 5
+  },
+  {
+   "text": "The risk of summaries",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Effective context engineering",
+   "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+  },
+  {
+   "title": "Liu et al.: Lost in the Middle",
+   "url": "https://arxiv.org/abs/2307.03172"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The window",
+   "chapter": "setup",
+   "title": "Everything must fit on one table",
+   "body": [
+    "The **context window** is all tokens the model can see now: rules, chat history, documents, tool results, and also the answer. Nothing else exists for it.",
+    "Think of a work table. What is not on the table, the model cannot use."
+   ],
+   "metrics": {
+    "in": "5,840",
+    "room": "small part"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "One request",
+      "lines": [
+       "system rules    600",
+       "tool list       900",
+       "chat history  1,800",
+       "documents     2,500",
+       "question         40",
+       "=total in      5,840"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Just add all?",
+   "chapter": "problem",
+   "title": "Big windows invite a bad habit",
+   "body": [
+    "\"The window is huge, put all documents inside.\" People say it in interviews too. Three problems: you pay for every token on every question, first token gets slow, and quality can drop.",
+    "Research found that facts in the middle of a long input are used worse than facts near the start or end."
+   ],
+   "metrics": {
+    "in": {
+     "value": "180,000",
+     "tone": "bad"
+    },
+    "room": {
+     "value": "nearly full",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "label": "all documents"
+     },
+     "m": {
+      "type": "server",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "teal",
+      "label": "model",
+      "state": "hot"
+     },
+     "a": {
+      "type": "papers",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "red",
+      "label": "misses a fact"
+     }
+    },
+    "links": {
+     "d>m": {
+      "from": "d",
+      "to": "m"
+     },
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>m"
+      ],
+      "kind": "x",
+      "rate": 2.4
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Four parts",
+   "chapter": "technique",
+   "title": "Give each part a clear job",
+   "body": [
+    "A good prompt has separate blocks: **rules** (who you are, what is not allowed), **knowledge** (retrieved chunks with ids), **history** (short), and the **task** (question plus answer format).",
+    "Mark each block with clear tags. The model then does not mix a document line with your instruction."
+   ],
+   "metrics": {
+    "in": {
+     "value": "3,900",
+     "tone": "good"
+    },
+    "room": "planned"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Prompt layout",
+      "lines": [
+       "1 rules      stable",
+       "2 examples   stable",
+       "3 knowledge  per question",
+       "4 history    short",
+       "5 task       last"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "SYSTEM = \"\"\"You answer Cedar staff about policies.\nUse only <docs>. Cite ids like [D3].\nIf <docs> do not answer it, say you don't know.\"\"\"\n\ndef build(question, docs, history):\n    block = \"\\n\".join(\n        f'<doc id=\"D{i}\" title=\"{d.title}\">{d.text}</doc>'\n        for i, d in enumerate(docs, 1))\n    return [\n        {\"role\": \"system\", \"content\": SYSTEM},      # stable first\n        *history[-6:],                               # short memory\n        {\"role\": \"user\", \"content\":\n         f\"<docs>\\n{block}\\n</docs>\\n\\nQuestion: {question}\"},\n    ]",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Order",
+   "chapter": "technique",
+   "title": "Stable first, changing last",
+   "body": [
+    "**Prompt caching** reuses work when the beginning of the prompt is the same. On Azure OpenAI the request needs at least 1,024 tokens, and those first 1,024 must be identical.",
+    "So put rules and tool list first, and date, user name and question at the end. One timestamp on top destroys it."
+   ],
+   "metrics": {
+    "in": {
+     "value": "3,900, part cached",
+     "tone": "good"
+    },
+    "room": "planned"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "block",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "green",
+      "label": "rules + tools",
+      "tags": [
+       {
+        "text": "cached",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "documents"
+     },
+     "c": {
+      "type": "block",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "label": "question",
+      "tags": [
+       "new"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "t",
+      "rate": 0.7
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Writing \"Today is 14:32:07\" on the first line gives zero cache hits. It is a very common mistake."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Long chats",
+   "chapter": "problem",
+   "title": "The chat grows on every turn",
+   "body": [
+    "Turn 1 sends 3,000 tokens. Turn 20 sends all earlier turns again. Cost grows quietly and old topics confuse the model.",
+    "Three options: keep last few turns, **summarise** older ones, or save facts outside and fetch when needed. Most products use a mix."
+   ],
+   "metrics": {
+    "in": {
+     "value": "back to 4,000",
+     "tone": "good"
+    },
+    "room": "planned"
+   },
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "papers",
+      "x": -4.68,
+      "y": 1.24,
+      "color": "red",
+      "label": "40 messages"
+     },
+     "s": {
+      "type": "gear",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "label": "summarise"
+     },
+     "n": {
+      "type": "papers",
+      "x": 1.24,
+      "y": -4.68,
+      "color": "green",
+      "label": "short summary"
+     },
+     "l": {
+      "type": "papers",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "blue",
+      "label": "last 6 kept"
+     }
+    },
+    "links": {
+     "h>s": {
+      "from": "h",
+      "to": "s"
+     },
+     "s>n": {
+      "from": "s",
+      "to": "n"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "h>s"
+      ],
+      "kind": "x",
+      "rate": 1.0
+     },
+     {
+      "route": [
+       "s>n"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The cost",
+   "chapter": "tradeoff",
+   "title": "What you lose",
+   "body": [
+    "A summary drops details. If the user said \"claim 88213\" ten turns ago, the summary may lose it. So keep ids, numbers and decisions in a separate small state, not only in prose.",
+    "Also every trimming rule is one more thing to test."
+   ],
+   "metrics": {
+    "in": "4,000",
+    "room": "controlled"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "papers",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "orange",
+      "label": "summary",
+      "tags": [
+       {
+        "text": "claim id lost",
+        "tone": "red"
+       }
+      ]
+     },
+     "k": {
+      "type": "cylinder",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "green",
+      "label": "state store",
+      "tags": [
+       {
+        "text": "claim: 88213",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I treat context as a budget. I give each block a token limit, and I log how much each block used per request."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Smallest set of useful tokens",
+   "body": [
+    "Context engineering is choosing the smallest set of tokens which gives the right answer. Clear blocks, stable part first, history short, exact facts in state.",
+    "Now, how do we find the right documents? By meaning. That needs embeddings."
+   ],
+   "metrics": {
+    "in": {
+     "value": "about 4,900",
+     "tone": "good"
+    },
+    "room": "by design"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Budget per block",
+      "lines": [
+       "rules, tools  1,500",
+       "documents     2,500",
+       "history         800",
+       "question        100",
+       "=limit         4,900"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "The model has a one million token window. Why still use RAG?",
+   "a": "Cost per question, slow first token, weaker recall in very long inputs, and access control: I must send only what this user may see. Also one million tokens is only a few thousand pages, and companies have far more."
+  },
+  {
+   "q": "How do you design a prompt for good cache hits?",
+   "a": "Stable content first, in exactly the same bytes: rules, tools, examples. Changing content last. No timestamps or user names at the top. Then I watch the cached token number in the response."
+  },
+  {
+   "q": "How do you keep a 50 turn conversation working?",
+   "a": "Last few turns as they are, a rolling summary for older ones, and a structured state for ids and decisions. I test it with long conversations, because a normal single-question test never shows this problem."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, sizes and timings are made up for teaching"
+}

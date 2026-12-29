@@ -1,0 +1,949 @@
+{
+ "title": "Draw the Question Side",
+ "summary": "Minutes 18 to 27: from the question to the cited answer in under two seconds.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "first",
+   "label": "First word"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "First online drawing",
+   "step": 1
+  },
+  {
+   "text": "Rights in the online path",
+   "step": 2
+  },
+  {
+   "text": "Retrieval steps with times",
+   "step": 3
+  },
+  {
+   "text": "Generation and streaming",
+   "step": 4
+  },
+  {
+   "text": "Sessions and feedback",
+   "step": 5
+  },
+  {
+   "text": "Handle the SQL question",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+   "title": "Microsoft: Develop an agentic RAG solution",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Line",
+   "chapter": "technique",
+   "title": "Draw the online line",
+   "body": [
+    "User, entry, chat API, retrieval, LLM gateway, model. Retrieval touches the same index as the workers.",
+    "Now both lines are on the board and meet at one place. Show it with your finger."
+   ],
+   "metrics": {
+    "min": "19",
+    "first": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -6.96,
+      "y": 2.66,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "b": {
+      "type": "shield",
+      "x": -4.555,
+      "y": 0.255,
+      "color": "orange",
+      "size": 0.8,
+      "label": "entry"
+     },
+     "c": {
+      "type": "server",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "blue",
+      "size": 0.8,
+      "label": "chat API"
+     },
+     "d": {
+      "type": "shield",
+      "x": 0.255,
+      "y": -4.555,
+      "color": "orange",
+      "size": 0.8,
+      "label": "LLM gateway"
+     },
+     "e": {
+      "type": "server",
+      "x": 2.66,
+      "y": -6.96,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     },
+     "r": {
+      "type": "sphere",
+      "x": 2.15,
+      "y": 2.15,
+      "color": "violet",
+      "label": "retrieval"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 5.48,
+      "y": -1.18,
+      "color": "violet",
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     },
+     "c>r": {
+      "from": "c",
+      "to": "r"
+     },
+     "r>i": {
+      "from": "r",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>r",
+       "r>i"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Who",
+   "chapter": "technique",
+   "title": "Login and rights",
+   "body": [
+    "Entra ID login, token to the API. API reads the **groups from the token**, and gives them to retrieval as a filter. The filter runs before the search.",
+    "Say clearly: \"The model never sees a document the user may not open.\""
+   ],
+   "metrics": {
+    "min": "20",
+    "first": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "Entra token"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "API reads groups"
+     },
+     "d": {
+      "type": "sphere",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search + filter"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Security is in retrieval, not in the prompt. And the cache key contains the groups too."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Steps",
+   "chapter": "technique",
+   "title": "Inside retrieval, with times",
+   "body": [
+    "Rewrite if there is history 250 ms. Embed 60. Hybrid search 50 candidates 80. Rerank 200. Best 5 above the minimum score. Together about 600 ms.",
+    "No good chunk? Say \"not found\", and do not call the model."
+   ],
+   "metrics": {
+    "min": "22",
+    "first": "0.6 s + model"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → ms",
+      "lines": [
+       "rewrite      250",
+       "embed        60",
+       "hybrid, 50   80",
+       "rerank to 5  200",
+       "=together     590"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Answer",
+   "chapter": "technique",
+   "title": "Prompt, stream, cite",
+   "body": [
+    "Stable rules first for the prompt cache, then 5 chunks with ids, short history, question. Stream by SSE. Code checks the source ids, and the UI shows title and page.",
+    "Model needs about 700 ms to the first word: 1.3 seconds in total. Target was 2."
+   ],
+   "metrics": {
+    "min": "24",
+    "first": {
+     "value": "1.3 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "user",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "sphere",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "violet",
+      "label": "retrieval",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "server",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "teal",
+      "label": "model",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -2.224,
+      "y": 1.106,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 2.525,
+      "y": -0.805,
+      "color": "violet",
+      "size": 0.22
+     },
+     "m21": {
+      "type": "tile",
+      "x": -0.805,
+      "y": 2.525,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m33": {
+      "type": "tile",
+      "x": 7.274,
+      "y": -2.716,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m43": {
+      "type": "tile",
+      "x": 8.693,
+      "y": -1.297,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m41": {
+      "type": "tile",
+      "x": 2.033,
+      "y": 5.363,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m51": {
+      "type": "tile",
+      "x": 3.452,
+      "y": 6.782,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m50": {
+      "type": "tile",
+      "x": 0.122,
+      "y": 10.112,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "question"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m11>m12": {
+      "from": "m11",
+      "to": "m12",
+      "label": "with groups"
+     },
+     "m12>m22": {
+      "from": "m12",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m11>m21": {
+      "from": "m11",
+      "to": "m21",
+      "style": "dashed"
+     },
+     "m22>m21": {
+      "from": "m22",
+      "to": "m21",
+      "label": "5 chunks, 0.6 s"
+     },
+     "m21>m31": {
+      "from": "m21",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "h3>m33": {
+      "from": "h3",
+      "to": "m33",
+      "style": "dashed"
+     },
+     "m31>m33": {
+      "from": "m31",
+      "to": "m33",
+      "label": "prompt"
+     },
+     "m33>m43": {
+      "from": "m33",
+      "to": "m43",
+      "style": "dashed"
+     },
+     "m31>m41": {
+      "from": "m31",
+      "to": "m41",
+      "style": "dashed"
+     },
+     "m43>m41": {
+      "from": "m43",
+      "to": "m41",
+      "label": "first token, 0.7 s"
+     },
+     "m41>m51": {
+      "from": "m41",
+      "to": "m51",
+      "style": "dashed"
+     },
+     "m00>m50": {
+      "from": "m00",
+      "to": "m50",
+      "style": "dashed"
+     },
+     "m51>m50": {
+      "from": "m51",
+      "to": "m50",
+      "label": "stream"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m12"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m22>m21"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m31>m33"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m43>m41"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m51>m50"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    7,
+    1
+   ]
+  },
+  {
+   "short": "History",
+   "chapter": "technique",
+   "title": "Chats and feedback",
+   "body": [
+    "Cosmos DB, partition by chat id, 30 days life. Last 6 messages plus summary go in the prompt. With each answer save sources, versions and trace id.",
+    "Thumb down with a reason goes to a review list, and good cases go in the golden set."
+   ],
+   "metrics": {
+    "min": "25",
+    "first": "1.3 s"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "server",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "blue",
+      "label": "chat API"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": -1.41,
+      "y": -2.89,
+      "color": "green",
+      "label": "Cosmos DB"
+     },
+     "f": {
+      "type": "papers",
+      "x": 3.32,
+      "y": 1.84,
+      "color": "orange",
+      "label": "feedback"
+     },
+     "g": {
+      "type": "shield",
+      "x": 7.02,
+      "y": -1.86,
+      "color": "green",
+      "label": "golden set"
+     }
+    },
+    "links": {
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "f>g": {
+      "from": "f",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>d"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>f",
+       "f>g"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Numbers?",
+   "chapter": "tradeoff",
+   "title": "\"What if they ask how many claims we had?\"",
+   "body": [
+    "A nice trap question. RAG can not count. You say: \"I would add a router. Count questions go to text to SQL with checked templates, on read-only views. I keep it out of version one, but the place in the drawing is here.\"",
+    "Draw a dashed box. You show the future without building it now."
+   ],
+   "metrics": {
+    "min": "27",
+    "first": "1.3 s"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "blue",
+      "size": 0.95,
+      "label": "chat API"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "size": 0.95,
+      "label": "router"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.61,
+      "y": -5.05,
+      "color": "violet",
+      "size": 0.95,
+      "label": "retrieval"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": 4.985,
+      "y": 0.175,
+      "color": "green",
+      "label": "SQL, later",
+      "state": "off"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "b>s": {
+      "from": "b",
+      "to": "s",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    8
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A complete HLD",
+   "body": [
+    "Login, API, retrieval with rights, gateway, model, stream, sessions, feedback. First word 1.3 s on paper.",
+    "Now the interviewer smiles and says: \"Fine. And what happens on Monday morning?\""
+   ],
+   "metrics": {
+    "min": "27",
+    "first": {
+     "value": "1.3 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -7.39,
+      "y": 2.23,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "b": {
+      "type": "shield",
+      "x": -4.985,
+      "y": -0.175,
+      "color": "orange",
+      "size": 0.8,
+      "label": "entry"
+     },
+     "c": {
+      "type": "server",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "blue",
+      "size": 0.8,
+      "label": "chat API"
+     },
+     "d": {
+      "type": "shield",
+      "x": -0.175,
+      "y": -4.985,
+      "color": "orange",
+      "size": 0.8,
+      "label": "gateway"
+     },
+     "e": {
+      "type": "server",
+      "x": 2.23,
+      "y": -7.39,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     },
+     "h": {
+      "type": "cylinder",
+      "x": -0.685,
+      "y": 4.125,
+      "color": "green",
+      "label": "sessions"
+     },
+     "r": {
+      "type": "sphere",
+      "x": 1.72,
+      "y": 1.72,
+      "color": "violet",
+      "label": "retrieval"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 4.31,
+      "y": -0.87,
+      "color": "violet",
+      "label": "index"
+     },
+     "w": {
+      "type": "gear",
+      "x": 6.9,
+      "y": -3.46,
+      "color": "sand",
+      "label": "workers"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     },
+     "c>h": {
+      "from": "c",
+      "to": "h"
+     },
+     "c>r": {
+      "from": "c",
+      "to": "r"
+     },
+     "r>i": {
+      "from": "r",
+      "to": "i"
+     },
+     "w>i": {
+      "from": "w",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>r",
+       "r>i"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "w>i"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1,
+    9
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Walk me through one question in your design.",
+   "a": "Token with groups, API loads history, small model rewrites, hybrid search with group filter gives 50, reranker keeps up to 5, prompt with ids goes through the gateway, tokens stream back, source ids are checked, the turn and trace are saved. First word about 1.3 seconds."
+  },
+  {
+   "q": "Where exactly is your 1.3 seconds?",
+   "a": "About 600 ms before the model: rewrite 250, embedding 60, search 80, rerank 200. Then around 700 ms for the first token. These are estimates I'd verify with a trace."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

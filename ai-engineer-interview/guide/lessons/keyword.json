@@ -1,0 +1,471 @@
+{
+ "title": "Keyword Search and BM25",
+ "summary": "The old method that still wins on codes, names and exact words.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "vec",
+   "label": "Vector finds"
+  },
+  {
+   "id": "bm",
+   "label": "Keyword finds"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Where vectors fail",
+   "step": 1
+  },
+  {
+   "text": "How keyword search is fast",
+   "step": 2
+  },
+  {
+   "text": "The three ideas in BM25",
+   "step": 3
+  },
+  {
+   "text": "Why analyzers matter",
+   "step": 4
+  },
+  {
+   "text": "Strengths side by side",
+   "step": 5
+  },
+  {
+   "text": "Why keyword search is your baseline",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Code search",
+   "chapter": "problem",
+   "title": "\"What does form CD-7741 need?\"",
+   "body": [
+    "Vector search returns forms in general. CD-7741 has no meaning to the embedding model, it is only strange pieces.",
+    "Employees ask with codes, names and error numbers all day. Pure vector search fails exactly there."
+   ],
+   "metrics": {
+    "vec": {
+     "value": "no",
+     "tone": "bad"
+    },
+    "bm": "?"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "form CD-7741"
+     },
+     "v": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.95,
+      "label": "vector"
+     },
+     "r": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "other forms"
+     }
+    },
+    "links": {
+     "q>v": {
+      "from": "q",
+      "to": "v"
+     },
+     "v>r": {
+      "from": "v",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>v",
+       "v>r"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Inverted",
+   "chapter": "technique",
+   "title": "The inverted index",
+   "body": [
+    "For each word, keep a list of documents which have it. Like the index at the end of a book.",
+    "Search \"CD-7741\" and go directly to 3 documents. No GPU, no model, and very fast."
+   ],
+   "metrics": {
+    "vec": "no",
+    "bm": {
+     "value": "yes, chunk 208",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Word → chunks",
+      "lines": [
+       "flood    12, 88, 391, ...",
+       "limit    12, 40, 77, ...",
+       "=cd-7741  208"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "BM25",
+   "chapter": "technique",
+   "title": "BM25 decides the order",
+   "body": [
+    "Three ideas. **Rare words** count more: \"CD-7741\" beats \"the\". **Repeats** help, but less each time: 10 times is not 10 times better. **Long** documents get a small penalty, because they contain everything.",
+    "That is BM25. It has been the default in search engines for years."
+   ],
+   "metrics": {
+    "vec": "no",
+    "bm": "score 11.2"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Why chunk 208 wins",
+      "lines": [
+       "rare word     big plus",
+       "used 4 times  small plus",
+       "short text    small plus",
+       "=score         11.2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "BM25 is term frequency with saturation, times inverse document frequency, with length normalisation."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Analyzers",
+   "chapter": "technique",
+   "title": "Words must be prepared",
+   "body": [
+    "An **analyzer** makes lower case, cuts words, removes endings: \"claims\" becomes \"claim\". Each language needs its own.",
+    "But do not analyse codes like normal text. \"CD-7741\" can be split into \"CD\" and \"7741\". Use a separate keyword field for codes."
+   ],
+   "metrics": {
+    "vec": "no",
+    "bm": {
+     "value": "language aware",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "blue",
+      "size": 0.95,
+      "label": "Claims denied"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "size": 0.95,
+      "label": "analyzer"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.61,
+      "y": -5.05,
+      "color": "green",
+      "size": 0.95,
+      "label": "claim deni"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.58,
+      "y": 2.58,
+      "title": "Fields",
+      "lines": [
+       "text  language analyzer",
+       "code  exact, no split"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Weak side",
+   "chapter": "tradeoff",
+   "title": "What it cannot do",
+   "body": [
+    "\"Water came in my house\" still does not find \"inundation\". Keyword search sees letters, not meaning. Spelling mistakes also hurt, although fuzzy matching helps a little.",
+    "So vector fails on codes, keyword fails on meaning. They fail at different places. That is good news."
+   ],
+   "metrics": {
+    "vec": "meaning",
+    "bm": "exact words"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Keyword",
+      "lines": [
+       "codes    strong",
+       "names    strong",
+       "meaning  weak"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Vector",
+      "lines": [
+       "codes    weak",
+       "names    medium",
+       "meaning  strong"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Baseline",
+   "chapter": "insight",
+   "title": "Build it first",
+   "body": [
+    "The Mother of AI course builds keyword search before any vector. Smart order. It is cheap, easy to explain, and gives you a **baseline**.",
+    "If your fancy vector system is not better than BM25 on your test set, you have learned something important."
+   ],
+   "metrics": {
+    "vec": "must beat baseline",
+    "bm": {
+     "value": "baseline",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "BM25 first"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "test set"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "add vectors"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "compare"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Exact words, low cost",
+   "body": [
+    "Inverted index finds fast, BM25 orders well, analyzers prepare words, codes get their own field.",
+    "Two searches with opposite weak sides. The next lesson joins them."
+   ],
+   "metrics": {
+    "vec": "meaning",
+    "bm": "codes, names"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "blue",
+      "label": "keyword"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "violet",
+      "label": "vector"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.01,
+      "y": 3.01,
+      "title": "Next",
+      "lines": [
+       "put both together"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Vector databases are modern. Why keep BM25?",
+   "a": "Because users search by policy numbers, form codes, names and error texts. Embeddings are weak there. BM25 is cheap and gives me a baseline. In almost every company search I end with hybrid."
+  },
+  {
+   "q": "Explain BM25 to a product manager.",
+   "a": "A page ranks higher if it has your rare words, has them a few times, and is not very long. Common words count nearly nothing."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

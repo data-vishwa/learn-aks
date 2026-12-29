@@ -1,0 +1,654 @@
+{
+ "title": "The LLM Gateway",
+ "summary": "One door between all your apps and all your models.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "apps",
+   "label": "Apps"
+  },
+  {
+   "id": "keys",
+   "label": "Model keys around"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why direct calls do not scale",
+   "step": 1
+  },
+  {
+   "text": "What a gateway does",
+   "step": 2
+  },
+  {
+   "text": "Seven gateway jobs",
+   "step": 3
+  },
+  {
+   "text": "Token limits in a policy",
+   "step": 4
+  },
+  {
+   "text": "A common API and its limit",
+   "step": 5
+  },
+  {
+   "text": "Gateway risks",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "Microsoft: Access models through a gateway",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-guide"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "LiteLLM project",
+   "url": "https://github.com/BerriAI/litellm"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Keys all over",
+   "chapter": "problem",
+   "title": "Nine teams, nine keys",
+   "body": [
+    "Nine apps at Cedar call models directly. Each has its own key in its own config. One team made a loop on Friday, used all the quota, and the customer chat was down.",
+    "Nobody knew which team, or what it cost."
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": {
+     "value": "9",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -6.34,
+      "y": 0.32,
+      "color": "blue",
+      "label": "app 1"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.47,
+      "y": 4.19,
+      "color": "blue",
+      "label": "app 2"
+     },
+     "c": {
+      "type": "server",
+      "x": 2.69,
+      "y": 9.35,
+      "color": "red",
+      "label": "app 3",
+      "tags": [
+       {
+        "text": "loop",
+        "tone": "red"
+       }
+      ]
+     },
+     "m": {
+      "type": "server",
+      "x": 4.19,
+      "y": -2.47,
+      "color": "teal",
+      "label": "model",
+      "state": "hot"
+     }
+    },
+    "links": {
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     },
+     "b>m": {
+      "from": "b",
+      "to": "m"
+     },
+     "c>m": {
+      "from": "c",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "b>m"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "c>m"
+      ],
+      "kind": "x",
+      "rate": 2.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "One door",
+   "chapter": "technique",
+   "title": "Put a gateway in front",
+   "body": [
+    "All apps call one address. The gateway checks who you are, counts tokens, picks a model, writes a log, then calls the model with **its** identity.",
+    "Apps have no model keys any more. Change a model in one place, not in nine."
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -7.08,
+      "y": 1.06,
+      "color": "blue",
+      "label": "app 1"
+     },
+     "b": {
+      "type": "server",
+      "x": -3.21,
+      "y": 4.93,
+      "color": "blue",
+      "label": "app 2"
+     },
+     "c": {
+      "type": "server",
+      "x": 0.66,
+      "y": 8.8,
+      "color": "blue",
+      "label": "app 3"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.86,
+      "y": 0.86,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.56,
+      "y": -2.84,
+      "color": "teal",
+      "label": "models"
+     }
+    },
+    "links": {
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     },
+     "b>g": {
+      "from": "b",
+      "to": "g"
+     },
+     "c>g": {
+      "from": "c",
+      "to": "g"
+     },
+     "g>m": {
+      "from": "g",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "b>g"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "c>g"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "g>m"
+      ],
+      "kind": "t",
+      "rate": 1.2
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I put an LLM gateway between apps and models, so identity, limits, routing, fallback and cost are solved once."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Jobs",
+   "chapter": "technique",
+   "title": "Seven jobs of the gateway",
+   "body": [
+    "**Login**, **token limits** per team, **routing**, **fallback**, **caching**, **content safety**, and **logs with cost**.",
+    "A normal API gateway counts requests. For models this is not enough: one request can be 100 tokens or 100,000. So an LLM gateway must count **tokens**."
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": "0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Jobs",
+      "lines": [
+       "who are you?",
+       "how many tokens?",
+       "which model?",
+       "what if it fails?",
+       "seen before?",
+       "safe content?",
+       "who pays?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Limits",
+   "chapter": "technique",
+   "title": "Tokens per minute, per team",
+   "body": [
+    "Claims chat gets 200,000 tokens per minute, the test team gets 10,000. Over the limit: the gateway says 429 and the others do not feel it.",
+    "In API Management the policy is `llm-token-limit`. The counter key can be team, user or customer."
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": "0"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "blue",
+      "label": "claims chat",
+      "tags": [
+       "200k / min"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": -1.18,
+      "y": 5.48,
+      "color": "red",
+      "label": "test team",
+      "tags": [
+       {
+        "text": "10k / min",
+        "tone": "red"
+       }
+      ]
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.37,
+      "y": -0.37,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "teal",
+      "label": "models"
+     }
+    },
+    "links": {
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     },
+     "b>g": {
+      "from": "b",
+      "to": "g"
+     },
+     "g>m": {
+      "from": "g",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g",
+       "g>m"
+      ],
+      "kind": "t",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "b>g"
+      ],
+      "kind": "x",
+      "rate": 1.0
+     }
+    ]
+   },
+   "code": "<policies>\n  <inbound>\n    <validate-azure-ad-token tenant-id=\"{{tenant}}\">\n      <client-application-ids>\n        <application-id>{{claims-app}}</application-id>\n      </client-application-ids>\n    </validate-azure-ad-token>\n    <llm-token-limit\n        counter-key=\"@(context.Subscription.Id)\"\n        tokens-per-minute=\"200000\"\n        estimate-prompt-tokens=\"false\"\n        remaining-tokens-header-name=\"x-tokens-left\" />\n    <llm-emit-token-metric namespace=\"cedar-llm\">\n      <dimension name=\"team\"\n        value=\"@(context.Subscription.DisplayName)\" />\n    </llm-emit-token-metric>\n    <authentication-managed-identity\n        resource=\"https://cognitiveservices.azure.com\" />\n    <set-backend-service backend-id=\"model-pool\" />\n  </inbound>\n</policies>",
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "One language",
+   "chapter": "technique",
+   "title": "One API shape for all models",
+   "body": [
+    "OpenAI, Anthropic, Llama and others have different APIs. Many gateways offer one common shape, so apps do not change when the model changes.",
+    "Careful: special things like caching options or thinking settings are not the same everywhere. Test each model behind the common API."
+   ],
+   "metrics": {
+    "apps": {
+     "value": "9, code same",
+     "tone": "good"
+    },
+    "keys": "0"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "label": "app"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "one API"
+     },
+     "x": {
+      "type": "server",
+      "x": 0.26,
+      "y": -7.14,
+      "color": "teal",
+      "label": "provider A"
+     },
+     "y": {
+      "type": "server",
+      "x": 4.13,
+      "y": -3.27,
+      "color": "violet",
+      "label": "provider B"
+     },
+     "z": {
+      "type": "server",
+      "x": 8.0,
+      "y": 0.6,
+      "color": "sand",
+      "label": "own model"
+     }
+    },
+    "links": {
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     },
+     "g>x": {
+      "from": "g",
+      "to": "x"
+     },
+     "g>y": {
+      "from": "g",
+      "to": "y"
+     },
+     "g>z": {
+      "from": "g",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g"
+      ],
+      "kind": "t",
+      "rate": 1.0
+     },
+     {
+      "route": [
+       "g>x"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "g>y"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "The cost",
+   "chapter": "tradeoff",
+   "title": "One door can also be one failure",
+   "body": [
+    "If the gateway is down, all AI is down. So run it in more zones, with more units. It adds some milliseconds, and it must **not buffer** the stream.",
+    "Microsoft also warns: do not join regions into one gateway if data must stay in one region."
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": "0"
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -1.85,
+      "y": 1.85,
+      "color": "orange",
+      "label": "zone 1"
+     },
+     "h": {
+      "type": "shield",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "orange",
+      "label": "zone 2"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Price",
+      "lines": [
+       "a few ms, one team to run it"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Solve it once",
+   "body": [
+    "One door: identity, token limits, routing, fallback, cache, safety, cost. Highly available, no buffering.",
+    "Now open the most asked part: what happens when the model does not answer?"
+   ],
+   "metrics": {
+    "apps": "9",
+    "keys": {
+     "value": "0",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "apps"
+     },
+     "b": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "gateway"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "teal",
+      "size": 0.95,
+      "label": "models"
+     },
+     "l": {
+      "type": "papers",
+      "x": 3.44,
+      "y": 3.44,
+      "color": "sand",
+      "label": "logs + cost"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "b>l": {
+      "from": "b",
+      "to": "l"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>l"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Why do we need an LLM gateway if we already have an API gateway?",
+   "a": "A classic gateway counts requests. Models need token limits, token cost per team, model fallback, prompt-level safety and streaming support. Some API gateways like API Management now have these features, then one product can do both."
+  },
+  {
+   "q": "How do you charge AI cost back to teams?",
+   "a": "Each app calls with its own identity. The gateway emits tokens per team and model as a metric, and I multiply with prices in a report. Limits are per team also."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

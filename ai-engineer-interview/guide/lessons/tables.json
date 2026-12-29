@@ -1,0 +1,574 @@
+{
+ "title": "Tables in RAG",
+ "summary": "Why tables break, and four ways to make their numbers findable and right.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "Table answers right"
+  },
+  {
+   "id": "cost",
+   "label": "Extra cost"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why tables fail in RAG",
+   "step": 1
+  },
+  {
+   "text": "Detect and join tables",
+   "step": 2
+  },
+  {
+   "text": "Summary for search, table for the model",
+   "step": 3
+  },
+  {
+   "text": "Rows as facts",
+   "step": 4
+  },
+  {
+   "text": "When a table belongs in SQL",
+   "step": 5
+  },
+  {
+   "text": "How to test tables",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Broken",
+   "chapter": "problem",
+   "title": "A table becomes number soup",
+   "body": [
+    "Cedar's limits live in tables: plan in rows, damage type in columns. A simple reader gives \"Basic 2,000 0 Home Plus 10,000 5,000\". Which number is flood?",
+    "The model guesses the column. The answer looks clean and is wrong."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "42%",
+     "tone": "bad"
+    },
+    "cost": "none"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Limits table",
+      "lines": [
+       "plan       fire / flood",
+       "Basic      2,000 / 0",
+       "Home Plus  10,000 / 5,000"
+      ]
+     },
+     "x": {
+      "type": "papers",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "red",
+      "label": "2,000 0 10,000",
+      "tags": [
+       {
+        "text": "which is flood?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "t>x": {
+      "from": "t",
+      "to": "x"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>x"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Find it",
+   "chapter": "technique",
+   "title": "Step 1: detect the table",
+   "body": [
+    "Use a layout parser which returns rows, columns and merged cells. Check three hard cases: header with two levels, a table that continues on the next page, and scanned tables.",
+    "Join the parts of a long table before anything else, and repeat the header."
+   ],
+   "metrics": {
+    "ok": "60%",
+    "cost": "layout OCR"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "page"
+     },
+     "l": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "layout parser"
+     },
+     "g": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "rows + columns"
+     },
+     "w": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Hard cases",
+      "lines": [
+       "two level header",
+       "two pages",
+       "scan"
+      ]
+     }
+    },
+    "links": {
+     "p>l": {
+      "from": "p",
+      "to": "l"
+     },
+     "l>g": {
+      "from": "l",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>l",
+       "l>g"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Two texts",
+   "chapter": "technique",
+   "title": "Step 2: store two versions",
+   "body": [
+    "For **search**: a short summary in words. \"Coverage limits per plan for fire and flood, 2026.\" For the **model**: the full table in Markdown or HTML.",
+    "Search on the summary, send the table. People ask in words, but the answer is in cells."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "84%",
+     "tone": "good"
+    },
+    "cost": "one small call"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "papers",
+      "x": -3.94,
+      "y": 0.5,
+      "color": "violet",
+      "label": "summary",
+      "tags": [
+       "for search"
+      ]
+     },
+     "t": {
+      "type": "papers",
+      "x": -0.07,
+      "y": 4.37,
+      "color": "green",
+      "label": "full table",
+      "tags": [
+       "for the model"
+      ]
+     },
+     "q": {
+      "type": "person",
+      "x": -6.9,
+      "y": 3.46,
+      "color": "blue",
+      "label": "question"
+     },
+     "m": {
+      "type": "server",
+      "x": 5.11,
+      "y": -0.81,
+      "color": "teal",
+      "label": "model"
+     }
+    },
+    "links": {
+     "q>s": {
+      "from": "q",
+      "to": "s"
+     },
+     "s>t": {
+      "from": "s",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>s",
+       "s>t",
+       "t>m"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Row facts",
+   "chapter": "technique",
+   "title": "Step 3: each row can be a sentence",
+   "body": [
+    "For lookup tables, write rows as facts: \"Home Plus, flood, limit 5,000, year 2026\". Every row now carries its header.",
+    "Great for \"what is the limit of X\". Bad for \"compare all plans\", because rows get spread. So keep the full table too."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "90%",
+     "tone": "good"
+    },
+    "cost": "one small call"
+   },
+   "scene": {
+    "entities": {
+     "t": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "label": "table"
+     },
+     "a": {
+      "type": "tile",
+      "x": -1.9,
+      "y": -4.12,
+      "color": "green",
+      "label": "Basic, flood, 0"
+     },
+     "b": {
+      "type": "tile",
+      "x": 1.11,
+      "y": -1.11,
+      "color": "green",
+      "label": "Plus, flood, 5,000"
+     },
+     "c": {
+      "type": "tile",
+      "x": 4.12,
+      "y": 1.9,
+      "color": "green",
+      "label": "Plus, fire, 10,000"
+     }
+    },
+    "links": {
+     "t>a": {
+      "from": "t",
+      "to": "a"
+     },
+     "t>b": {
+      "from": "t",
+      "to": "b"
+     },
+     "t>c": {
+      "from": "t",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "t>a"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "t>b"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "t>c"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     }
+    ]
+   },
+   "code": "def table_chunks(title, header, rows):\n    md = to_markdown(header, rows)\n    parent = save(kind=\"table\", text=md, title=title)\n    yield Chunk(small_llm(f\"Describe in 2 lines what one can \"\n                          f\"look up here:\\n{title}\\n{md}\"), parent)\n    for r in rows:\n        fact = \", \".join(f\"{h}: {v}\" for h, v in zip(header, r))\n        yield Chunk(f\"{title}. {fact}\", parent)\n# search hits the small texts, the model gets parent.text",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Big tables",
+   "chapter": "technique",
+   "title": "Step 4: big tables go to a database",
+   "body": [
+    "A 20,000 row Excel is not a document, it is data. Chunks can find one row but cannot sum a column.",
+    "Load it to SQL, and let the question go through text to SQL. Rule of thumb: need to count, sum or sort? Not RAG."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "cost": "one small call"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0.44,
+      "y": -4.74,
+      "color": "violet",
+      "label": "RAG",
+      "tags": [
+       "what is the rule?"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 4.74,
+      "y": -0.44,
+      "color": "green",
+      "label": "SQL",
+      "tags": [
+       "how many, how much?"
+      ]
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "v",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Small tables I keep as text with a summary. Large tables I load in a database and query with SQL."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Check",
+   "chapter": "tradeoff",
+   "title": "Numbers need their own test",
+   "body": [
+    "One wrong digit is a wrong claim payment. Make 50 test questions only for tables, and compare numbers exactly.",
+    "Also check OCR confidence per cell. Below your limit, a human looks. It costs time, but only for few cells."
+   ],
+   "metrics": {
+    "ok": "94%",
+    "cost": "human for few cells"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50 table questions",
+      "lines": [
+       "right         47",
+       "wrong column   2",
+       "OCR digit      1"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Search the words, read the cells",
+   "body": [
+    "Detect and join, summary for search, full table for the model, row facts for lookups, database for big ones.",
+    "Pictures have the same problem, only harder: they have no words at all."
+   ],
+   "metrics": {
+    "ok": "94%",
+    "cost": "human for few cells"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Table type → method",
+      "lines": [
+       "small   summary + full table",
+       "lookup  row facts",
+       "large   SQL",
+       "scan    confidence check"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you handle tables in PDFs for RAG?",
+   "a": "Layout parser to get rows and columns, join tables that cross pages, index a short summary and row facts, and give the model the full table with header. If the question needs a sum or a count over many rows, I send it to SQL."
+  },
+  {
+   "q": "The model reads the wrong column. What do you do?",
+   "a": "Check first how the table looks in the prompt. Usually the header is lost or merged cells are flat. I fix the format, repeat the header, or turn rows into facts, and add this case to the table test set."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, sizes, scores and timings are made up for teaching"
+}

@@ -1,0 +1,510 @@
+{
+ "title": "Hybrid Search and RRF",
+ "summary": "Run both searches at the same time and join the two lists fairly.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "hit",
+   "label": "Found in top 5"
+  },
+  {
+   "id": "ms",
+   "label": "Search time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why scores do not add",
+   "step": 2
+  },
+  {
+   "text": "How RRF works, with numbers",
+   "step": 3
+  },
+  {
+   "text": "Hybrid in Azure AI Search",
+   "step": 4
+  },
+  {
+   "text": "Pre-filter and post-filter",
+   "step": 5
+  },
+  {
+   "text": "When to weight",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Two lists",
+   "chapter": "setup",
+   "title": "Two searches, two orders",
+   "body": [
+    "Question: \"flood limit in form CD-7741\". Keyword puts the form first. Vector puts the flood rule first. We need both on top.",
+    "Both searches run in parallel, so time is the slower one, not the sum."
+   ],
+   "metrics": {
+    "hit": "81 and 83%",
+    "ms": "25 ms"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "k": {
+      "type": "sphere",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "blue",
+      "label": "keyword"
+     },
+     "v": {
+      "type": "sphere",
+      "x": 2.15,
+      "y": 2.15,
+      "color": "violet",
+      "label": "vector"
+     },
+     "j": {
+      "type": "gear",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "orange",
+      "label": "join?"
+     }
+    },
+    "links": {
+     "q>k": {
+      "from": "q",
+      "to": "k"
+     },
+     "q>v": {
+      "from": "q",
+      "to": "v"
+     },
+     "k>j": {
+      "from": "k",
+      "to": "j"
+     },
+     "v>j": {
+      "from": "v",
+      "to": "j"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>k",
+       "k>j"
+      ],
+      "kind": "u",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "q>v",
+       "v>j"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Scores",
+   "chapter": "problem",
+   "title": "You cannot add the scores",
+   "body": [
+    "BM25 gives 11.2. Cosine gives 0.83. If you add them, keyword wins always. Scaling both to 0..1 looks OK, but one strange high score moves everything.",
+    "These are two different rulers."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "not joined",
+     "tone": "bad"
+    },
+    "ms": "25 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "BM25",
+      "lines": [
+       "chunk 208  11.2",
+       "chunk 12    7.9"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Cosine",
+      "lines": [
+       "chunk 12   0.83",
+       "chunk 391  0.81"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "RRF",
+   "chapter": "technique",
+   "title": "Use the position, not the score",
+   "body": [
+    "**Reciprocal Rank Fusion**: every list gives a chunk 1 / (60 + position). Add them up. A chunk that is good in both lists goes up.",
+    "No training and no scaling. 60 is the common constant. It stops the first place from winning everything."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "89%",
+     "tone": "good"
+    },
+    "ms": "26 ms"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Chunk → sum",
+      "lines": [
+       "12   1/62 + 1/61 = 0.0325",
+       "208  1/61 + 1/70 = 0.0307",
+       "391  0 + 1/62 = 0.0161"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "def rrf(*lists, k=60, top=50):\n    score = {}\n    for ranked in lists:                 # each list: ids, best first\n        for pos, cid in enumerate(ranked, 1):\n            score[cid] = score.get(cid, 0) + 1 / (k + pos)\n    return sorted(score, key=score.get, reverse=True)[:top]\n\nhits = rrf(bm25(q, 50), vector(embed(q), 50))",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Azure",
+   "chapter": "technique",
+   "title": "In Azure AI Search it is one call",
+   "body": [
+    "Send text and vector in the same request. The service runs both and joins with RRF. Microsoft says to set k to 50 for vectors if you use the semantic ranker after it, because that ranker takes up to 50 results.",
+    "OpenSearch, Elastic and Qdrant have similar features."
+   ],
+   "metrics": {
+    "hit": "89%",
+    "ms": "26 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "API"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "AI Search"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "RRF"
+     },
+     "d": {
+      "type": "funnel",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "semantic ranker"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "from azure.search.documents.models import VectorizedQuery\n\nresults = client.search(\n    search_text=q,                          # BM25\n    vector_queries=[VectorizedQuery(\n        vector=embed(q),\n        k_nearest_neighbors=50,\n        fields=\"contentVector\")],           # vector\n    filter=\"status eq 'active' and year eq 2026\",\n    query_type=\"semantic\",                  # rerank the top 50\n    semantic_configuration_name=\"default\",\n    top=5)",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Filters",
+   "chapter": "technique",
+   "title": "Filter before, or after?",
+   "body": [
+    "**Pre-filter**: first keep only allowed documents, then search. Right results, sometimes slower. **Post-filter**: search first, then remove. Fast, but you may be left with 1 result out of 50.",
+    "For permissions always filter before. Never let a forbidden chunk enter the list."
+   ],
+   "metrics": {
+    "hit": "89%",
+    "ms": "26 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Pre-filter",
+      "lines": [
+       "results  always enough",
+       "speed    can drop",
+       "use for  permissions"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Post-filter",
+      "lines": [
+       "results  can be few",
+       "speed    fast",
+       "use for  soft wishes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A very narrow filter plus HNSW can lose recall. For small filtered sets use exact search."
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Weights",
+   "chapter": "tradeoff",
+   "title": "Should one side count more?",
+   "body": [
+    "You can weight lists. More keyword for a code-heavy helpdesk, more vector for long natural questions. But each weight is one more knob to test.",
+    "Start equal. Look at the failed questions. Then change, if there is a pattern."
+   ],
+   "metrics": {
+    "hit": "89%",
+    "ms": "26 ms"
+   },
+   "scene": {
+    "entities": {
+     "k": {
+      "type": "sphere",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "blue",
+      "label": "keyword × 1"
+     },
+     "v": {
+      "type": "sphere",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "violet",
+      "label": "vector × 1"
+     },
+     "j": {
+      "type": "gear",
+      "x": 3.01,
+      "y": 3.01,
+      "color": "orange",
+      "label": "RRF"
+     }
+    },
+    "links": {
+     "k>j": {
+      "from": "k",
+      "to": "j"
+     },
+     "v>j": {
+      "from": "v",
+      "to": "j"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "k>j"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "v>j"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Join by position",
+   "body": [
+    "Run keyword and vector together, join with RRF, filter before the search for anything about access.",
+    "We have 50 good candidates now. The model should get only the best five. Who picks them?"
+   ],
+   "metrics": {
+    "hit": "89%",
+    "ms": "26 ms"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "question"
+     },
+     "h": {
+      "type": "sphere",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "both searches"
+     },
+     "r": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "RRF"
+     },
+     "c": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "50 candidates"
+     }
+    },
+    "links": {
+     "q>h": {
+      "from": "q",
+      "to": "h"
+     },
+     "h>r": {
+      "from": "h",
+      "to": "r"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>h",
+       "h>r",
+       "r>c"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you combine BM25 and vector scores?",
+   "a": "I don't combine scores, I combine ranks with RRF: sum of 1 over 60 plus position. Scores live on different scales. RRF needs no tuning and is strong as a first version."
+  },
+  {
+   "q": "When would hybrid be worse than vector only?",
+   "a": "If the keyword side is badly set, for example a wrong language analyzer, it brings noise into the top list. That's why I measure each side alone, and then joined."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

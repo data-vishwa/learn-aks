@@ -1,0 +1,519 @@
+{
+ "title": "Runtime, Framework, Harness",
+ "summary": "Clear words for confusing jargon, with real product names.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "you",
+   "label": "You own"
+  },
+  {
+   "id": "plat",
+   "label": "Platform owns"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What an agent framework is",
+   "step": 2
+  },
+  {
+   "text": "What an agent runtime is",
+   "step": 3
+  },
+  {
+   "text": "What a harness is",
+   "step": 4
+  },
+  {
+   "text": "What hosted agents give you",
+   "step": 5
+  },
+  {
+   "text": "Managed runtime versus AKS",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft Agent Framework overview",
+   "url": "https://learn.microsoft.com/en-us/agent-framework/overview/"
+  },
+  {
+   "title": "Microsoft: Foundry Agent Service",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+   "title": "Microsoft: Hosted agents",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+  },
+  {
+   "title": "Anthropic: Effective context engineering",
+   "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Word soup",
+   "chapter": "problem",
+   "title": "Everybody uses the same words differently",
+   "body": [
+    "\"We use LangGraph as our runtime on Foundry with the SDK.\" What runs where? In interviews people lose points here, because they mix words.",
+    "Four layers make it clear."
+   ],
+   "metrics": {
+    "you": "?",
+    "plat": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Heard in one meeting",
+      "lines": [
+       "SDK",
+       "framework",
+       "harness",
+       "runtime",
+       "platform"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Framework",
+   "chapter": "technique",
+   "title": "Framework: how you write it",
+   "body": [
+    "A library in your code. It gives the loop, tool classes, workflow graphs, state objects. Examples: LangGraph, Microsoft Agent Framework, OpenAI Agents SDK, CrewAI.",
+    "Microsoft Agent Framework is the successor of Semantic Kernel and AutoGen."
+   ],
+   "metrics": {
+    "you": "write with it",
+    "plat": "-"
+   },
+   "scene": {
+    "entities": {
+     "f": {
+      "type": "block",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "framework",
+      "height": 0.6,
+      "tags": [
+       "LangGraph, Agent Framework"
+      ]
+     },
+     "c": {
+      "type": "papers",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "sand",
+      "label": "your code"
+     }
+    },
+    "links": {
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>f"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Runtime",
+   "chapter": "technique",
+   "title": "Runtime: where it lives",
+   "body": [
+    "The runtime **executes** the agent: starts it, keeps sessions apart, scales, saves state, continues after a crash, gives identity and logs. Examples: Foundry Agent Service, or your own containers on AKS.",
+    "Framework is at coding time. Runtime is at 3 in the night."
+   ],
+   "metrics": {
+    "you": "the code",
+    "plat": "sessions, scale, state"
+   },
+   "scene": {
+    "entities": {
+     "f": {
+      "type": "block",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "blue",
+      "label": "framework",
+      "height": 0.6
+     },
+     "r": {
+      "type": "server",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "teal",
+      "label": "runtime",
+      "tags": [
+       "sessions, scale, state"
+      ]
+     }
+    },
+    "links": {
+     "f>r": {
+      "from": "f",
+      "to": "r",
+      "label": "deploy"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "f>r"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The framework is how I write the agent. The runtime is what keeps it alive, isolated and scaled in production."
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Harness",
+   "chapter": "technique",
+   "title": "Harness: the equipment around the model",
+   "body": [
+    "A **harness** is the ready body around a model for long work: planning list, file access, context cutting, approvals, sub-agents. Coding agents are built like this. Agent Framework has a \"harness agent\" too.",
+    "A framework gives you parts. A harness gives you a working worker."
+   ],
+   "metrics": {
+    "you": "goals and tools",
+    "plat": "-"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "model"
+     },
+     "a": {
+      "type": "tile",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "sand",
+      "label": "plan list"
+     },
+     "b": {
+      "type": "tile",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "sand",
+      "label": "files"
+     },
+     "c": {
+      "type": "tile",
+      "x": -1.18,
+      "y": 5.48,
+      "color": "sand",
+      "label": "cut context"
+     },
+     "d": {
+      "type": "shield",
+      "x": 5.48,
+      "y": -1.18,
+      "color": "orange",
+      "label": "approvals"
+     }
+    },
+    "links": {
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     },
+     "m>b": {
+      "from": "m",
+      "to": "b"
+     },
+     "m>c": {
+      "from": "m",
+      "to": "c"
+     },
+     "m>d": {
+      "from": "m",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>a"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "m>d"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Hosted",
+   "chapter": "technique",
+   "title": "One example: hosted agents in Foundry",
+   "body": [
+    "You bring a container with any framework. Foundry gives each session its own isolated sandbox. Idle time is 2 to 240 minutes, 15 by default. Then compute stops and state is saved.",
+    "Each agent has its own Entra identity. You do not set replicas, it scales per session."
+   ],
+   "metrics": {
+    "you": "container",
+    "plat": {
+     "value": "session, scale, identity",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "sand",
+      "label": "container"
+     },
+     "f": {
+      "type": "zone",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "teal",
+      "label": "Foundry runtime",
+      "w": 9.0,
+      "d": 5.0
+     },
+     "fp0": {
+      "type": "hex",
+      "x": 0.74,
+      "y": -0.74,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "fp1": {
+      "type": "hex",
+      "x": -0.76,
+      "y": -0.74,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "fp2": {
+      "type": "hex",
+      "x": 0.74,
+      "y": -2.24,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "fp3": {
+      "type": "hex",
+      "x": 0.74,
+      "y": 0.76,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "fp4": {
+      "type": "hex",
+      "x": 2.24,
+      "y": -0.74,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "teal"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "label": "saved state"
+     }
+    },
+    "links": {
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "f>s": {
+      "from": "f",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>f"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "f>s"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Or AKS",
+   "chapter": "tradeoff",
+   "title": "Managed runtime or your own on AKS?",
+   "body": [
+    "Managed: start fast, less night work, but limits of the platform. Own on AKS: full control on network, GPU, side services, but **you** build session isolation, checkpoints and scaling.",
+    "Has the company a strong AKS team and many other services there? AKS is fair. Else managed."
+   ],
+   "metrics": {
+    "you": "more or less",
+    "plat": "less or more"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Foundry runtime",
+      "lines": [
+       "start    days",
+       "control  medium",
+       "ops      small"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "AKS",
+      "lines": [
+       "start    weeks",
+       "control  full",
+       "ops      yours"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Four words, four answers",
+   "body": [
+    "SDK: talks to a model. Framework: how you build. Harness: ready worker around the model. Runtime: where it runs and survives. Platform: all of it with models, rights and monitoring.",
+    "One agent is clear now. When do we need more than one?"
+   ],
+   "metrics": {
+    "you": {
+     "value": "know the words",
+     "tone": "good"
+    },
+    "plat": "less or more"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Word → question",
+      "lines": [
+       "SDK        how to call a model?",
+       "framework  how to build?",
+       "harness    what is around it?",
+       "runtime    where does it live?",
+       "platform   who gives all?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Agent framework versus agent runtime?",
+   "a": "Framework is a library for writing the agent: loop, tools, graphs. Runtime runs it: sessions, isolation, scaling, durable state, identity. LangGraph is a framework. Foundry Agent Service is a runtime, and it can host an agent written with LangGraph."
+  },
+  {
+   "q": "Would you host agents on Foundry or AKS?",
+   "a": "Managed first, if limits and region fit. AKS when we need special networking, GPUs next to it, or we already run everything there. I name what I must build on AKS: isolation, checkpoints, scaling signals."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

@@ -1,0 +1,622 @@
+{
+ "title": "Types of Fine-Tuning",
+ "summary": "SFT, DPO, RFT, distillation, LoRA, QLoRA: what is what.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "data",
+   "label": "Data you need"
+  },
+  {
+   "id": "gpu",
+   "label": "Memory"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The two axes",
+   "step": 1
+  },
+  {
+   "text": "SFT",
+   "step": 2
+  },
+  {
+   "text": "DPO",
+   "step": 3
+  },
+  {
+   "text": "RFT and reward hacking",
+   "step": 4
+  },
+  {
+   "text": "Distillation",
+   "step": 5
+  },
+  {
+   "text": "How LoRA saves memory",
+   "step": 6
+  },
+  {
+   "text": "QLoRA and memory math",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Training in Foundry",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+   "title": "Hu et al.: LoRA",
+   "url": "https://arxiv.org/abs/2106.09685"
+  },
+  {
+   "title": "Microsoft: Customize a model with fine-tuning",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+   "title": "Rafailov et al.: Direct Preference Optimization",
+   "url": "https://arxiv.org/abs/2305.18290"
+  },
+  {
+   "title": "Dettmers et al.: QLoRA",
+   "url": "https://arxiv.org/abs/2305.14314"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Two axes",
+   "chapter": "insight",
+   "title": "Two different questions",
+   "body": [
+    "People mix them. Question one: **what signal** do you train on? Examples, preferences, or a grader. That is SFT, DPO, RFT. Question two: **which weights** move? All, or a small add-on. That is full or LoRA.",
+    "You can combine: SFT with LoRA is the usual choice."
+   ],
+   "metrics": {
+    "data": "?",
+    "gpu": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "What signal?",
+      "lines": [
+       "SFT  examples",
+       "DPO  pairs",
+       "RFT  grader"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Which weights?",
+      "lines": [
+       "full   all",
+       "LoRA   small add-on",
+       "QLoRA  LoRA + 4 bit"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I separate the training signal from the parameter method. SFT, DPO, RFT is one axis. Full, LoRA, QLoRA is the other."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "SFT",
+   "chapter": "technique",
+   "title": "SFT: show the right answer",
+   "body": [
+    "**Supervised fine-tuning**. Input and perfect output, some hundreds or thousands of times. The model copies the pattern.",
+    "Start here. Microsoft suggests to begin with 50 well made examples to see direction, and then go to hundreds or thousands. Quality before number."
+   ],
+   "metrics": {
+    "data": "50 to 5,000 examples",
+    "gpu": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "question + answer"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "SFT"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "copies the style"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "{\"messages\":[\n {\"role\":\"system\",\"content\":\"Classify the claim mail.\"},\n {\"role\":\"user\",\"content\":\"Water came from upstairs flat...\"},\n {\"role\":\"assistant\",\"content\":\"{\\\"type\\\":\\\"water_neighbour\\\"}\"}]}\n{\"messages\":[ ... one JSON per line, one task ... ]}",
+   "sources": [
+    3,
+    1
+   ]
+  },
+  {
+   "short": "DPO",
+   "chapter": "technique",
+   "title": "DPO: this one, not that one",
+   "body": [
+    "**Direct Preference Optimization**. For one question give two answers: preferred and rejected. The model moves toward the first.",
+    "Good when there is no single right answer: tone, length, politeness. It replaced much of classic RLHF work, because it needs no separate reward model."
+   ],
+   "metrics": {
+    "data": "pairs of answers",
+    "gpu": "-"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "label": "question"
+     },
+     "a": {
+      "type": "papers",
+      "x": -1.78,
+      "y": -2.52,
+      "color": "green",
+      "label": "better",
+      "tags": [
+       {
+        "text": "more like this",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 2.52,
+      "y": 1.78,
+      "color": "red",
+      "label": "worse",
+      "tags": [
+       {
+        "text": "less like this",
+        "tone": "red"
+       }
+      ]
+     },
+     "m": {
+      "type": "server",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "teal",
+      "label": "model"
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     },
+     "b>m": {
+      "from": "b",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "r",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "b>m"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    4,
+    1
+   ]
+  },
+  {
+   "short": "RFT",
+   "chapter": "technique",
+   "title": "RFT: a grader gives points",
+   "body": [
+    "**Reinforcement fine-tuning**. You give tasks and a **grader**, a program that scores answers. The model tries, gets points, and learns what works. For reasoning tasks with checkable results: a code that must run, a sum that must be right.",
+    "Danger: a weak grader gets cheated. The model learns to win points, not to be right."
+   ],
+   "metrics": {
+    "data": "tasks + grader",
+    "gpu": "-"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "teal",
+      "label": "model"
+     },
+     "g": {
+      "type": "shield",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "orange",
+      "label": "grader"
+     }
+    },
+    "links": {
+     "m>g": {
+      "from": "m",
+      "to": "g",
+      "label": "answer, then points"
+     },
+     "g>m": {
+      "from": "g",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>g"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "g>m"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "If the grader checks only length, you get long nonsense with full points."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Distil",
+   "chapter": "technique",
+   "title": "Distillation: big teaches small",
+   "body": [
+    "The big model writes thousands of good answers. People check a part. The small model learns from them with SFT.",
+    "Result: near quality for your narrow task, cheaper and faster. Check the licence of the big model: some do not allow training other models with its output."
+   ],
+   "metrics": {
+    "data": {
+     "value": "made by teacher",
+     "tone": "good"
+    },
+    "gpu": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "big model"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "10k answers"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "check"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "small model"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "LoRA",
+   "chapter": "technique",
+   "title": "LoRA: a small add-on",
+   "body": [
+    "Full tuning changes all weights: much memory, and one full copy per task. **LoRA** freezes the model and trains two thin matrices beside each big one. Often under 1% of the numbers.",
+    "One base model can carry many LoRA adapters: claims, HR, legal. Swap them per request."
+   ],
+   "metrics": {
+    "data": "made by teacher",
+    "gpu": {
+     "value": "much less",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "server",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "grey",
+      "label": "base model",
+      "tags": [
+       "frozen"
+      ]
+     },
+     "x": {
+      "type": "tile",
+      "x": -0.38,
+      "y": 5.54,
+      "color": "green",
+      "label": "claims LoRA"
+     },
+     "y": {
+      "type": "tile",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "green",
+      "label": "HR LoRA"
+     },
+     "z": {
+      "type": "tile",
+      "x": 5.54,
+      "y": -0.38,
+      "color": "green",
+      "label": "legal LoRA"
+     }
+    },
+    "links": {
+     "x>b": {
+      "from": "x",
+      "to": "b"
+     },
+     "y>b": {
+      "from": "y",
+      "to": "b"
+     },
+     "z>b": {
+      "from": "z",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "x>b"
+      ],
+      "kind": "t",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "from peft import LoraConfig\nfrom trl import SFTConfig, SFTTrainer\n\nlora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,\n                  target_modules=\"all-linear\",\n                  task_type=\"CAUSAL_LM\")\n\ntrainer = SFTTrainer(\n    model=BASE_MODEL, peft_config=lora,\n    train_dataset=train, eval_dataset=valid,\n    args=SFTConfig(output_dir=\"out\", num_train_epochs=2,\n                   learning_rate=2e-4, eval_strategy=\"epoch\"))\ntrainer.train()\ntrainer.save_model(\"claims-lora\")     # small files, not a full model",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "QLoRA",
+   "chapter": "technique",
+   "title": "QLoRA: LoRA on a compressed base",
+   "body": [
+    "Load the frozen base in **4 bit**, train the LoRA part in normal precision. The paper trained a 65B model on one 48 GB GPU.",
+    "Rough numbers for a 7B model, weights only: 16 bit is 14 GB, 4 bit is 3.5 GB. Training needs extra on top. A little slower, sometimes a little less quality."
+   ],
+   "metrics": {
+    "data": "made by teacher",
+    "gpu": {
+     "value": "3.5 GB + extra",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "7B model, weights",
+      "lines": [
+       "32 bit   28 GB",
+       "16 bit   14 GB",
+       "8 bit     7 GB",
+       "=4 bit   3.5 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Signal and weights",
+   "body": [
+    "SFT for examples, DPO for taste, RFT for checkable tasks, distillation for cheaper. LoRA for small training, QLoRA for small GPU.",
+    "Default answer: SFT with LoRA, on clean data. Next we do one from start to end."
+   ],
+   "metrics": {
+    "data": {
+     "value": "decides the method",
+     "tone": "good"
+    },
+    "gpu": "LoRA"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "You have → take",
+      "lines": [
+       "good answers          SFT",
+       "better / worse pairs  DPO",
+       "a checker             RFT",
+       "strong big model      distil",
+       "small GPU             QLoRA"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2,
+    5
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Explain LoRA simply.",
+   "a": "Freeze the big matrices. Beside each, train two thin matrices whose product is a small correction. You train maybe one percent of the parameters, and you can keep one base model with many small adapters."
+  },
+  {
+   "q": "SFT, DPO or RFT?",
+   "a": "Can I show the right answer? SFT. Can I only say which of two is better? DPO. Can a program score the result? RFT. I start with SFT nearly always."
+  },
+  {
+   "q": "How much GPU memory for a 13B model?",
+   "a": "Weights only: 26 GB in 16 bit, 6.5 GB in 4 bit. Then KV cache and overhead for serving, or gradients and optimizer for training. With QLoRA the optimizer holds only the small adapter."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

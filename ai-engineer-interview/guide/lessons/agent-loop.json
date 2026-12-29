@@ -1,0 +1,562 @@
+{
+ "title": "The Loop, in Code",
+ "summary": "Build an agent without any framework, then add the limits it needs.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "step",
+   "label": "Step"
+  },
+  {
+   "id": "cost",
+   "label": "Cost of run"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The basic loop",
+   "step": 2
+  },
+  {
+   "text": "Why loops need limits",
+   "step": 3
+  },
+  {
+   "text": "The four limits",
+   "step": 4
+  },
+  {
+   "text": "Checkpoints",
+   "step": 5
+  },
+  {
+   "text": "Trim old results",
+   "step": 6
+  },
+  {
+   "text": "By hand or framework",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Building effective agents",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "Yao et al.: ReAct",
+   "url": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Anthropic: Effective context engineering",
+   "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+  },
+  {
+   "title": "Microsoft Agent Framework overview",
+   "url": "https://learn.microsoft.com/en-us/agent-framework/overview/"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why by hand",
+   "chapter": "setup",
+   "title": "Write it once yourself",
+   "body": [
+    "Interviewers like this question: \"how would you build an agent without a framework?\" If you can not, they think you only know a library.",
+    "The good news: the heart is a small while loop."
+   ],
+   "metrics": {
+    "step": "0",
+    "cost": "$0"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "teal",
+      "label": "model"
+     },
+     "t": {
+      "type": "gear",
+      "x": 5.05,
+      "y": -1.61,
+      "color": "orange",
+      "label": "tool"
+     },
+     "r": {
+      "type": "papers",
+      "x": -1.61,
+      "y": 5.05,
+      "color": "green",
+      "label": "messages"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>r": {
+      "from": "t",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t",
+       "t>r",
+       "r>m"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The loop",
+   "chapter": "technique",
+   "title": "Ask, run, add, repeat",
+   "body": [
+    "Send messages and tools to the model. If it returns tool calls, run them, add the results to the messages, and ask again. If it returns text, finish.",
+    "This pattern of reason and act is known as **ReAct**."
+   ],
+   "metrics": {
+    "step": "1, 2, 3...",
+    "cost": "grows"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "messages"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "run tools"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "add results"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "async def run_agent(goal, tools, user):\n    msgs = [{\"role\": \"system\", \"content\": RULES},\n            {\"role\": \"user\", \"content\": goal}]\n    while True:\n        r = await llm(msgs, tools=tools.schemas)\n        msgs.append(r.message)\n        if not r.tool_calls:\n            return r.text                     # finished\n        results = await asyncio.gather(\n            *(tools.run(c, user) for c in r.tool_calls))\n        for call, res in zip(r.tool_calls, results):\n            msgs.append({\"role\": \"tool\",\n                         \"tool_call_id\": call.id,\n                         \"content\": json.dumps(res)[:4000]})",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Never stops",
+   "chapter": "problem",
+   "title": "It ran 200 steps at night",
+   "body": [
+    "The search tool returned empty. The model tried another word. And another. 200 times. In the morning there was a big bill.",
+    "`while True` with a model inside is a dangerous thing."
+   ],
+   "metrics": {
+    "step": {
+     "value": "200",
+     "tone": "bad"
+    },
+    "cost": {
+     "value": "$38",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "teal",
+      "label": "model"
+     },
+     "t": {
+      "type": "gear",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "red",
+      "label": "search",
+      "tags": [
+       {
+        "text": "empty, again",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t",
+       "t>m"
+      ],
+      "kind": "x",
+      "rate": 2.4
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Limits",
+   "chapter": "technique",
+   "title": "Four limits, always",
+   "body": [
+    "Maximum **steps**, maximum **tokens or money**, maximum **time**, and **no progress**: the same tool with the same arguments twice means stop.",
+    "When a limit is reached, do not crash. Give what you have, and say what is missing."
+   ],
+   "metrics": {
+    "step": {
+     "value": "max 12",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "max $0.30",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Limits for Cedar",
+      "lines": [
+       "steps      12",
+       "cost       $0.30",
+       "time       60 s",
+       "same call  2 times"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Any agent I ship has a step limit, a cost limit, a deadline and a repeated-call check."
+   },
+   "code": "seen = Counter()\nfor step in range(MAX_STEPS):\n    if spent.usd > MAX_USD or time.monotonic() > deadline:\n        return await summarise_so_far(msgs, reason=\"limit\")\n    r = await llm(msgs, tools=tools.schemas)\n    spent.add(r.usage)\n    for c in r.tool_calls:\n        key = (c.name, json.dumps(c.args, sort_keys=True))\n        seen[key] += 1\n        if seen[key] > 2:\n            msgs.append(note(\"You repeat the same call. \"\n                             \"Change the plan or finish.\"))\n    ...",
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Save state",
+   "chapter": "technique",
+   "title": "Survive a restart",
+   "body": [
+    "The pod restarts at step 7. Without saved state all is lost, or worse, step 5 runs again. Save messages and results after **each** step. This is a **checkpoint**.",
+    "Then another pod can load it and go on. It also lets you wait two days for a human approval."
+   ],
+   "metrics": {
+    "step": {
+     "value": "7, continued",
+     "tone": "good"
+    },
+    "cost": "max $0.30"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.62,
+      "y": 2.04,
+      "color": "red",
+      "label": "pod 1",
+      "state": "off"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": 1.72,
+      "y": 1.72,
+      "color": "green",
+      "label": "checkpoints"
+     },
+     "b": {
+      "type": "server",
+      "x": 2.04,
+      "y": -4.62,
+      "color": "teal",
+      "label": "pod 2"
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s",
+      "label": "step 7"
+     },
+     "s>b": {
+      "from": "s",
+      "to": "b",
+      "label": "continue"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Context grows",
+   "chapter": "problem",
+   "title": "Every step makes the next one dearer",
+   "body": [
+    "Step 10 sends the results of steps 1 to 9 again. So cost grows faster than the number of steps. Old tool results are rarely needed.",
+    "Cut them: after 3 steps, replace a long result with one line and a link to the saved full text."
+   ],
+   "metrics": {
+    "step": "10",
+    "cost": {
+     "value": "$0.11, not $0.29",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Input tokens at step",
+      "lines": [
+       "1             3,000",
+       "5            14,000",
+       "10           31,000",
+       "=10, trimmed   9,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "Framework?",
+   "chapter": "tradeoff",
+   "title": "So why use a framework?",
+   "body": [
+    "Because around these 40 lines you need checkpoints, streaming, retries, tracing, human approval, many model providers. LangGraph, Microsoft Agent Framework and others give this.",
+    "Cost: one more layer to learn and debug. If you know the loop, you will understand every framework."
+   ],
+   "metrics": {
+    "step": "-",
+    "cost": "$0.11, not $0.29"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "By hand",
+      "lines": [
+       "control    full",
+       "you build  all the rest"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Framework",
+      "lines": [
+       "start  fast",
+       "debug  one more layer"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    6
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A loop with brakes",
+   "body": [
+    "Ask, run, add, repeat. Limits on steps, money, time and repeats. Save after each step. Cut old results.",
+    "Tools were written inside our code. How to share them between many agents? With a protocol."
+   ],
+   "metrics": {
+    "step": "max 12",
+    "cost": "max $0.30"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "teal",
+      "label": "model"
+     },
+     "t": {
+      "type": "gear",
+      "x": 5.05,
+      "y": -1.61,
+      "color": "orange",
+      "label": "tools"
+     },
+     "r": {
+      "type": "papers",
+      "x": -1.61,
+      "y": 5.05,
+      "color": "green",
+      "label": "saved state"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>r": {
+      "from": "t",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t",
+       "t>r",
+       "r>m"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Write an agent loop on the board.",
+   "a": "Messages in, call the model with tools. If tool calls come, validate and run them, append results, loop. If text comes, return. Then I add max steps, budget, deadline, repeated-call check and a checkpoint after each step."
+  },
+  {
+   "q": "The agent must wait two days for a manager's approval. How?",
+   "a": "Save the state, end the process, and show the request in the approval screen. When the approval event comes, load the state and continue from that step. No thread waits for two days."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

@@ -1,0 +1,471 @@
+{
+ "title": "API and Data Model",
+ "summary": "Endpoints, tables and keys for an AI chat, the part many people forget.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ep",
+   "label": "Endpoints"
+  },
+  {
+   "id": "key",
+   "label": "Partition key"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Design the chat API",
+   "step": 2
+  },
+  {
+   "text": "SSE versus WebSocket",
+   "step": 3
+  },
+  {
+   "text": "The four data sets",
+   "step": 4
+  },
+  {
+   "text": "Pick a partition key",
+   "step": 5
+  },
+  {
+   "text": "Check ownership",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Forgotten",
+   "chapter": "problem",
+   "title": "\"And how does the app call it?\"",
+   "body": [
+    "Beautiful RAG drawing, then this simple question, and silence. API and data model show that you build products, not demos.",
+    "Five endpoints and four data sets are enough."
+   ],
+   "metrics": {
+    "ep": {
+     "value": "0",
+     "tone": "bad"
+    },
+    "key": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "app"
+     },
+     "b": {
+      "type": "block",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "grey",
+      "size": 0.95,
+      "label": "?"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "teal",
+      "size": 0.95,
+      "label": "RAG"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Endpoints",
+   "chapter": "technique",
+   "title": "Five endpoints",
+   "body": [
+    "Create chat, send message (streams), read chat, give feedback, delete chat. Version in the path: `/v1`. The user comes from the **token**, never from the body.",
+    "The client sends its own message id, so a repeated send does not create two answers."
+   ],
+   "metrics": {
+    "ep": {
+     "value": "5",
+     "tone": "good"
+    },
+    "key": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Method → path",
+      "lines": [
+       "POST    /v1/chats",
+       "POST    /v1/chats/id/messages",
+       "GET     /v1/chats/id",
+       "POST    /v1/messages/id/feedback",
+       "DELETE  /v1/chats/id"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "POST /v1/chats/c_81/messages\nAuthorization: Bearer <token>\nIdempotency-Key: 6f1c-...           # made by the client\n{ \"text\": \"Is flood covered in Home Plus?\" }\n\n200 text/event-stream\nevent: status   data: {\"step\":\"searching\"}\nevent: sources  data: [{\"id\":\"D1\",\"title\":\"Home Plus\",\"page\":14}]\nevent: token    data: {\"t\":\"Yes\"}\nevent: token    data: {\"t\":\", up to 5,000\"}\nevent: done     data: {\"message_id\":\"m_9\",\"trace\":\"51ab\"}\n\n429 { \"code\":\"limit\", \"retry_after\": 20,\n      \"message\":\"You reached the limit. Try in 20 s.\" }",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Stream",
+   "chapter": "tradeoff",
+   "title": "SSE or WebSocket?",
+   "body": [
+    "**SSE**: normal HTTP, one direction, simple, passes gateways. Good for text chat. **WebSocket**: both directions, needed for voice or live typing, harder for load balancing.",
+    "For a text bot take SSE. \"Stop\" is just another small request."
+   ],
+   "metrics": {
+    "ep": "5",
+    "key": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "SSE",
+      "lines": [
+       "direction  server to app",
+       "infra      plain HTTP",
+       "use        text chat"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "WebSocket",
+      "lines": [
+       "direction  both",
+       "infra      special care",
+       "use        voice, live"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Data",
+   "chapter": "technique",
+   "title": "Four data sets",
+   "body": [
+    "**Documents**: id, family, version, status, hash, source, state. **Chunks**: in the search index. **Chats and messages**. **Feedback and traces**.",
+    "Documents fit in PostgreSQL, because of relations and states. Chats fit in Cosmos DB, because they are big and always read by one key."
+   ],
+   "metrics": {
+    "ep": "5",
+    "key": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "orange",
+      "label": "documents",
+      "tags": [
+       "PostgreSQL"
+      ]
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "violet",
+      "label": "chunks",
+      "tags": [
+       "AI Search"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.48,
+      "y": -1.48,
+      "color": "green",
+      "label": "chats",
+      "tags": [
+       "Cosmos DB"
+      ]
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "sand",
+      "label": "traces",
+      "tags": [
+       "App Insights"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Key",
+   "chapter": "technique",
+   "title": "Choose the partition key",
+   "body": [
+    "In Cosmos DB the partition key decides speed and cost. Question: how do I read? \"All messages of one chat.\" So key = chat id. The list of chats for one user is a second small item with key = user id.",
+    "Bad key: date. All of today's writes hit one place, a **hot partition**."
+   ],
+   "metrics": {
+    "ep": "5",
+    "key": {
+     "value": "chat id",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Key → result",
+      "lines": [
+       "chat id  fast, even",
+       "user id  for the list",
+       "=date     hot partition"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "{ \"id\": \"m_9\", \"pk\": \"c_81\", \"type\": \"message\",\n  \"role\": \"assistant\", \"text\": \"Yes, up to 5,000 [D1]\",\n  \"sources\": [{\"doc\":\"d_7\",\"version\":3,\"page\":14}],\n  \"versions\": {\"prompt\":\"v15\",\"model\":\"main-2026\",\"index\":\"v2\"},\n  \"tokens\": {\"in\":2610,\"out\":142,\"cached\":1536},\n  \"trace\": \"51ab\", \"ts\": \"2026-12-29T09:12:00Z\",\n  \"ttl\": 2592000 }",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own chat",
+   "chapter": "problem",
+   "title": "Can I open your chat?",
+   "body": [
+    "GET /v1/chats/c_81 with **my** token. If the server only looks for c_81, I read your chat. This error is called broken object level authorization, and it is very common.",
+    "Check the owner on each request. Microsoft's baseline says the same: the agent service does not do it for you."
+   ],
+   "metrics": {
+    "ep": "5",
+    "key": {
+     "value": "chat id + owner check",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "other user"
+     },
+     "b": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "owner check"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "chat c_81"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A long random id is not protection. Ids end up in logs and screenshots."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Five endpoints, four data sets",
+   "body": [
+    "Stream by SSE, idempotency key, owner check, partition key from the reading pattern, versions saved with each answer.",
+    "All tools are in your hand. Now two full cases, box by box."
+   ],
+   "metrics": {
+    "ep": "5",
+    "key": "chat id"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "app"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "5 endpoints"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "chats"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "chunks"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Design the API for an AI chat.",
+   "a": "POST chats, POST messages with SSE stream and idempotency key, GET chat, feedback, delete. User from the token, owner check on every object, version in the path, clear 429 with retry time, trace id in the last event."
+  },
+  {
+   "q": "How do you store chat history for 50,000 users?",
+   "a": "Cosmos DB, one item per message, partition key chat id, a small list item per user, TTL for retention. Each answer saves sources and versions of prompt, model and index."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

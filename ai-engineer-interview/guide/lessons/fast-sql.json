@@ -1,0 +1,577 @@
+{
+ "title": "Making Text to SQL Fast",
+ "summary": "From 14 seconds to 3, step by step.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "t",
+   "label": "Time p95"
+  },
+  {
+   "id": "share",
+   "label": "Share of fast path"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Where the time goes",
+   "step": 1
+  },
+  {
+   "text": "Verified query templates",
+   "step": 2
+  },
+  {
+   "text": "Smaller schema prompt",
+   "step": 3
+  },
+  {
+   "text": "Classic database speed-up",
+   "step": 4
+  },
+  {
+   "text": "Result first, words after",
+   "step": 5
+  },
+  {
+   "text": "Cache SQL results",
+   "step": 6
+  },
+  {
+   "text": "Be honest about slow questions",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+   "title": "Microsoft: Semantic caching in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching"
+  }
+ ],
+ "steps": [
+  {
+   "short": "14 s",
+   "chapter": "problem",
+   "title": "Right, but nobody waits",
+   "body": [
+    "The trace: find tables 1.2 s, write SQL 4.5 s, run 5.5 s, explain 2.8 s. Managers go back to Excel.",
+    "Four parts, four different fixes. Again: measure first."
+   ],
+   "metrics": {
+    "t": {
+     "value": "14.0 s",
+     "tone": "bad"
+    },
+    "share": "0%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → seconds",
+      "lines": [
+       "find tables   1.2",
+       "write SQL     4.5",
+       "run query     5.5",
+       "explain       2.8",
+       "=total        14.0"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Templates",
+   "chapter": "technique",
+   "title": "1. Do not generate common questions",
+   "body": [
+    "Half of the questions are the same 30 shapes: \"claims by type in month X\". Save checked **query templates** with parameters. The model only picks a template and fills values, a tiny job for a small model.",
+    "Faster and also always right."
+   ],
+   "metrics": {
+    "t": {
+     "value": "4.1 s for half",
+     "tone": "good"
+    },
+    "share": {
+     "value": "52%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "match"
+     },
+     "a": {
+      "type": "tile",
+      "x": 0.44,
+      "y": -4.74,
+      "color": "green",
+      "label": "template",
+      "tags": [
+       "52%, fast"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 4.74,
+      "y": -0.44,
+      "color": "teal",
+      "label": "write SQL",
+      "tags": [
+       "48%"
+      ]
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "r",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The fastest SQL generation is no generation. I match frequent questions to verified, parameterised queries first."
+   },
+   "code": "TEMPLATES = {\n  \"claims_by_type_month\": Template(\n     about=\"number of claims of one type in one month\",\n     params={\"type\": ClaimType, \"month\": Month},\n     sql=\"\"\"SELECT COUNT(*) FROM v_claims\n            WHERE claim_type = :type\n              AND accident_date >= :month_start\n              AND accident_date <  :month_end\"\"\"),\n}\npick = await small_llm.parse(q, schema=PickTemplate)\nif pick.name in TEMPLATES and pick.confidence > 0.85:\n    rows = await run(TEMPLATES[pick.name], pick.params)\nelse:\n    rows = await generate_and_run(q)     # the slow way",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Smaller prompt",
+   "chapter": "technique",
+   "title": "2. Give fewer tables, cache the rest",
+   "body": [
+    "Prompt had 40 tables, now 6. Descriptions of the core views stay the same in front, so prompt cache works. Table search runs in 60 ms because descriptions are embedded before.",
+    "Writing: 4.5 to 2.0 s."
+   ],
+   "metrics": {
+    "t": "10.4 s",
+    "share": "52%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Before",
+      "lines": [
+       "tables      40",
+       "tokens  18,000",
+       "write    4.5 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "After",
+      "lines": [
+       "tables      6",
+       "tokens  3,000",
+       "write   2.0 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "The database",
+   "chapter": "technique",
+   "title": "3. Make the query itself fast",
+   "body": [
+    "5.5 s in the database is not an AI problem. Use old friends: **indexes** on date and type, **materialized views** with daily totals, a **column store** for large scans, partitions by month.",
+    "Many candidates forget this and speak only about the model."
+   ],
+   "metrics": {
+    "t": {
+     "value": "5.3 s",
+     "tone": "good"
+    },
+    "share": "52%"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "SQL"
+     },
+     "v": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.95,
+      "label": "daily totals"
+     },
+     "r": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "0.4 s"
+     },
+     "t": {
+      "type": "cylinder",
+      "x": 3.44,
+      "y": 3.44,
+      "color": "grey",
+      "label": "90M raw rows",
+      "state": "off"
+     }
+    },
+    "links": {
+     "q>v": {
+      "from": "q",
+      "to": "v"
+     },
+     "v>r": {
+      "from": "v",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>v",
+       "v>r"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Explain less",
+   "chapter": "technique",
+   "title": "4. Show the table at once",
+   "body": [
+    "Send the result table to the screen immediately. Then stream a two line explanation from a small model. For one number, a text template is enough, no model.",
+    "The user sees the number at 2.5 s."
+   ],
+   "metrics": {
+    "t": {
+     "value": "2.9 s",
+     "tone": "good"
+    },
+    "share": "52%"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "cylinder",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "result"
+     },
+     "t": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.95,
+      "label": "table now"
+     },
+     "m": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "teal",
+      "size": 0.95,
+      "label": "2 lines later"
+     }
+    },
+    "links": {
+     "d>t": {
+      "from": "d",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>t",
+       "t>m"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cache",
+   "chapter": "technique",
+   "title": "5. Remember results",
+   "body": [
+    "Same SQL and same data version, same result. Key: the SQL after cleaning, plus the user's row rights, plus the load time of the data.",
+    "If data loads once each night, the cache is valid the whole day."
+   ],
+   "metrics": {
+    "t": "2.6 s",
+    "share": "61%"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "clean SQL"
+     },
+     "k": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "key + rights"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "Redis"
+     },
+     "a": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "10 ms"
+     }
+    },
+    "links": {
+     "s>k": {
+      "from": "s",
+      "to": "k"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>k",
+       "k>r",
+       "r>a"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Without the row rights in the key, the branch manager gets the numbers of the full country."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Limits",
+   "chapter": "tradeoff",
+   "title": "What stays slow",
+   "body": [
+    "New, strange questions on raw data will still take 8 seconds. Be honest: show \"this needs a longer analysis\", run it as a job and notify.",
+    "And templates need an owner. When a column changes, 30 templates must be tested again."
+   ],
+   "metrics": {
+    "t": "2.6 s for most",
+    "share": "61%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Fast path",
+      "lines": [
+       "share    61%",
+       "time   2.6 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Free questions",
+      "lines": [
+       "share       39%",
+       "time   6 to 8 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Four parts, four fixes",
+   "body": [
+    "Templates for common questions, small cached schema, a faster database, result before words, cache with rights.",
+    "Part 2 is done. The system is fast, correct and safe, but it only answers. Next it will act: agents."
+   ],
+   "metrics": {
+    "t": {
+     "value": "2.6 s",
+     "tone": "good"
+    },
+    "share": "61%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → before, after",
+      "lines": [
+       "find      1.2 / 0.1",
+       "write     4.5 / 0.7",
+       "run       5.5 / 0.4",
+       "explain   2.8 / 1.4",
+       "=total    14.0 / 2.6"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you lower latency in text to SQL?",
+   "a": "Split the time first. Common questions go to verified templates, the schema prompt gets small and cached, the database gets indexes and pre-computed totals, results show before the explanation, and results are cached with the user's rights in the key."
+  },
+  {
+   "q": "The model writes SQL in 1 second but the total is 9. What now?",
+   "a": "Then it is a database problem: query plan, indexes, materialized views, column store. I also limit the date range by default, since most people want recent data."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, scores, timings and costs are made up for teaching"
+}

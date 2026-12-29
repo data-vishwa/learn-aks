@@ -1,0 +1,1070 @@
+{
+ "title": "The Mobile Side",
+ "summary": "The app, the login, the lost connection, the photo and the push message.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "lost",
+   "label": "Lost answers"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What belongs in the app",
+   "step": 1
+  },
+  {
+   "text": "Native versus cross-platform",
+   "step": 2
+  },
+  {
+   "text": "Mobile login with PKCE",
+   "step": 3
+  },
+  {
+   "text": "The lost connection problem",
+   "step": 4
+  },
+  {
+   "text": "Resumable streaming",
+   "step": 5
+  },
+  {
+   "text": "Direct upload with a signed link",
+   "step": 6
+  },
+  {
+   "text": "Safe push messages",
+   "step": 7
+  },
+  {
+   "text": "Live with old app versions",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Azure Notification Hubs",
+   "url": "https://learn.microsoft.com/en-us/azure/notification-hubs/notification-hubs-push-notification-overview"
+  },
+  {
+   "title": "Microsoft: Notification Hubs secure push",
+   "url": "https://learn.microsoft.com/en-us/azure/notification-hubs/notification-hubs-aspnet-backend-ios-push-apple-apns-secure-notification"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Thin app",
+   "chapter": "technique",
+   "title": "Keep the app thin",
+   "body": [
+    "The app shows chat, keeps a small local store, takes photos, sends requests. **No** prompts, **no** model keys, **no** search logic inside. Everybody can open an app file and read it.",
+    "And the store review takes time, so all what changes often must be on the server."
+   ],
+   "metrics": {
+    "min": "10",
+    "lost": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "screens"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "local store"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "network"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "backend"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The app is thin: no keys and no prompts inside. Anything in the app can be read by anyone, and I can not update it fast."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Native?",
+   "chapter": "tradeoff",
+   "title": "Native, or one code for both?",
+   "body": [
+    "**Native** Swift and Kotlin: best camera, background and feeling, two teams. **Flutter** or **React Native**: one team, small limits. They asked for native, so take it, and say why it fits: camera and background upload.",
+    "In both cases the backend is the same."
+   ],
+   "metrics": {
+    "min": "11",
+    "lost": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Swift + Kotlin",
+      "lines": [
+       "camera, background  best",
+       "teams               two"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Flutter, React Native",
+      "lines": [
+       "camera, background  good",
+       "teams               one"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Login",
+   "chapter": "technique",
+   "title": "Login without a secret",
+   "body": [
+    "A phone app can not hide a password. So: OAuth **authorization code with PKCE**, using the system browser and Entra ID. Short access token, refresh token in Keychain or Android Keystore.",
+    "Private phones: add app protection, so company files can not be copied out."
+   ],
+   "metrics": {
+    "min": "12",
+    "lost": "?"
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -7.2,
+      "y": -0.54,
+      "color": "blue",
+      "label": "app",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "shield",
+      "x": -3.87,
+      "y": -3.87,
+      "color": "blue",
+      "label": "Entra ID",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "shield",
+      "x": -0.54,
+      "y": -7.2,
+      "color": "orange",
+      "label": "gateway",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -5.308,
+      "y": 1.352,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -1.978,
+      "y": -1.978,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m11": {
+      "type": "tile",
+      "x": -0.559,
+      "y": -0.559,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m10": {
+      "type": "tile",
+      "x": -3.889,
+      "y": 2.771,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m20": {
+      "type": "tile",
+      "x": -2.47,
+      "y": 4.19,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 4.19,
+      "y": -2.47,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m32": {
+      "type": "tile",
+      "x": 5.609,
+      "y": -1.051,
+      "color": "orange",
+      "size": 0.22
+     },
+     "m30": {
+      "type": "tile",
+      "x": -1.051,
+      "y": 5.609,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "login + PKCE"
+     },
+     "m01>m11": {
+      "from": "m01",
+      "to": "m11",
+      "style": "dashed"
+     },
+     "m00>m10": {
+      "from": "m00",
+      "to": "m10",
+      "style": "dashed"
+     },
+     "m11>m10": {
+      "from": "m11",
+      "to": "m10",
+      "label": "tokens"
+     },
+     "m10>m20": {
+      "from": "m10",
+      "to": "m20",
+      "style": "dashed"
+     },
+     "h2>m22": {
+      "from": "h2",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m20>m22": {
+      "from": "m20",
+      "to": "m22",
+      "label": "request + token"
+     },
+     "m22>m32": {
+      "from": "m22",
+      "to": "m32",
+      "style": "dashed"
+     },
+     "m20>m30": {
+      "from": "m20",
+      "to": "m30",
+      "style": "dashed"
+     },
+     "m32>m30": {
+      "from": "m32",
+      "to": "m30",
+      "label": "answer"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m11>m10"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m20>m22"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m32>m30"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Tunnel",
+   "chapter": "problem",
+   "title": "He walks in the basement",
+   "body": [
+    "The stream stops at word 40. With a simple design the answer is lost, he asks again, and you pay two times.",
+    "This happens many times a day for field people. It is the main mobile problem in this case."
+   ],
+   "metrics": {
+    "min": "13",
+    "lost": {
+     "value": "7%",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "backend"
+     },
+     "b": {
+      "type": "cloud",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "no network"
+     },
+     "c": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "label": "technician",
+      "tags": [
+       "40 words"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Resume",
+   "chapter": "technique",
+   "title": "The answer lives on the server",
+   "body": [
+    "Split **making** the answer from **showing** it. A worker writes tokens in Redis under the message id. The phone reads from there. Connection lost? The phone comes back with \"message 9, I have until token 40\" and gets the rest.",
+    "The question has a client id, so sending again does not create a second answer."
+   ],
+   "metrics": {
+    "min": "15",
+    "lost": {
+     "value": "0.2%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "h0": {
+      "type": "person",
+      "x": -8.865,
+      "y": 1.125,
+      "color": "blue",
+      "label": "app",
+      "size": 0.6
+     },
+     "h1": {
+      "type": "server",
+      "x": -5.535,
+      "y": -2.205,
+      "color": "blue",
+      "label": "API",
+      "size": 0.6
+     },
+     "h2": {
+      "type": "cylinder",
+      "x": -2.205,
+      "y": -5.535,
+      "color": "red",
+      "label": "Redis",
+      "size": 0.6
+     },
+     "h3": {
+      "type": "server",
+      "x": 1.125,
+      "y": -8.865,
+      "color": "teal",
+      "label": "model job",
+      "size": 0.6
+     },
+     "m00": {
+      "type": "tile",
+      "x": -6.973,
+      "y": 3.017,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m01": {
+      "type": "tile",
+      "x": -3.643,
+      "y": -0.313,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m13": {
+      "type": "tile",
+      "x": 4.436,
+      "y": -5.554,
+      "color": "teal",
+      "size": 0.22
+     },
+     "m12": {
+      "type": "tile",
+      "x": 1.106,
+      "y": -2.224,
+      "color": "red",
+      "size": 0.22
+     },
+     "m22": {
+      "type": "tile",
+      "x": 2.525,
+      "y": -0.805,
+      "color": "red",
+      "size": 0.22
+     },
+     "m20": {
+      "type": "tile",
+      "x": -4.135,
+      "y": 5.855,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m30": {
+      "type": "tile",
+      "x": -2.716,
+      "y": 7.274,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m31": {
+      "type": "tile",
+      "x": 0.614,
+      "y": 3.944,
+      "color": "blue",
+      "size": 0.22
+     },
+     "m42": {
+      "type": "tile",
+      "x": 5.363,
+      "y": 2.033,
+      "color": "red",
+      "size": 0.22
+     },
+     "m40": {
+      "type": "tile",
+      "x": -1.297,
+      "y": 8.693,
+      "color": "blue",
+      "size": 0.22
+     }
+    },
+    "links": {
+     "h0>m00": {
+      "from": "h0",
+      "to": "m00",
+      "style": "dashed"
+     },
+     "h1>m01": {
+      "from": "h1",
+      "to": "m01",
+      "style": "dashed"
+     },
+     "m00>m01": {
+      "from": "m00",
+      "to": "m01",
+      "label": "question, id 9"
+     },
+     "h3>m13": {
+      "from": "h3",
+      "to": "m13",
+      "style": "dashed"
+     },
+     "h2>m12": {
+      "from": "h2",
+      "to": "m12",
+      "style": "dashed"
+     },
+     "m13>m12": {
+      "from": "m13",
+      "to": "m12",
+      "label": "tokens 1 to 90"
+     },
+     "m12>m22": {
+      "from": "m12",
+      "to": "m22",
+      "style": "dashed"
+     },
+     "m00>m20": {
+      "from": "m00",
+      "to": "m20",
+      "style": "dashed"
+     },
+     "m22>m20": {
+      "from": "m22",
+      "to": "m20",
+      "label": "1 to 40, then lost"
+     },
+     "m20>m30": {
+      "from": "m20",
+      "to": "m30",
+      "style": "dashed"
+     },
+     "m01>m31": {
+      "from": "m01",
+      "to": "m31",
+      "style": "dashed"
+     },
+     "m30>m31": {
+      "from": "m30",
+      "to": "m31",
+      "label": "id 9, after 40"
+     },
+     "m22>m42": {
+      "from": "m22",
+      "to": "m42",
+      "style": "dashed"
+     },
+     "m30>m40": {
+      "from": "m30",
+      "to": "m40",
+      "style": "dashed"
+     },
+     "m42>m40": {
+      "from": "m42",
+      "to": "m40",
+      "label": "41 to 90"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m00>m01"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m13>m12"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m22>m20"
+      ],
+      "kind": "x",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m30>m31"
+      ],
+      "kind": "u",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "m42>m40"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     }
+    ]
+   },
+   "code": "# the job writes, independent of the phone\nasync def generate(msg_id, prompt):\n    key = f\"ans:{msg_id}\"\n    async for i, tok in aenumerate(llm.stream(prompt), 1):\n        await redis.xadd(key, {\"t\": tok}, id=f\"{i}-0\")\n    await redis.xadd(key, {\"done\": \"1\"}, id=f\"{i+1}-0\")\n    await redis.expire(key, 3600)\n    await chats.save_answer(msg_id)          # the durable copy\n\n# the phone reads, and can come back any time\n@app.get(\"/v1/messages/{msg_id}/stream\")\nasync def stream(msg_id, after: int = 0, user=Depends(auth)):\n    await chats.check_owner(msg_id, user)\n    return EventSourceResponse(read(f\"ans:{msg_id}\", after))",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Photo",
+   "chapter": "technique",
+   "title": "The photo goes around the API",
+   "body": [
+    "A 5 MB photo through the chat API blocks it. So the app asks for a short-life **upload link**, makes the photo smaller, sends it directly to Blob Storage in the background, then sends only its id.",
+    "The model reads the plate: \"P-200B\". That is a perfect search filter!"
+   ],
+   "metrics": {
+    "min": "16",
+    "lost": "0.2%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "blue",
+      "label": "app"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "blue",
+      "label": "API"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "sand",
+      "label": "Blob"
+     },
+     "d": {
+      "type": "server",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "teal",
+      "label": "vision model"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b",
+      "label": "link?"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c",
+      "label": "photo"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "a",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "c>d"
+      ],
+      "kind": "a",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Push",
+   "chapter": "technique",
+   "title": "Answer ready, phone in the pocket",
+   "body": [
+    "If the app is in background and the answer took long, send a push: Notification Hubs talks to Apple and Google. Never put the answer text in the push. Send only an **id**, and the app loads the text after login.",
+    "Push can get lost, so on opening the app always asks the server too."
+   ],
+   "metrics": {
+    "min": "17",
+    "lost": {
+     "value": "0%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "answer ready"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "Notification Hubs"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "grey",
+      "size": 0.8,
+      "label": "Apple + Google"
+     },
+     "d": {
+      "type": "person",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "phone"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Versions",
+   "chapter": "tradeoff",
+   "title": "Old apps never die",
+   "body": [
+    "Six months later 15% still use the old version. So the API only **adds** fields, never removes. Version in the path, a server flag to switch features, and a minimum version with a friendly \"please update\".",
+    "Local store: last chats, encrypted, deleted at logout. Not the documents, except files saved on purpose."
+   ],
+   "metrics": {
+    "min": "18",
+    "lost": "0%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "grey",
+      "label": "app 1.0",
+      "tags": [
+       "15%"
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.18,
+      "y": 5.48,
+      "color": "green",
+      "label": "app 2.3",
+      "tags": [
+       "85%"
+      ]
+     },
+     "c": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "API v1"
+     },
+     "d": {
+      "type": "server",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "teal",
+      "label": "backend"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "u",
+      "rate": 1.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Thin, safe, resumable",
+   "body": [
+    "Thin app, PKCE login, answer lives on the server and can continue, photo by direct upload, push with id only, API that only adds.",
+    "You used 8 minutes for the phone. Now the big pile: one million PDFs."
+   ],
+   "metrics": {
+    "min": "18",
+    "lost": {
+     "value": "0%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "PKCE"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "resume"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "direct photo"
+     },
+     "d": {
+      "type": "cloud",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "push id"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4,
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you handle a lost connection while the AI streams an answer?",
+   "a": "Generation runs as a server job and writes tokens to a Redis stream by message id. The client reconnects with the last token number and gets the rest. The question carries an idempotency key, so a resend doesn't start a second answer."
+  },
+  {
+   "q": "Where do you keep the model API key in a mobile app?",
+   "a": "Nowhere. The app has only the user's token. The backend calls models with managed identity through the gateway."
+  },
+  {
+   "q": "SSE, WebSocket or push for mobile?",
+   "a": "SSE while the app is open, since it is one way and simple. Push when the app is in background. WebSocket only if I need voice or both directions live."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

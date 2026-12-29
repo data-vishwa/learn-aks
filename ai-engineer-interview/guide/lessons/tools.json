@@ -1,0 +1,701 @@
+{
+ "title": "Tools",
+ "summary": "How a model calls your code, and how to design tools it will not misuse.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "Right tool chosen"
+  },
+  {
+   "id": "n",
+   "label": "Tools shown"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a tool call really is",
+   "step": 1
+  },
+  {
+   "text": "Write a good tool definition",
+   "step": 2
+  },
+  {
+   "text": "What to do with many tools",
+   "step": 3
+  },
+  {
+   "text": "Write errors that help",
+   "step": 4
+  },
+  {
+   "text": "Identity in tool calls",
+   "step": 5
+  },
+  {
+   "text": "Idempotent write tools",
+   "step": 6
+  },
+  {
+   "text": "Approval by risk",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Model Context Protocol: server concepts",
+   "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+  },
+  {
+   "title": "Anthropic: Building effective agents",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "OWASP: MCP security cheat sheet",
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Only text",
+   "chapter": "problem",
+   "title": "A model can not press a button",
+   "body": [
+    "It only writes tokens. So how does it create a claim? Answer: it writes a **request**: tool name and arguments, in JSON. Your code runs it and gives back the result as text.",
+    "The model never touches your system. Your code does."
+   ],
+   "metrics": {
+    "ok": "-",
+    "n": "1"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     },
+     "j": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "JSON request"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "your code"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "claims system"
+     }
+    },
+    "links": {
+     "m>j": {
+      "from": "m",
+      "to": "j"
+     },
+     "j>c": {
+      "from": "j",
+      "to": "c"
+     },
+     "c>s": {
+      "from": "c",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>j",
+       "j>c",
+       "c>s"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Definition",
+   "chapter": "technique",
+   "title": "A tool is name, description, schema",
+   "body": [
+    "The model sees only these three. So the description is a **prompt**. Say what it does, when to use it, when not, and what comes back.",
+    "\"get_data\" is a bad name. \"search_customer_by_phone\" is a good one."
+   ],
+   "metrics": {
+    "ok": "71%",
+    "n": "1"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Tool",
+      "lines": [
+       "name     create_claim_draft",
+       "when     user wants a new claim",
+       "not      change old claim",
+       "needs    policy_id, date, text",
+       "returns  draft_id"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Write the description as you would explain it to a new colleague on the first day."
+   },
+   "code": "class NewClaim(BaseModel):\n    policy_id: str = Field(pattern=r\"^POL-\\d{6}$\")\n    accident_date: date\n    text: str = Field(max_length=1000)\n\n@tool\ndef create_claim_draft(c: NewClaim, ctx: UserContext):\n    \"\"\"Create a DRAFT claim. Use when the user wants a new claim.\n    Do not use to change an existing claim.\n    Returns draft_id. The user must confirm before submit.\"\"\"\n    if not policies.can_edit(ctx.user, c.policy_id):\n        return {\"error\": \"No access to this policy. \"\n                         \"Ask for another policy id.\"}\n    return {\"draft_id\": claims.draft(c, by=ctx.user)}",
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Too many",
+   "chapter": "problem",
+   "title": "60 tools, wrong choices",
+   "body": [
+    "Every tool description sits in the prompt. 60 tools are maybe 15,000 tokens, and five of them look similar. The model picks the wrong one.",
+    "Join similar tools, remove unused ones, or **search the tools** first and show only the 5 that fit."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "88%",
+     "tone": "good"
+    },
+    "n": {
+     "value": "60 to 5",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "red",
+      "label": "60 tools",
+      "w": 6.0,
+      "d": 5.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": -2.59,
+      "y": 2.59,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -4.09,
+      "y": 2.59,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": -2.59,
+      "y": 1.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": -2.59,
+      "y": 4.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": -1.09,
+      "y": 2.59,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -4.09,
+      "y": 1.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": -1.09,
+      "y": 4.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -4.09,
+      "y": 4.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": -1.09,
+      "y": 1.09,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "red"
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "orange",
+      "label": "search tools"
+     },
+     "y": {
+      "type": "zone",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "green",
+      "label": "5 tools",
+      "w": 3.0,
+      "d": 3.0
+     },
+     "yp0": {
+      "type": "hex",
+      "x": 4.07,
+      "y": -4.07,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "yp1": {
+      "type": "hex",
+      "x": 2.57,
+      "y": -4.07,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "yp2": {
+      "type": "hex",
+      "x": 4.07,
+      "y": -5.57,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "yp3": {
+      "type": "hex",
+      "x": 4.07,
+      "y": -2.57,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     },
+     "yp4": {
+      "type": "hex",
+      "x": 5.57,
+      "y": -4.07,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "green"
+     }
+    },
+    "links": {
+     "z>f": {
+      "from": "z",
+      "to": "f"
+     },
+     "f>y": {
+      "from": "f",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "z>f"
+      ],
+      "kind": "x",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "f>y"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Good errors",
+   "chapter": "technique",
+   "title": "Errors are for the model to read",
+   "body": [
+    "\"Error 500\" helps nobody. \"policy_id must look like POL-123456, you sent 123456\" lets the model fix it in the next step.",
+    "Return small results too. 5,000 rows fill the context. Give the first 20 and say how to get more."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "93%",
+     "tone": "good"
+    },
+    "n": "60 to 5"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Bad result",
+      "lines": [
+       "Error 500"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Good result",
+      "lines": [
+       "wrong policy_id",
+       "needs POL- + 6 digits",
+       "you sent  123456"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Whose rights",
+   "chapter": "technique",
+   "title": "Use the user's rights, not the bot's",
+   "body": [
+    "If the tool uses one strong service account, every user gets its power through the bot. This is called **confused deputy**.",
+    "Pass the user's identity to the tool. On Azure: the on-behalf-of flow with Entra ID. The user id comes from the session, never from the model."
+   ],
+   "metrics": {
+    "ok": "93%",
+    "n": "60 to 5"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "a": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "agent"
+     },
+     "t": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "tool"
+     },
+     "s": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "checks the user"
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "a>t": {
+      "from": "a",
+      "to": "t"
+     },
+     "t>s": {
+      "from": "t",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a",
+       "a>t",
+       "t>s"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "If user_id is an argument the model fills, a prompt injection can fill it too."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Twice",
+   "chapter": "technique",
+   "title": "What if it runs two times?",
+   "body": [
+    "Timeout after submit. Did it work? The model tries again, and now there are two claims. Give each write action an **idempotency key**, so the second call returns the first result.",
+    "Reading tools can repeat freely. Writing tools need this."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "safe to retry",
+     "tone": "good"
+    },
+    "n": "60 to 5"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "agent"
+     },
+     "t": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "submit",
+      "tags": [
+       "key: run 88 step 5"
+      ]
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "label": "1 claim"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>c": {
+      "from": "t",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t"
+      ],
+      "kind": "m",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "t>c"
+      ],
+      "kind": "r",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Danger levels",
+   "chapter": "tradeoff",
+   "title": "Not all tools are equal",
+   "body": [
+    "**Read**: run directly. **Write, can undo**: run and show. **Money, delete, send outside**: stop and ask a human. Put the level in the tool's definition, and check it in code.",
+    "Too many questions make people click yes without reading. So ask only for the last group."
+   ],
+   "metrics": {
+    "ok": "with control",
+    "n": "60 to 5"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "green",
+      "label": "read",
+      "tags": [
+       "run"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "draft",
+      "tags": [
+       "run, show"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "label": "pay, delete",
+      "tags": [
+       {
+        "text": "ask human",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    5
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The description is the interface",
+   "body": [
+    "The model writes JSON, your code acts. Clear names, few tools, helpful errors, user's rights, idempotent writes, approval for danger.",
+    "Now put it in a loop, in 40 lines of code."
+   ],
+   "metrics": {
+    "ok": "93%",
+    "n": "5 shown"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Good tool",
+      "lines": [
+       "clear name, when to use",
+       "checked arguments",
+       "small result, useful error",
+       "user's own rights",
+       "safe to repeat"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How does function calling work?",
+   "a": "I send tool definitions with the prompt. The model answers with a tool name and JSON arguments instead of text. My code validates, runs it, and sends the result back as a message. The model continues with this. The model itself never executes anything."
+  },
+  {
+   "q": "Your agent picks the wrong tool. How do you fix it?",
+   "a": "First read the descriptions, usually two tools overlap. I merge or rename, add when not to use it, show fewer tools through a tool search, and add these cases to the tool selection test."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

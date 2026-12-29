@@ -1,0 +1,596 @@
+{
+ "title": "Low Level Design",
+ "summary": "Open one box: interfaces, states, tables, errors and limits.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "open",
+   "label": "Open box"
+  },
+  {
+   "id": "part",
+   "label": "Now showing"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What belongs in an LLD",
+   "step": 1
+  },
+  {
+   "text": "Start with the interface",
+   "step": 2
+  },
+  {
+   "text": "Steps with timeouts",
+   "step": 3
+  },
+  {
+   "text": "Design the index schema",
+   "step": 4
+  },
+  {
+   "text": "Draw a state machine",
+   "step": 5
+  },
+  {
+   "text": "Useful patterns in AI systems",
+   "step": 6
+  },
+  {
+   "text": "Know when to stop",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Zoom",
+   "chapter": "technique",
+   "title": "LLD answers: how is it built?",
+   "body": [
+    "The interviewer points on \"retrieval\": \"go deeper\". Now you show **interfaces, data, states, errors, settings**. Enough that a developer could start on Monday.",
+    "Choose two boxes at most. One you know very well."
+   ],
+   "metrics": {
+    "open": "retrieval",
+    "part": "list"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "violet",
+      "label": "retrieval box"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.22,
+      "y": -2.22,
+      "title": "Inside",
+      "lines": [
+       "interface",
+       "data structure",
+       "steps, states",
+       "errors, timeouts",
+       "settings"
+      ]
+     }
+    },
+    "links": {
+     "a>p": {
+      "from": "a",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>p"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Interface",
+   "chapter": "technique",
+   "title": "1. The interface first",
+   "body": [
+    "What goes in, what comes out, what can go wrong. Write 5 lines of code or a small table.",
+    "Notice: the user is an argument, not optional. So nobody can call search without rights. Good design makes the wrong thing hard."
+   ],
+   "metrics": {
+    "open": "retrieval",
+    "part": "interface"
+   },
+   "scene": {
+    "entities": {
+     "i": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "label": "question + user"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "search()"
+     },
+     "o": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "label": "chunks + scores"
+     }
+    },
+    "links": {
+     "i>b": {
+      "from": "i",
+      "to": "b"
+     },
+     "b>o": {
+      "from": "b",
+      "to": "o"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "i>b"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "b>o"
+      ],
+      "kind": "v"
+     }
+    ]
+   },
+   "code": "@dataclass(frozen=True)\nclass Chunk:\n    id: str; doc_id: str; title: str; page: int\n    text: str; score: float; url: str\n\nclass Retriever(Protocol):\n    async def search(self, question: str, user: User,\n                     filters: Filters = Filters(),\n                     top: int = 5) -> SearchResult:\n        \"\"\"Raises: SearchDown (use fallback), never returns\n        chunks the user may not see.\"\"\"",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Steps",
+   "chapter": "technique",
+   "title": "2. The steps inside, with time",
+   "body": [
+    "Embed 60 ms, hybrid search 50 candidates 80 ms, rerank 150 ms, minimum score, remove repeats. Total under 300 ms.",
+    "Write the **timeout and plan B** beside each step. This detail separates senior from middle."
+   ],
+   "metrics": {
+    "open": "retrieval",
+    "part": "steps"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → limit, plan B",
+      "lines": [
+       "embed      200 ms, keyword only",
+       "search     500 ms, retry once",
+       "rerank     400 ms, RRF order",
+       "min score  none: not found",
+       "repeats    max 2 per doc"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Index",
+   "chapter": "technique",
+   "title": "3. The data structure",
+   "body": [
+    "Index fields: id, doc_id, text, vector, title path, page, groups, status, version, language, updated. For each: searchable? filterable? returned?",
+    "`groups` is filterable but **not returned**, because it is internal."
+   ],
+   "metrics": {
+    "open": "retrieval",
+    "part": "index schema"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Field → use",
+      "lines": [
+       "text    search, return",
+       "vector  search only",
+       "groups  filter only",
+       "status  filter only",
+       "page    return"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "fields = [\n  SimpleField(name=\"id\", type=\"Edm.String\", key=True),\n  SimpleField(name=\"doc_id\", type=\"Edm.String\", filterable=True),\n  SearchableField(name=\"title_path\", analyzer_name=\"en.microsoft\"),\n  SearchableField(name=\"text\", analyzer_name=\"en.microsoft\"),\n  SearchField(name=\"vector\",\n      type=\"Collection(Edm.Single)\", hidden=True,\n      vector_search_dimensions=1536,\n      vector_search_profile_name=\"hnsw-int8\"),\n  SimpleField(name=\"groups\", type=\"Collection(Edm.String)\",\n      filterable=True, hidden=True),\n  SimpleField(name=\"status\", type=\"Edm.String\", filterable=True),\n  SimpleField(name=\"page\", type=\"Edm.Int32\"),\n  SimpleField(name=\"text_hash\", type=\"Edm.String\",\n      filterable=True),\n]",
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "States",
+   "chapter": "technique",
+   "title": "4. States, for the other box",
+   "body": [
+    "For ingestion the heart is a **state machine**: received, parsed, chunked, embedded, indexed. Or failed, with reason and count of tries. Or deleted.",
+    "Draw circles with arrows. Say who changes the state, and what happens if the worker dies in the middle."
+   ],
+   "metrics": {
+    "open": "ingestion",
+    "part": "states"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -6.1,
+      "y": 3.52,
+      "color": "sand",
+      "size": 0.8,
+      "label": "received"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.893,
+      "y": 0.313,
+      "color": "sand",
+      "size": 0.8,
+      "label": "parsed"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.313,
+      "y": -2.893,
+      "color": "violet",
+      "size": 0.8,
+      "label": "embedded"
+     },
+     "d": {
+      "type": "tile",
+      "x": 3.52,
+      "y": -6.1,
+      "color": "green",
+      "size": 0.8,
+      "label": "indexed"
+     },
+     "f": {
+      "type": "tile",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "red",
+      "label": "failed",
+      "tags": [
+       "max 5 tries"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "b>f": {
+      "from": "b",
+      "to": "f"
+     },
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>f"
+      ],
+      "kind": "x",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    6
+   ]
+  },
+  {
+   "short": "Pattern",
+   "chapter": "insight",
+   "title": "Name the pattern when it is there",
+   "body": [
+    "Interface with two implementations: **adapter** or **strategy**. Stop calling a sick service: **circuit breaker**. Safe event: **outbox**. One chunker per file type: **strategy with a registry**.",
+    "Name it in passing. Do not give a lecture on patterns."
+   ],
+   "metrics": {
+    "open": "ingestion",
+    "part": "patterns"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Place → pattern",
+      "lines": [
+       "model client      adapter",
+       "chunker per type  strategy",
+       "sick service      circuit breaker",
+       "save + event      outbox"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    7,
+    8
+   ]
+  },
+  {
+   "short": "How deep",
+   "chapter": "tradeoff",
+   "title": "Stop at the right depth",
+   "body": [
+    "Do not write 60 lines of code on the board. Interface, five fields, one state picture, three errors. Then: \"I can go into the code or go back to the big picture\".",
+    "If they look at the clock, go up one level."
+   ],
+   "metrics": {
+    "open": "ingestion",
+    "part": {
+     "value": "right depth",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Enough",
+      "lines": [
+       "interface",
+       "5 to 8 fields",
+       "states",
+       "3 errors"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Too much",
+      "lines": [
+       "all methods",
+       "all columns",
+       "YAML files"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "That is the inside of retrieval. Should I go one level deeper, or do you want to see another part?"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Interface, steps, data, states, errors",
+   "body": [
+    "Same five things for any box. With times, limits and plan B. Name patterns shortly, then stop.",
+    "One more drawing type helps when time and order matter: the sequence diagram."
+   ],
+   "metrics": {
+    "open": "any box",
+    "part": {
+     "value": "5 things",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "interface"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "steps"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "data"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "states"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "errors"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    5
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Give the low level design of a retrieval service.",
+   "a": "Interface with question, user and filters. Steps: embed, hybrid search 50, rerank, minimum score, dedupe, each with timeout and fallback. Index schema with filterable groups and status. Errors: search down, no results. Metrics: recall offline, latency per step online."
+  },
+  {
+   "q": "Which design patterns do you use in LLM apps?",
+   "a": "Adapter for model providers, strategy for chunkers, circuit breaker and retry for model calls, outbox for events, and pipeline for retrieval steps."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

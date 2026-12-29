@@ -1,0 +1,565 @@
+{
+ "title": "What Is an Agent?",
+ "summary": "Model plus tools plus a loop, and when you should not build one.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "calls",
+   "label": "Model calls"
+  },
+  {
+   "id": "ctrl",
+   "label": "Who decides"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "A clear definition of agent",
+   "step": 2
+  },
+  {
+   "text": "How a run looks",
+   "step": 3
+  },
+  {
+   "text": "The complexity scale",
+   "step": 4
+  },
+  {
+   "text": "Why long agents fail",
+   "step": 5
+  },
+  {
+   "text": "When a workflow is better",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Building effective agents",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "Yao et al.: ReAct",
+   "url": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Only talk",
+   "chapter": "setup",
+   "title": "A bot that can only talk",
+   "body": [
+    "\"Please open a claim for my broken window.\" The RAG bot explains how to open a claim. It does not open it.",
+    "The employee wants the work done. For this the model must **act**, not only answer."
+   ],
+   "metrics": {
+    "calls": "1",
+    "ctrl": "your code"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "open a claim"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "RAG bot"
+     },
+     "a": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "orange",
+      "size": 0.95,
+      "label": "only explains"
+     }
+    },
+    "links": {
+     "u>b": {
+      "from": "u",
+      "to": "b"
+     },
+     "b>a": {
+      "from": "b",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>b",
+       "b>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Three parts",
+   "chapter": "technique",
+   "title": "Model + tools + loop",
+   "body": [
+    "An **agent** is a model that can choose **tools**, sees the result, and decides the next step, again and again, till the goal is done.",
+    "The key word is *decides*. If your code decides the order, it is a workflow. If the model decides, it is an agent."
+   ],
+   "metrics": {
+    "calls": "3 to 10",
+    "ctrl": "the model"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "teal",
+      "label": "model"
+     },
+     "t": {
+      "type": "gear",
+      "x": 5.05,
+      "y": -1.61,
+      "color": "orange",
+      "label": "tool"
+     },
+     "r": {
+      "type": "papers",
+      "x": -1.61,
+      "y": 5.05,
+      "color": "green",
+      "label": "result"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t",
+      "label": "choose"
+     },
+     "t>r": {
+      "from": "t",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m",
+      "label": "look"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "t>r"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "r>m"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "In a workflow my code controls the path. In an agent the model controls the path, inside limits that I set."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "One claim",
+   "chapter": "technique",
+   "title": "Follow one run",
+   "body": [
+    "Goal: open claim for a broken window. Step 1: find the customer. Step 2: check the policy covers glass. Step 3: create a draft. Step 4: ask the user to confirm. Step 5: submit.",
+    "Nobody wrote this order in code. With another customer the order may be different."
+   ],
+   "metrics": {
+    "calls": "5",
+    "ctrl": "the model"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "find customer"
+     },
+     "b": {
+      "type": "shield",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "check policy"
+     },
+     "c": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "draft claim"
+     },
+     "d": {
+      "type": "person",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "confirm"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "submit"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Spectrum",
+   "chapter": "insight",
+   "title": "It is a scale, not yes or no",
+   "body": [
+    "From simple to free: one model call, a fixed chain, a router, one agent with tools, many agents. Microsoft and Anthropic give the same advice: take the **lowest** level that does the job.",
+    "Each level up gives freedom, and takes away predictability."
+   ],
+   "metrics": {
+    "calls": "1 to 50",
+    "ctrl": "code to model"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "1 call"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "chain"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "size": 0.8,
+      "label": "router"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "1 agent"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "many agents"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    1
+   ]
+  },
+  {
+   "short": "Math of errors",
+   "chapter": "problem",
+   "title": "95% per step is not enough",
+   "body": [
+    "If each step is right in 95% of cases, ten steps are all right in 0.95¹⁰ = 60%. Long agents fail because small errors add up.",
+    "So: fewer steps, check after important steps, and let the agent see and repair its errors."
+   ],
+   "metrics": {
+    "calls": "10",
+    "ctrl": {
+     "value": "risk grows",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "95% per step",
+      "lines": [
+       "1 step    95%",
+       "3 steps   86%",
+       "5 steps   77%",
+       "=10 steps  60%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "When not",
+   "chapter": "tradeoff",
+   "title": "When not to use an agent",
+   "body": [
+    "Steps are always the same? Write a workflow. Must be under 2 seconds? An agent makes many calls. Must be explained line by line to an auditor? Prefer fixed rules.",
+    "Agents are good when the path can not be known before: research, support cases, code."
+   ],
+   "metrics": {
+    "calls": "fixed or free",
+    "ctrl": "your choice"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Workflow",
+      "lines": [
+       "path  known",
+       "cost  stable",
+       "test  easy"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Agent",
+      "lines": [
+       "path  unknown",
+       "cost  changes",
+       "test  harder"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A model that decides the next step",
+   "body": [
+    "Agent = model + tools + loop + limits. Use the simplest level that works. Errors multiply with steps.",
+    "The hands of the agent are its tools. Let us build them well."
+   ],
+   "metrics": {
+    "calls": "with a limit",
+    "ctrl": "model, inside limits"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "teal",
+      "label": "model"
+     },
+     "t": {
+      "type": "gear",
+      "x": 5.05,
+      "y": -1.61,
+      "color": "orange",
+      "label": "tools"
+     },
+     "r": {
+      "type": "papers",
+      "x": -1.61,
+      "y": 5.05,
+      "color": "green",
+      "label": "result"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>r": {
+      "from": "t",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t",
+       "t>r",
+       "r>m"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What is the difference between a workflow and an agent?",
+   "a": "In a workflow the code fixes the path and the model fills steps. In an agent the model picks the next step from the results it sees. I take a workflow when the path is known, because it is cheaper and easier to test."
+  },
+  {
+   "q": "When would you refuse to build an agent?",
+   "a": "When the steps are fixed, when latency is very tight, or when a mistake is costly and nobody can check it. I would show the business a workflow with one or two model calls first."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

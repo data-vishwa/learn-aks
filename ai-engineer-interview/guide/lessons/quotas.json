@@ -1,0 +1,509 @@
+{
+ "title": "Quotas, Tokens and PTU",
+ "summary": "Calculate capacity, and choose between pay-per-token and reserved.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "need",
+   "label": "Need at peak"
+  },
+  {
+   "id": "have",
+   "label": "We have"
+  }
+ ],
+ "legend": [
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "From users to TPM",
+   "step": 1
+  },
+  {
+   "text": "Standard versus PTU",
+   "step": 2
+  },
+  {
+   "text": "Base on PTU, peak on standard",
+   "step": 3
+  },
+  {
+   "text": "Spillover options",
+   "step": 4
+  },
+  {
+   "text": "Reduce tokens first",
+   "step": 5
+  },
+  {
+   "text": "Protect live traffic",
+   "step": 6
+  },
+  {
+   "text": "PTU traps and the right order",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Model deployment types",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Optimize Foundry costs",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/optimize-costs"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+   "title": "Microsoft: Access models through a gateway",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-guide"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Peak",
+   "chapter": "technique",
+   "title": "Calculate in tokens per minute",
+   "body": [
+    "5,000 staff online, 300 questions per minute at peak. Each: 4,000 tokens in and 300 out. That is 300 × 4,300 = **1.29 million tokens per minute**.",
+    "This number, TPM, is the language of quota. Do this math in front of the interviewer."
+   ],
+   "metrics": {
+    "need": "1.29M TPM",
+    "have": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Peak minute",
+      "lines": [
+       "questions         300",
+       "tokens in       4,000",
+       "tokens out        300",
+       "=TPM         1,290,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Let me convert users to tokens per minute, because model quota is given in tokens, not in requests."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Two ways",
+   "chapter": "technique",
+   "title": "Pay per token, or rent a lane",
+   "body": [
+    "**Standard**: pay per token, shared road, speed changes at busy hours. **Provisioned throughput (PTU)**: rent fixed capacity, pay per hour, used or not, with stable speed.",
+    "Like taxi against a rented bus."
+   ],
+   "metrics": {
+    "need": "1.29M TPM",
+    "have": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Standard",
+      "lines": [
+       "pay    per token",
+       "speed  changes",
+       "idle   free"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "PTU",
+      "lines": [
+       "pay    per hour",
+       "speed  stable",
+       "idle   you still pay"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Fill it",
+   "chapter": "tradeoff",
+   "title": "Reserve the base, not the peak",
+   "body": [
+    "Cedar's traffic: base 500,000 TPM all day, peak 1.29 million for one hour. If you rent for the peak, you pay for air 23 hours.",
+    "So reserve for the **base** and let the peak **spill over** to standard. Microsoft suggests exactly this: PTU a little too small, plus standard beside."
+   ],
+   "metrics": {
+    "need": "1.29M TPM",
+    "have": {
+     "value": "500k PTU + standard",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "block",
+      "x": -1.85,
+      "y": 1.85,
+      "color": "green",
+      "label": "PTU: base",
+      "height": 1.4,
+      "tags": [
+       {
+        "text": "full most of day",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "block",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "orange",
+      "label": "standard: peak",
+      "height": 0.6,
+      "tags": [
+       "1 hour"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    1
+   ]
+  },
+  {
+   "short": "Spillover",
+   "chapter": "technique",
+   "title": "How spill works",
+   "body": [
+    "When PTU is full, it returns 429. Then either the **spillover** setting of the deployment sends it to your standard deployment by itself, or the gateway does it with priorities.",
+    "The built-in one is simple, one setting. The gateway gives you more control, for example over regions."
+   ],
+   "metrics": {
+    "need": "1.29M TPM",
+    "have": {
+     "value": "grows at peak",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "a": {
+      "type": "server",
+      "x": -0.67,
+      "y": -3.63,
+      "color": "green",
+      "label": "PTU",
+      "tags": [
+       "priority 1"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 4.06,
+      "y": 1.1,
+      "color": "teal",
+      "label": "standard",
+      "tags": [
+       "priority 2"
+      ]
+     }
+    },
+    "links": {
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     },
+     "g>b": {
+      "from": "g",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>a"
+      ],
+      "kind": "t",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "g>b"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Reduce",
+   "chapter": "technique",
+   "title": "The cheapest capacity is unused tokens",
+   "body": [
+    "Before you ask for more: 12 chunks to 5, shorter history, prompt cache, small model for easy work, answer cache.",
+    "Cedar went from 4,300 to 2,600 tokens per question. That is 40% less capacity needed, without buying anything."
+   ],
+   "metrics": {
+    "need": {
+     "value": "780k TPM",
+     "tone": "good"
+    },
+    "have": "grows at peak"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Tokens per question",
+      "lines": [
+       "before         4,300",
+       "fewer chunks   3,200",
+       "short history  2,900",
+       "=short answers  2,600"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Priority",
+   "chapter": "technique",
+   "title": "Who goes first when it is full?",
+   "body": [
+    "Customer chat is more important than the nightly summary job. Give batch work its **own** deployment, run it at night, or use batch mode.",
+    "Inside one gateway: per team limits, so no team can eat all."
+   ],
+   "metrics": {
+    "need": "780k, by priority",
+    "have": "grows at peak"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "blue",
+      "label": "live chat",
+      "tags": [
+       {
+        "text": "first",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": -0.75,
+      "y": 5.91,
+      "color": "sand",
+      "label": "night batch",
+      "tags": [
+       "later"
+      ]
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.37,
+      "y": -0.37,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "teal",
+      "label": "model"
+     }
+    },
+    "links": {
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     },
+     "b>g": {
+      "from": "b",
+      "to": "g"
+     },
+     "g>m": {
+      "from": "g",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g",
+       "g>m"
+      ],
+      "kind": "t",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "b>g"
+      ],
+      "kind": "d",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    6,
+    4
+   ]
+  },
+  {
+   "short": "Limits also",
+   "chapter": "problem",
+   "title": "PTU has its own traps",
+   "body": [
+    "Capacity may not be free in your region at the day you need it. Scaling down and up again is risky for the same reason. A reservation gives discount, not capacity. New model version means testing again.",
+    "So start with standard, measure 4 weeks, then buy."
+   ],
+   "metrics": {
+    "need": "780k, by priority",
+    "have": {
+     "value": "proven first",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Order of steps",
+      "lines": [
+       "1 standard, measure",
+       "2 create PTU deployment",
+       "3 test under load",
+       "4 then buy reservation"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Tokens per minute decide",
+   "body": [
+    "Users to TPM, reduce tokens, base on PTU, peak on standard, batch apart, buy after measuring.",
+    "We spoke about gateways in general. Which product do you take?"
+   ],
+   "metrics": {
+    "need": "780k TPM",
+    "have": {
+     "value": "enough",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cedar",
+      "lines": [
+       "need at peak   780k",
+       "PTU base       500k",
+       "standard      280k+"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you size model capacity for a chatbot?",
+   "a": "Peak questions per minute times average input plus output tokens gives TPM. I measure real token sizes, add 30 percent, then cover the stable base with provisioned throughput and the peak with standard. First I cut tokens."
+  },
+  {
+   "q": "When is PTU worth it?",
+   "a": "When traffic is steady and high, or when latency must be stable. If it stands empty at night and on weekends, pay per token can be cheaper. I compare after some weeks of real data."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

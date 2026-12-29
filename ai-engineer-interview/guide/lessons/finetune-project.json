@@ -1,0 +1,586 @@
+{
+ "title": "A Fine-Tuning Project",
+ "summary": "From mailbox to production: data, training, test, release, repeat.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "Test set"
+  },
+  {
+   "id": "n",
+   "label": "Examples"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Prepare the data",
+   "step": 2
+  },
+  {
+   "text": "Avoid data leakage",
+   "step": 3
+  },
+  {
+   "text": "Handle rare classes",
+   "step": 4
+  },
+  {
+   "text": "Learning curve and overfitting",
+   "step": 5
+  },
+  {
+   "text": "A fair comparison",
+   "step": 6
+  },
+  {
+   "text": "Shadow and gradual release",
+   "step": 7
+  },
+  {
+   "text": "Drift and retraining",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Training in Foundry",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Customize a model with fine-tuning",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The job",
+   "chapter": "setup",
+   "title": "42 kinds of claim mail",
+   "body": [
+    "Cedar gets 80,000 mails per day. The long prompt on a big model gives 93%. Goal: small model, same quality, a quarter of the time.",
+    "First write the goal as a number, otherwise you never know if you are done."
+   ],
+   "metrics": {
+    "ok": "93% baseline",
+    "n": "0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Goal",
+      "lines": [
+       "quality  93% or more",
+       "time     under 0.5 s",
+       "cost     under 1/4"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Data",
+   "chapter": "technique",
+   "title": "Data is 80% of the work",
+   "body": [
+    "Take old mails with the final claim type from the system. Remove personal data. Remove wrong labels: ask 2 people for 300 samples, they agree only on 88%. So first **write the label rules** clearly.",
+    "Bad labels make a hard ceiling for the model."
+   ],
+   "metrics": {
+    "ok": "93% baseline",
+    "n": {
+     "value": "6,000",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "40k old mails"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "remove names"
+     },
+     "c": {
+      "type": "person",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "fix labels"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "6k clean"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Split",
+   "chapter": "technique",
+   "title": "Split before anything else",
+   "body": [
+    "Train 80%, validation 10%, test 10%. Same customer or same mail thread must not be in two parts, or the test lies. This is **data leakage**.",
+    "Also split by time: test on the newest month. That is how life will be."
+   ],
+   "metrics": {
+    "ok": "93% baseline",
+    "n": "4,800 / 600 / 600"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "block",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "blue",
+      "label": "train 4,800",
+      "height": 1.3
+     },
+     "b": {
+      "type": "block",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "orange",
+      "label": "validation 600",
+      "height": 0.5
+     },
+     "c": {
+      "type": "block",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "green",
+      "label": "test 600",
+      "height": 0.5,
+      "tags": [
+       "newest month"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "99% on the test set at first try? Look for leakage before you open the champagne."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Balance",
+   "chapter": "technique",
+   "title": "Rare types need help",
+   "body": [
+    "\"Water damage\" has 1,900 examples, \"hail on boat\" has 6. The model will ignore it. Add more real ones, let a big model write variations and check them, or join very rare types to \"other, human\".",
+    "Then look at quality per type, not only the average."
+   ],
+   "metrics": {
+    "ok": "93% baseline",
+    "n": {
+     "value": "+400 for rare types",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Examples",
+      "lines": [
+       "water         1,900",
+       "car           1,400",
+       "theft           510",
+       "=hail on boat      6"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Train",
+   "chapter": "technique",
+   "title": "Start small, change one thing",
+   "body": [
+    "First run: 300 examples, default settings. Better than nothing? Then 1,000, then all. If the curve still climbs, more data helps. If flat, not.",
+    "Validation error goes up while training error goes down: **overfitting**, it learns by heart. Stop earlier."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "n": "+400 for rare types"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Examples → test",
+      "lines": [
+       "300    86%",
+       "1,000  91%",
+       "4,800  94%",
+       "#curve gets flat"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Compare",
+   "chapter": "technique",
+   "title": "Compare in the same way",
+   "body": [
+    "Same 600 test mails for all: old big prompt, small model with prompt only, small model tuned. Quality, time, cost, and the worst types.",
+    "If small with a good prompt gives 92%, maybe you do not need tuning at all!"
+   ],
+   "metrics": {
+    "ok": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "n": "+400 for rare types"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Model → right, time",
+      "lines": [
+       "big, long prompt  93%, 1.6 s",
+       "small, prompt     84%, 0.5 s",
+       "=small, tuned      94%, 0.4 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Release",
+   "chapter": "technique",
+   "title": "Shadow first, then a little",
+   "body": [
+    "**Shadow**: tuned model runs beside the old one for a week, users see only the old one. Compare. Then 5%, 25%, 100%. Below 0.8 confidence: send to a human.",
+    "Save together: data version, base model, settings, scores. Then you can repeat it in one year."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "94% live too",
+     "tone": "good"
+    },
+    "n": "+400 for rare types"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "papers",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "sand",
+      "label": "mails"
+     },
+     "a": {
+      "type": "server",
+      "x": -1.41,
+      "y": -2.89,
+      "color": "teal",
+      "label": "old model",
+      "tags": [
+       "answers"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 3.32,
+      "y": 1.84,
+      "color": "green",
+      "label": "tuned",
+      "tags": [
+       "shadow"
+      ]
+     },
+     "c": {
+      "type": "gear",
+      "x": 4.44,
+      "y": -4.44,
+      "color": "orange",
+      "label": "compare"
+     }
+    },
+    "links": {
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     },
+     "m>b": {
+      "from": "m",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>a",
+       "a>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "m>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Life after",
+   "chapter": "tradeoff",
+   "title": "It gets old",
+   "body": [
+    "New product in March: \"e-bike insurance\". The model has no such type. Quality slips from 94 to 89 in three months.",
+    "So watch the share sent to humans, label 200 new mails each month, train again each quarter. And the base model will retire one day. Put this work in the plan."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "89%, retrain",
+     "tone": "bad"
+    },
+    "n": "+400 for rare types"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Right answers",
+      "lines": [
+       "March  94%",
+       "April  93%",
+       "May    91%",
+       "=June   89%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Fine-tuning is not one project, it is a subscription. I plan retraining and an owner from day one."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Mostly data, then a small training",
+   "body": [
+    "Goal as number, clean labels, honest split, learning curve, fair comparison, shadow release, retraining plan.",
+    "With managed tuning the platform hosts the model. What if you host it yourself?"
+   ],
+   "metrics": {
+    "ok": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "n": "6,000"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "clean data"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "train"
+     },
+     "c": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.8,
+      "label": "compare"
+     },
+     "d": {
+      "type": "server",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "shadow"
+     },
+     "e": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "live"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Tell me about a fine-tuning project from start to end.",
+   "a": "Goal with numbers, clean labelled data, split by time and customer, small first run and a learning curve, compare with a good prompt on same test, shadow run, gradual release with human fallback, monthly labels and retraining."
+  },
+  {
+   "q": "Training loss is low and production is bad. Why?",
+   "a": "Overfitting, leakage in the split, or real data looks different from training data. I test on the newest month, check duplicates across splits, and compare input patterns."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

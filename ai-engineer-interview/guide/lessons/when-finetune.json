@@ -1,0 +1,492 @@
+{
+ "title": "Should You Fine-Tune?",
+ "summary": "Most teams ask too early. A clear decision path.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "Quality"
+  },
+  {
+   "id": "spent",
+   "label": "Work spent"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What fine-tuning does not do",
+   "step": 1
+  },
+  {
+   "text": "Fine-tuning versus RAG",
+   "step": 2
+  },
+  {
+   "text": "The order of attempts",
+   "step": 3
+  },
+  {
+   "text": "The four green signs",
+   "step": 4
+  },
+  {
+   "text": "The real cost",
+   "step": 5
+  },
+  {
+   "text": "The five questions",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Training in Foundry",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Customize a model with fine-tuning",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The wish",
+   "chapter": "problem",
+   "title": "\"Let us fine-tune on our documents\"",
+   "body": [
+    "The manager wants a \"Cedar GPT\" with all policies inside. Sounds great. But after training, the model still mixes facts, has no citations, no permissions, and is old next month.",
+    "This is the most common wrong idea in AI projects."
+   ],
+   "metrics": {
+    "q": {
+     "value": "not better on facts",
+     "tone": "bad"
+    },
+    "spent": {
+     "value": "2 months",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "policies"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "training"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "Cedar GPT"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "What it does",
+   "chapter": "technique",
+   "title": "It teaches behaviour, not facts",
+   "body": [
+    "Fine-tuning is good for: a fixed format, a special tone, a narrow task like classification, right tool choice, and shorter prompts. Also making a **small** model do a job of a big one.",
+    "Facts that change belong in retrieval."
+   ],
+   "metrics": {
+    "q": "right tool for right job",
+    "spent": "2 months"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Fine-tune",
+      "lines": [
+       "format, tone",
+       "narrow task",
+       "small and fast"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "RAG",
+      "lines": [
+       "facts",
+       "fresh data",
+       "proof, access"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "RAG changes what the model knows now. Fine-tuning changes how it behaves."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Ladder",
+   "chapter": "technique",
+   "title": "Climb the ladder slowly",
+   "body": [
+    "1. Better prompt. 2. Add examples. 3. RAG or tools. 4. Another model. 5. Fine-tune. Each step costs more, and takes longer to undo.",
+    "Measure after each. Many projects stop happily on step 2 or 3."
+   ],
+   "metrics": {
+    "q": "81, 86, 90...",
+    "spent": "days first"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "prompt"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "examples"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "RAG"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "other model"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "fine-tune"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "A good case",
+   "chapter": "insight",
+   "title": "A case where it is right",
+   "body": [
+    "Cedar sorts 80,000 claim mails per day into 42 types. Big model with long prompt: 93%, 1,900 tokens each, slow. Small tuned model: 94%, 300 tokens, 4 times faster.",
+    "High volume, narrow task, stable labels, lots of old data. All four signs are green."
+   ],
+   "metrics": {
+    "q": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "spent": "5 weeks"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Big + long prompt",
+      "lines": [
+       "right     93%",
+       "tokens  1,900",
+       "time    1.6 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Small, tuned",
+      "lines": [
+       "right     94%",
+       "tokens    300",
+       "time    0.4 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Money",
+   "chapter": "tradeoff",
+   "title": "Count the full cost",
+   "body": [
+    "Training itself is often the small part. Big parts: clean 2,000 examples, build the test set, host the model (some options cost per hour even when idle), and do it again when the base model retires.",
+    "Ask: does the saving per month pay this back?"
+   ],
+   "metrics": {
+    "q": "94%",
+    "spent": {
+     "value": "mostly people",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "First year",
+      "lines": [
+       "labelling        60%",
+       "evaluation       15%",
+       "training          5%",
+       "hosting, repeat  20%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Questions",
+   "chapter": "technique",
+   "title": "Five questions before yes",
+   "body": [
+    "Do we have 500+ good examples? Is there a test set? Did a good prompt fail? Is the task stable for a year? Who trains it again?",
+    "One \"no\" means: not yet."
+   ],
+   "metrics": {
+    "q": {
+     "value": "decide with facts",
+     "tone": "good"
+    },
+    "spent": "mostly people"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Before yes",
+      "lines": [
+       "good data?",
+       "test set?",
+       "prompt failed?",
+       "stable task?",
+       "owner?"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Behaviour yes, facts no",
+   "body": [
+    "Climb the ladder, look for the four green signs, count people cost, answer five questions.",
+    "If it is yes: which kind of fine-tuning? There are several, and names confuse many."
+   ],
+   "metrics": {
+    "q": "measured",
+    "spent": "only if needed"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "prompt"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "RAG"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "5 questions"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "fine-tune"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "The client wants to train a model on their documents. What do you say?",
+   "a": "I ask what they want to reach. For facts with sources and permissions I propose RAG, and show it in two weeks. Fine-tuning I keep for format, tone or a narrow high-volume task, after a prompt baseline fails."
+  },
+  {
+   "q": "Can you use RAG and fine-tuning together?",
+   "a": "Yes. For example tune the model to answer in our format and cite correctly from given chunks, while facts come from retrieval."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

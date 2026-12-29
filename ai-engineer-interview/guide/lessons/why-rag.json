@@ -1,0 +1,590 @@
+{
+ "title": "Why RAG?",
+ "summary": "What problem RAG solves, and when you should not use it.",
+ "minutes": 7,
+ "level": "beginner",
+ "metrics": [
+  {
+   "id": "know",
+   "label": "Knows Cedar"
+  },
+  {
+   "id": "fresh",
+   "label": "Fresh"
+  },
+  {
+   "id": "src",
+   "label": "Sources"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What the three letters do",
+   "step": 2
+  },
+  {
+   "text": "Why companies choose RAG",
+   "step": 3
+  },
+  {
+   "text": "When not to use RAG",
+   "step": 4
+  },
+  {
+   "text": "The two failure places",
+   "step": 5
+  },
+  {
+   "text": "The real work behind RAG",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Lewis et al.: Retrieval-Augmented Generation",
+   "url": "https://arxiv.org/abs/2005.11401"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The gap",
+   "chapter": "problem",
+   "title": "The model never read Cedar's papers",
+   "body": [
+    "The model learned from public text, up to some date. Cedar's policy manual is private and changes every month.",
+    "Ask \"What is the flood limit in our Home Plus plan?\" and you get a nice general answer. It is not Cedar's answer."
+   ],
+   "metrics": {
+    "know": {
+     "value": "no",
+     "tone": "bad"
+    },
+    "fresh": {
+     "value": "no",
+     "tone": "bad"
+    },
+    "src": {
+     "value": "none",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "employee"
+     },
+     "m": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "model"
+     },
+     "a": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "general answer"
+     }
+    },
+    "links": {
+     "q>m": {
+      "from": "q",
+      "to": "m"
+     },
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>m",
+       "m>a"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Open book",
+   "chapter": "technique",
+   "title": "Let it read before it answers",
+   "body": [
+    "**RAG** means retrieval-augmented generation. First **retrieve** the few passages about the question. Then **augment** the prompt with them. Then **generate** the answer from them.",
+    "Like an open book exam. The model does not need to remember, it needs to read well."
+   ],
+   "metrics": {
+    "know": {
+     "value": "yes",
+     "tone": "good"
+    },
+    "fresh": {
+     "value": "yes",
+     "tone": "good"
+    },
+    "src": {
+     "value": "yes",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -6.53,
+      "y": 3.09,
+      "color": "blue",
+      "size": 0.8,
+      "label": "question"
+     },
+     "r": {
+      "type": "sphere",
+      "x": -3.323,
+      "y": -0.117,
+      "color": "violet",
+      "size": 0.8,
+      "label": "retrieve"
+     },
+     "m": {
+      "type": "server",
+      "x": -0.117,
+      "y": -3.323,
+      "color": "teal",
+      "size": 0.8,
+      "label": "generate"
+     },
+     "a": {
+      "type": "papers",
+      "x": 3.09,
+      "y": -6.53,
+      "color": "green",
+      "size": 0.8,
+      "label": "answer"
+     },
+     "k": {
+      "type": "cylinder",
+      "x": 0.559,
+      "y": 3.741,
+      "color": "sand",
+      "label": "Cedar documents"
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     },
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r",
+       "r>m",
+       "m>a"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "k>r"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Why it wins",
+   "chapter": "insight",
+   "title": "Four reasons companies pick it",
+   "body": [
+    "**Fresh**: change a document, answers change today. **Private**: data stays in your store. **Proof**: you can show the source. **Access**: each user sees only allowed documents.",
+    "The last one is very strong. You cannot put permissions inside model weights."
+   ],
+   "metrics": {
+    "know": "yes",
+    "fresh": "minutes",
+    "src": {
+     "value": "page number",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "What RAG gives",
+      "lines": [
+       "fresh    update the index",
+       "private  your own store",
+       "proof    citations",
+       "access   filter per user"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "RAG for facts that change, need proof or have permissions. Fine-tuning for behaviour, format and style."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Not always",
+   "chapter": "tradeoff",
+   "title": "When RAG is the wrong tool",
+   "body": [
+    "\"How many claims did we close in March?\" No paragraph has this number. It is in a database, so use **text to SQL**.",
+    "\"Read this one 5 page file.\" Put it directly in the prompt. \"Summarise all 100,000 documents.\" That is a batch job, not a question."
+   ],
+   "metrics": {
+    "know": "depends on question",
+    "fresh": "minutes",
+    "src": "page number"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Right tool",
+      "lines": [
+       "fact in a document  RAG",
+       "count or sum        SQL",
+       "one short file      just the prompt",
+       "all documents       batch job",
+       "tone or format      fine-tuning"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Two failures",
+   "chapter": "problem",
+   "title": "RAG can fail in two places",
+   "body": [
+    "Either the right passage was **not found**, or it was found and the model **used it badly**. These need different fixes.",
+    "Most juniors change the prompt first. In practice, check retrieval first. If the passage is not in the context, no prompt can save it."
+   ],
+   "metrics": {
+    "know": "depends on question",
+    "fresh": "minutes",
+    "src": "check here first"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "sphere",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "violet",
+      "label": "retrieval",
+      "tags": [
+       {
+        "text": "not found?",
+        "tone": "red"
+       }
+      ]
+     },
+     "g": {
+      "type": "server",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "teal",
+      "label": "generation",
+      "tags": [
+       {
+        "text": "used badly?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "r>g": {
+      "from": "r",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>g"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "The cost",
+   "chapter": "tradeoff",
+   "title": "What you now own",
+   "body": [
+    "You own a pipeline: reading files, cutting, indexing, refreshing, permissions, search quality. This is data engineering and search work, more than AI work.",
+    "The Mother of AI project teaches it in this order: infrastructure, ingestion, keyword search, hybrid, and only then the LLM."
+   ],
+   "metrics": {
+    "know": "if the pipeline is good",
+    "fresh": "minutes",
+    "src": "check here first"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "files"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "parse"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "d": {
+      "type": "sphere",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "search"
+     },
+     "e": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "LLM"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Read first, then answer",
+   "body": [
+    "RAG brings private and fresh facts, with proof and access control. It fails in retrieval or in generation, and retrieval is the first suspect.",
+    "Next we split it in two pipelines, the first two boxes of every RAG design."
+   ],
+   "metrics": {
+    "know": "yes",
+    "fresh": "yes",
+    "src": "yes"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "question"
+     },
+     "r": {
+      "type": "sphere",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "retrieve"
+     },
+     "m": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "generate"
+     },
+     "a": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "with sources"
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     },
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r",
+       "r>m",
+       "m>a"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "RAG or fine-tuning for a company knowledge bot?",
+   "a": "RAG. The knowledge changes, needs citations and has permissions. Fine-tuning teaches behaviour, not reliable facts, and nobody can delete one document from the weights. I may fine-tune later for tone or a narrow format."
+  },
+  {
+   "q": "Your RAG gives a wrong answer. Where do you look first?",
+   "a": "At the retrieved chunks. If the right one is missing, the problem is parsing, chunking, search or filters. If it is present, the problem is prompt, too much noise or the model."
+  },
+  {
+   "q": "With very large context windows, is RAG dead?",
+   "a": "No. For one contract, put the full file in the prompt. For 100,000 documents with permissions, you still have to pick, and you pay for each token on each question."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

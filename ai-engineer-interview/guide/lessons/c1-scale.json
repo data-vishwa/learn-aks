@@ -1,0 +1,606 @@
+{
+ "title": "Scale It and Break It",
+ "summary": "Minutes 27 to 34: Monday 9 o'clock, full models, dead services.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "up",
+   "label": "Useful answers"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Find the first bottleneck",
+   "step": 1
+  },
+  {
+   "text": "Reduce demand first",
+   "step": 2
+  },
+  {
+   "text": "Capacity plan",
+   "step": 3
+  },
+  {
+   "text": "Fallback in the case",
+   "step": 4
+  },
+  {
+   "text": "Size the search service",
+   "step": 5
+  },
+  {
+   "text": "Failure walk",
+   "step": 6
+  },
+  {
+   "text": "Answer the 10x question",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Optimize Foundry costs",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/optimize-costs"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Search capacity planning",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-capacity-planning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Monday",
+   "chapter": "problem",
+   "title": "9:00, and everything comes at once",
+   "body": [
+    "400 questions in a minute, maybe 800. 1.2 million tokens per minute, maybe 2.4. The API is bored, the model quota burns.",
+    "Say: \"The first thing that breaks is the model quota\". Then show your answer."
+   ],
+   "metrics": {
+    "min": "28",
+    "up": {
+     "value": "70%",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "blue",
+      "label": "15,000 people"
+     },
+     "a": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "API",
+      "tags": [
+       {
+        "text": "fine",
+        "tone": "green"
+       }
+      ]
+     },
+     "m": {
+      "type": "server",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "red",
+      "label": "model",
+      "state": "hot",
+      "tags": [
+       {
+        "text": "quota full",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a"
+      ],
+      "kind": "u",
+      "rate": 2.0
+     },
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "x",
+      "rate": 2.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Less",
+   "chapter": "technique",
+   "title": "1. Need fewer tokens",
+   "body": [
+    "Exact cache for the same Monday questions, prompt cache for the rules, 5 chunks not 12, small model for rewrite and easy questions.",
+    "Always reduce first, then buy. The interviewer hears that you think about money."
+   ],
+   "metrics": {
+    "min": "29",
+    "up": "85%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Tokens per minute at peak",
+      "lines": [
+       "start                1,200,000",
+       "exact cache 15%      1,020,000",
+       "=small model for 30%    720,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Capacity",
+   "chapter": "technique",
+   "title": "2. Base reserved, peak elastic",
+   "body": [
+    "PTU for the steady part, standard deployment for overflow, by priority in the gateway. Token limit per user group, so nobody eats everything.",
+    "Ingestion has its **own** embedding deployment. The night load never touches the chat."
+   ],
+   "metrics": {
+    "min": "30",
+    "up": "97%"
+   },
+   "scene": {
+    "entities": {
+     "g": {
+      "type": "shield",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "orange",
+      "label": "gateway"
+     },
+     "a": {
+      "type": "server",
+      "x": -1.1,
+      "y": -4.06,
+      "color": "green",
+      "label": "PTU",
+      "tags": [
+       "1st"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 3.63,
+      "y": 0.67,
+      "color": "teal",
+      "label": "standard",
+      "tags": [
+       "2nd"
+      ]
+     },
+     "w": {
+      "type": "gear",
+      "x": 6.96,
+      "y": -2.66,
+      "color": "sand",
+      "label": "ingestion",
+      "tags": [
+       "own quota"
+      ]
+     }
+    },
+    "links": {
+     "g>a": {
+      "from": "g",
+      "to": "a"
+     },
+     "g>b": {
+      "from": "g",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g>a"
+      ],
+      "kind": "t",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "g>b"
+      ],
+      "kind": "t",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1,
+    4
+   ]
+  },
+  {
+   "short": "Fallback",
+   "chapter": "technique",
+   "title": "3. When the model fails",
+   "body": [
+    "Order: PTU, standard, other region if data rules allow, second model with its own tested prompt, then \"here are the documents\". Circuit breaker opens after some failures, `Retry-After` is respected, and only the gateway retries.",
+    "Fallback before the first word is invisible to the user."
+   ],
+   "metrics": {
+    "min": "31",
+    "up": {
+     "value": "99.8%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "PTU"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "standard"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "model B"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "documents only"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Retries live only in the gateway. Otherwise three layers with three tries become 27 calls."
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Search",
+   "chapter": "technique",
+   "title": "4. The search side",
+   "body": [
+    "18 GB vectors fit in one partition on S1. For users and safety: **3 replicas**, which also gives the SLA for reading and writing. Semantic ranker has a limit of parallel requests per search unit, so I check: 7 per second × 0.2 s = 2 at once. Fine.",
+    "If the ranker is slow: skip it, use the RRF order."
+   ],
+   "metrics": {
+    "min": "32",
+    "up": "99.8%"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "violet",
+      "label": "replica 1"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "replica 2"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "violet",
+      "label": "replica 3"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "S1",
+      "lines": [
+       "1 partition × 3 replicas = 3 SU"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "What if",
+   "chapter": "technique",
+   "title": "5. Go through failures by yourself",
+   "body": [
+    "Do not wait for the question. \"Search down: exact cache and message. Cosmos down: chat works without history. Queue down: index gets old, users feel nothing. Region down: second region from code, index rebuilt from raw files or kept as a warm copy.\"",
+    "Then ask how much downtime is accepted. A second region is expensive."
+   ],
+   "metrics": {
+    "min": "33",
+    "up": {
+     "value": "99.8%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Broken → user feels",
+      "lines": [
+       "reranker   little worse",
+       "Cosmos     no history",
+       "ingestion  older data",
+       "model A    nothing",
+       "search     documents missing",
+       "region     depends on budget"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "10 times",
+   "chapter": "insight",
+   "title": "\"And with 10 times more?\"",
+   "body": [
+    "500,000 users: model capacity × 10, that is a contract talk, not a drawing. API: more pods. Search: more replicas. 1 million documents: more partitions. The **shape stays**.",
+    "Good design grows by changing numbers. If you need new boxes, say which: maybe a second region and index per language."
+   ],
+   "metrics": {
+    "min": "34",
+    "up": "99.8%"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "10 times → change",
+      "lines": [
+       "API      more pods",
+       "search   replicas, partitions",
+       "workers  more pods, quota",
+       "model    new capacity plan",
+       "=drawing  same"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    7,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Reduce, reserve, fall back, walk failures",
+   "body": [
+    "First bottleneck is tokens. Reduce, reserve the base, spill the peak, fallback chain, 3 replicas, failure list. The shape stays for 10 times.",
+    "Now give the boxes their Azure names and a home."
+   ],
+   "metrics": {
+    "min": "34",
+    "up": {
+     "value": "99.8%",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "reduce"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "reserve"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "fall back"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "break it"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4,
+    6
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What breaks first with 50,000 users?",
+   "a": "Model tokens per minute, not the web servers. I reduce tokens with caching and smaller context, reserve the steady base, spill the peak to standard, limit per team, and have a tested fallback model."
+  },
+  {
+   "q": "What does the user see when the model is completely down?",
+   "a": "The found documents with links and a clear message. Search still works, so people can continue. I agree on this degraded mode with the business before launch."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

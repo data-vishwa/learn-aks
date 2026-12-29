@@ -1,0 +1,557 @@
+{
+ "title": "Reranking and Top-k",
+ "summary": "Search wide, then let a stronger model choose the best few.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "hit",
+   "label": "Right one in top 5"
+  },
+  {
+   "id": "ms",
+   "label": "Added time"
+  },
+  {
+   "id": "ctx",
+   "label": "Tokens to model"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The problem reranking solves",
+   "step": 1
+  },
+  {
+   "text": "Why a reranker is more exact",
+   "step": 2
+  },
+  {
+   "text": "Where the reranker sits",
+   "step": 3
+  },
+  {
+   "text": "How to choose k",
+   "step": 4
+  },
+  {
+   "text": "Use a minimum score",
+   "step": 5
+  },
+  {
+   "text": "What MMR is for",
+   "step": 6
+  },
+  {
+   "text": "The cost, and the plan B",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Contextual Retrieval",
+   "url": "https://www.anthropic.com/research/contextual-retrieval"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why again",
+   "chapter": "problem",
+   "title": "The right chunk is at place 14",
+   "body": [
+    "The answer is in the 50 candidates, but at position 14. We send only 5 to the model. So the user gets \"I don't know\".",
+    "Sending all 50 is no solution: more cost, slower, and more noise."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "71%",
+     "tone": "bad"
+    },
+    "ms": "0 ms",
+    "ctx": "2,500"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50 candidates",
+      "lines": [
+       "1    flood, general",
+       "2    flood, car plan",
+       "3    water pipe",
+       "...  ...",
+       "=14   flood limit, Home Plus"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Two readers",
+   "chapter": "technique",
+   "title": "Bi-encoder and cross-encoder",
+   "body": [
+    "**Bi-encoder** (embedding): reads question and chunk separately, compares two vectors. Very fast, less exact. **Cross-encoder** (reranker): reads question and chunk **together**, word by word, and gives a score. Much more exact, but slow.",
+    "So first the fast one on a million, then the exact one on 50."
+   ],
+   "metrics": {
+    "hit": "71%",
+    "ms": "0 ms",
+    "ctx": "2,500"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Bi-encoder",
+      "lines": [
+       "reads    separately",
+       "speed    millions",
+       "quality  good"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Cross-encoder",
+      "lines": [
+       "reads    together",
+       "speed    tens",
+       "quality  better"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Retrieval is for recall, reranking is for precision."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Rerank",
+   "chapter": "technique",
+   "title": "50 in, 5 out",
+   "body": [
+    "The reranker scores all 50 pairs. The flood limit chunk jumps from place 14 to place 1.",
+    "Choices: semantic ranker in Azure AI Search, a rerank API like Cohere, or an open model such as BGE on your GPU."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "92%",
+     "tone": "good"
+    },
+    "ms": "+120 ms",
+    "ctx": "2,500"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "50 chunks"
+     },
+     "r": {
+      "type": "funnel",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "reranker"
+     },
+     "t": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "best 5"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     }
+    },
+    "links": {
+     "c>r": {
+      "from": "c",
+      "to": "r"
+     },
+     "r>t": {
+      "from": "r",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>r",
+       "r>t",
+       "t>m"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Pick k",
+   "chapter": "technique",
+   "title": "How to choose the two numbers",
+   "body": [
+    "**First k** (candidates): raise it until recall stops growing. 50 to 150 is usual. Anthropic tested with 150 candidates and kept 20.",
+    "**Final k** (to the model): start with 5, try 3, 10, 20. Look at answer quality, cost and time together. More is not automatically better."
+   ],
+   "metrics": {
+    "hit": "92%",
+    "ms": "+120 ms",
+    "ctx": "2,500 at k=5"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Final k → quality, time",
+      "lines": [
+       "3   84%, 2.6 s",
+       "=5   90%, 2.9 s",
+       "10  91%, 3.6 s",
+       "20  90%, 5.1 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Threshold",
+   "chapter": "technique",
+   "title": "Not always five",
+   "body": [
+    "If only two chunks are good, send two. Set a minimum rerank score. If nothing passes, do not call the model. Say \"I could not find this in the policies\".",
+    "This one rule removes many confident wrong answers."
+   ],
+   "metrics": {
+    "hit": "92%",
+    "ms": "+120 ms",
+    "ctx": {
+     "value": "1,000",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Minimum score 0.5",
+      "lines": [
+       "chunk 12   0.91 keep",
+       "chunk 208  0.74 keep",
+       "chunk 391  0.32 drop",
+       "chunk 77   0.11 drop"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "The threshold depends on the reranker model. New model version, measure again."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Variety",
+   "chapter": "technique",
+   "title": "Avoid five times the same thing",
+   "body": [
+    "The top 5 can be the same paragraph from five yearly versions. The model then sees one fact, not five.",
+    "**MMR** picks chunks that are relevant and also different from the ones already picked. Or simply allow maximum 2 chunks per document."
+   ],
+   "metrics": {
+    "hit": "92%",
+    "ms": "+120 ms",
+    "ctx": {
+     "value": "useful tokens",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Before",
+      "lines": [
+       "policy 2022",
+       "policy 2023",
+       "policy 2024",
+       "policy 2025",
+       "policy 2026"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "After",
+      "lines": [
+       "policy 2026",
+       "claim guide",
+       "exception list"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "The price",
+   "chapter": "tradeoff",
+   "title": "It costs time and is one more service",
+   "body": [
+    "Plus 100 to 300 ms, one more limit, one more failure. Azure's semantic ranker has limits for parallel requests per search unit, so check them for many users.",
+    "If the reranker is down, use the RRF order and continue. Never fail the full answer for it."
+   ],
+   "metrics": {
+    "hit": "71 to 92%",
+    "ms": "+120 ms",
+    "ctx": "2,500"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "label": "50 chunks"
+     },
+     "r": {
+      "type": "funnel",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "red",
+      "label": "reranker",
+      "state": "off",
+      "tags": [
+       {
+        "text": "down",
+        "tone": "red"
+       }
+      ]
+     },
+     "f": {
+      "type": "gear",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "orange",
+      "label": "RRF order",
+      "tags": [
+       "plan B"
+      ]
+     },
+     "m": {
+      "type": "server",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "teal",
+      "label": "model"
+     }
+    },
+    "links": {
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "f>m": {
+      "from": "f",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>f",
+       "f>m"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Wide, then narrow",
+   "body": [
+    "Get 50 with fast search, rerank with a model that reads both together, keep the few that pass the score, avoid repeats.",
+    "Now the model has good material. Next: make it answer only from this."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "92%",
+     "tone": "good"
+    },
+    "ms": "+120 ms",
+    "ctx": "small"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "1M chunks"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "50"
+     },
+     "c": {
+      "type": "funnel",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "rerank"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "2 to 5"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What is top-k and how do you set it?",
+   "a": "There are two. Candidates from search, usually 50 to 150, set by recall. And chunks sent to the model, usually 3 to 10, set by answer quality, cost and latency on a test set. Between them sits the reranker with a minimum score."
+  },
+  {
+   "q": "Why not use the cross-encoder for the whole search?",
+   "a": "It must read each question and chunk pair, so nothing can be computed before. One million pairs per question is not possible. That is why we use two stages."
+  },
+  {
+   "q": "The reranker adds 300 ms and the business says too slow. What now?",
+   "a": "Send fewer candidates, shorter text, or a smaller reranker. Or skip it when the first results are clearly good. I would show how much quality we lose, and let the business choose."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

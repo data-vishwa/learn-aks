@@ -1,0 +1,625 @@
+{
+ "title": "One Million PDFs",
+ "summary": "Load 10 million pages in two weeks, and keep 2,000 new files a day fresh.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "done",
+   "label": "Files done"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Priority loading",
+   "step": 1
+  },
+  {
+   "text": "Stages, parts and state",
+   "step": 2
+  },
+  {
+   "text": "Throughput per stage",
+   "step": 3
+  },
+  {
+   "text": "The OCR cost argument",
+   "step": 4
+  },
+  {
+   "text": "Exact metadata against similar documents",
+   "step": 5
+  },
+  {
+   "text": "Handle technical content",
+   "step": 6
+  },
+  {
+   "text": "Size the index for 30M chunks",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "KEDA: Scaling Deployments",
+   "url": "https://keda.sh/docs/latest/concepts/scaling-deployments/"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Search capacity planning",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-capacity-planning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Order",
+   "chapter": "insight",
+   "title": "Do not start with all of them",
+   "body": [
+    "Which manuals are really used? Repair history says: 80,000 cover 85% of the jobs. Load these first, technicians start in week one.",
+    "The rest runs behind, by priority. A wrong decision on chunking now costs 80,000 files and not 1 million."
+   ],
+   "metrics": {
+    "min": "19",
+    "done": {
+     "value": "80,000 first",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "green",
+      "label": "80k important",
+      "tags": [
+       {
+        "text": "days 1 to 2",
+        "tone": "green"
+       }
+      ]
+     },
+     "b": {
+      "type": "papers",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "grey",
+      "label": "920k rest",
+      "tags": [
+       "days 3 to 14"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I load by priority. It gives value in the first week, and mistakes in the pipeline stay cheap."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Stages",
+   "chapter": "technique",
+   "title": "Each stage has its own queue",
+   "body": [
+    "Split, parse, chunk, embed, index. A 900 page manual is split in parts of 20 pages, otherwise one file blocks a worker for an hour, and a crash loses all.",
+    "State table: one row per file and per part. When all parts are ready, the file goes live as one."
+   ],
+   "metrics": {
+    "min": "20",
+    "done": "80,000"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "label": "split, 20 pages"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.665,
+      "y": 1.665,
+      "color": "orange",
+      "label": "parse"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.665,
+      "y": -1.665,
+      "color": "violet",
+      "label": "embed"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "label": "index"
+     },
+     "t": {
+      "type": "cylinder",
+      "x": 3.44,
+      "y": 3.44,
+      "color": "green",
+      "label": "state per part"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "b>t": {
+      "from": "b",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "b>t"
+      ],
+      "kind": "r",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Speed",
+   "chapter": "technique",
+   "title": "8 pages per second, how?",
+   "body": [
+    "Page router: 65% text layer, some milliseconds each. 35% need layout OCR, 3 pages per second with about 4 s each = 12 parallel calls. This is inside a usual service limit, but **check yours**.",
+    "Embedding: 24 chunks per second, 100 per call = one call each 4 seconds. Easy."
+   ],
+   "metrics": {
+    "min": "21",
+    "done": "running"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Stage → need",
+      "lines": [
+       "all pages        8 a second",
+       "OCR, 35%         3 a second",
+       "OCR in parallel  12",
+       "chunks           24 a second",
+       "embed calls      0.25 a second"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Cost",
+   "chapter": "tradeoff",
+   "title": "OCR is the big bill",
+   "body": [
+    "10 million pages × all by OCR, at an example price of 10 dollars per 1,000 pages: 100,000 dollars. With the router only 35%: 35,000. With Docling in own containers as middle step: maybe less, but more engineering.",
+    "Say such a number and you sound like someone who paid real invoices."
+   ],
+   "metrics": {
+    "min": "22",
+    "done": "running"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "OCR bill, example price",
+      "lines": [
+       "all pages    $100,000",
+       "=router, 35%   $35,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "The price is an example. Always say that you would check the current price list and ask for a volume offer."
+   },
+   "sources": [
+    4,
+    1
+   ]
+  },
+  {
+   "short": "Similar",
+   "chapter": "problem",
+   "title": "P-200 or P-200B?",
+   "body": [
+    "A million manuals look the same for vectors. The torque in the P-200B book is another number. A wrong one breaks a machine.",
+    "So machine model, serial range, language and version are **metadata**, taken from title page and file system, and checked against the product database."
+   ],
+   "metrics": {
+    "min": "23",
+    "done": {
+     "value": "with metadata",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -6.1,
+      "y": 3.52,
+      "color": "sand",
+      "size": 0.8,
+      "label": "manual"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.893,
+      "y": 0.313,
+      "color": "orange",
+      "size": 0.8,
+      "label": "read model + version"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.313,
+      "y": -2.893,
+      "color": "green",
+      "size": 0.8,
+      "label": "product database"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.52,
+      "y": -6.1,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index + fields"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.01,
+      "y": 3.01,
+      "title": "Filter first",
+      "lines": [
+       "model = P-200B"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "Drawings",
+   "chapter": "technique",
+   "title": "Tables and drawings",
+   "body": [
+    "Torque tables: row facts plus full table. Drawings: only the useful types get a description by a vision model, and the picture is kept to show on the phone.",
+    "Part numbers go in an **exact field**, so keyword search finds \"44-1093-B\" each time."
+   ],
+   "metrics": {
+    "min": "24",
+    "done": {
+     "value": "rich chunks",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "green",
+      "label": "table: row facts"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "drawing: text + image"
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "label": "part no: exact field"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4,
+    1
+   ]
+  },
+  {
+   "short": "Index",
+   "chapter": "technique",
+   "title": "30 million chunks",
+   "body": [
+    "Vectors in int8: 31 GB. S1 has 35 GB per partition, too tight with graph overhead, so 2 partitions, 3 replicas: 6 search units. Text is about 90 GB and fits.",
+    "Nearly every search has a filter on the machine model, so it is fast. Measure recall with filters, it is a known weak point."
+   ],
+   "metrics": {
+    "min": "25",
+    "done": {
+     "value": "index sized",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.0,
+      "y": -0.3,
+      "color": "violet",
+      "label": "P1"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -0.3,
+      "y": -4.0,
+      "color": "violet",
+      "label": "P2"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": -1.42,
+      "y": 2.28,
+      "color": "violet",
+      "label": "P1 copy"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 2.28,
+      "y": -1.42,
+      "color": "violet",
+      "label": "P2 copy"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 1.16,
+      "y": 4.86,
+      "color": "violet",
+      "label": "P1 copy"
+     },
+     "f": {
+      "type": "cylinder",
+      "x": 4.86,
+      "y": 1.16,
+      "color": "violet",
+      "label": "P2 copy"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    8,
+    9
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Priority, parts, router, metadata",
+   "body": [
+    "Important first, big files in parts, own queue per stage, OCR only where needed, exact metadata for similar manuals, 2 × 3 search units.",
+    "Afterwards 2,000 new files a day are a small stream in the same pipeline. Now join all in one picture."
+   ],
+   "metrics": {
+    "min": "26",
+    "done": {
+     "value": "1,000,000 in 14 days",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "by priority"
+     },
+     "b": {
+      "type": "gear",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "parts"
+     },
+     "c": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "router"
+     },
+     "d": {
+      "type": "papers",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "green",
+      "size": 0.8,
+      "label": "metadata"
+     },
+     "e": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "2 × 3"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    8
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you load 1 million PDFs in two weeks?",
+   "a": "10 million pages is about 8 per second. Priority order, files split in parts, a queue per stage, page router so OCR sees only a third, batch embedding on own quota, state table for resume and dead letters. OCR quota and cost are the real limits."
+  },
+  {
+   "q": "How do you make sure the answer is from the right manual?",
+   "a": "Machine model and version are filters, not search words. They come from the photo of the plate, the user's job or a question back. If the model is unknown, the bot asks before it answers."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

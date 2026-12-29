@@ -1,0 +1,679 @@
+{
+ "title": "Images in RAG",
+ "summary": "Charts, drawings and photos: make them findable, and keep the bill small.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "find",
+   "label": "Image questions right"
+  },
+  {
+   "id": "cost",
+   "label": "Calls for images"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "a",
+   "label": "image or data",
+   "color": "violet"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why images are lost",
+   "step": 1
+  },
+  {
+   "text": "Filter before you pay",
+   "step": 2
+  },
+  {
+   "text": "Describe images as text",
+   "step": 3
+  },
+  {
+   "text": "When to use multimodal embeddings",
+   "step": 4
+  },
+  {
+   "text": "Page image retrieval",
+   "step": 5
+  },
+  {
+   "text": "How to choose",
+   "step": 6
+  },
+  {
+   "text": "Return images safely",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Invisible",
+   "chapter": "problem",
+   "title": "The search is blind",
+   "body": [
+    "Cedar's manuals have 40,000 images: damage photos, flow charts, logos. The text index knows nothing about them.",
+    "\"Show me the claim approval flow\" finds the text near it, if lucky."
+   ],
+   "metrics": {
+    "find": {
+     "value": "18%",
+     "tone": "bad"
+    },
+    "cost": "0"
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "sand",
+      "label": "page with chart"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "violet",
+      "label": "text index",
+      "tags": [
+       {
+        "text": "no image",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "d>i": {
+      "from": "d",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>i"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Filter",
+   "chapter": "technique",
+   "title": "Most images are useless",
+   "body": [
+    "Logos, lines, icons, page borders. Remove them before you pay: too small, too often the same, or a cheap classifier says \"logo\".",
+    "Microsoft gives the same advice: filter with a cheap vision service first, and only then use an LLM."
+   ],
+   "metrics": {
+    "find": "18%",
+    "cost": {
+     "value": "6,000 not 40,000",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "40k images"
+     },
+     "b": {
+      "type": "funnel",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "filter"
+     },
+     "c": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "6k useful"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Describe",
+   "chapter": "technique",
+   "title": "Way 1: write what you see",
+   "body": [
+    "A vision model writes a description: \"Flow chart: claim under 5,000 goes to agent, above goes to manager.\" You embed this **text**, and store a link to the picture.",
+    "Search stays normal text search. This is the easiest way and good for charts."
+   ],
+   "metrics": {
+    "find": {
+     "value": "79%",
+     "tone": "good"
+    },
+    "cost": "1 call each"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -6.1,
+      "y": 3.52,
+      "color": "sand",
+      "size": 0.8,
+      "label": "chart"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.893,
+      "y": 0.313,
+      "color": "teal",
+      "size": 0.8,
+      "label": "vision model"
+     },
+     "c": {
+      "type": "papers",
+      "x": 0.313,
+      "y": -2.893,
+      "color": "green",
+      "size": 0.8,
+      "label": "description"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 3.52,
+      "y": -6.1,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.01,
+      "y": 3.01,
+      "title": "Stored",
+      "lines": [
+       "text + image link"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Give the model also the caption and the text around the picture. The description gets much better."
+   },
+   "code": "def image_chunk(img, page):\n    key = sha256(img.bytes)            # same picture, same key\n    if (c := cache.get(key)):\n        return c\n    text = vision_llm(\n        image=img, prompt=f\"\"\"Caption: {img.caption}\nText near it: {page.near(img)[:800]}\nIf it is a chart or flow, list every step and number.\nIf it is only decoration, answer SKIP.\"\"\")\n    c = Chunk(text, image_url=blob.put(key, img.bytes))\n    return cache.put(key, c)",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Shared space",
+   "chapter": "technique",
+   "title": "Way 2: multimodal embeddings",
+   "body": [
+    "Some models put pictures and text in the **same** vector space. \"broken roof\" lands near a photo of a broken roof, without any description.",
+    "Good for photos and products. Weak for charts, because it sees \"a chart\", not the numbers inside."
+   ],
+   "metrics": {
+    "find": "photos good, charts weak",
+    "cost": "1 call each"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.42,
+      "y": 1.98,
+      "color": "blue",
+      "label": "broken roof"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.55,
+      "y": 5.85,
+      "color": "sand",
+      "label": "photo"
+     },
+     "e": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "one embedder"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "violet",
+      "label": "near points"
+     }
+    },
+    "links": {
+     "a>e": {
+      "from": "a",
+      "to": "e"
+     },
+     "b>e": {
+      "from": "b",
+      "to": "e"
+     },
+     "e>s": {
+      "from": "e",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>e"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>e"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "e>s"
+      ],
+      "kind": "v"
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Page as image",
+   "chapter": "technique",
+   "title": "Way 3: the full page as a picture",
+   "body": [
+    "Do not parse at all. Keep each page as an image, find pages with a visual retrieval model, and give the page picture to a vision LLM.",
+    "Very strong for messy layouts and slides. But storage grows and each answer costs more tokens and time."
+   ],
+   "metrics": {
+    "find": "86%",
+    "cost": {
+     "value": "each question",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "page image"
+     },
+     "b": {
+      "type": "sphere",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "page search"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "vision LLM"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "answer"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Choose",
+   "chapter": "tradeoff",
+   "title": "Which way, for which picture?",
+   "body": [
+    "Charts and flows: describe. Photos: multimodal embedding. Very complex pages: page as image. Pay **once** at ingestion, or pay on **every** question. With many users, pay once.",
+    "Cedar describes 6,000 images and sends the original picture only when the answer needs it."
+   ],
+   "metrics": {
+    "find": "84%",
+    "cost": {
+     "value": "mostly once",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Picture → way",
+      "lines": [
+       "chart, flow  describe",
+       "photo        multimodal vector",
+       "messy page   page image",
+       "logo         drop"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I pay at ingestion time, once per image, instead of paying on each question."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Show it",
+   "chapter": "insight",
+   "title": "Show the picture in the answer",
+   "body": [
+    "People trust a chart they can see. Return the image link with the citation. Use a short-life signed link, and check the user's permission again.",
+    "And keep numbers careful: a vision model can read 3.1 as 8.1. For money, show the picture beside the number."
+   ],
+   "metrics": {
+    "find": "84%",
+    "cost": "mostly once"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "answer"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "chart"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "signed link"
+     },
+     "d": {
+      "type": "person",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three ways, one filter",
+   "body": [
+    "Filter first. Describe charts, embed photos, use page images for messy pages. Cache by hash so the same picture is paid one time.",
+    "The same picture again and again. Documents do this too. Next: duplicates."
+   ],
+   "metrics": {
+    "find": "84%",
+    "cost": "once"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "images"
+     },
+     "b": {
+      "type": "funnel",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "filter"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "describe"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "a",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you support images in RAG?",
+   "a": "Filter decoration, then describe charts and diagrams with a vision model at ingestion, index the description and keep a link to the image. For photos I use multimodal embeddings. At answer time I return the image as proof."
+  },
+  {
+   "q": "How do you control cost for one million PDFs with images?",
+   "a": "Hash each image and cache the result, because logos and templates repeat. Cheap filter first. Batch mode for the first load. And only describe images in document types where users really ask about them."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, sizes, scores and timings are made up for teaching"
+}

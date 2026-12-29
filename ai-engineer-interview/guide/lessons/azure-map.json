@@ -1,0 +1,578 @@
+{
+ "title": "The Azure Component Map",
+ "summary": "For each box in your drawing: which Azure service, and why this one.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "box",
+   "label": "Box"
+  },
+  {
+   "id": "az",
+   "label": "Azure service"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Logical first, product second",
+   "step": 1
+  },
+  {
+   "text": "Front Door, App Gateway, APIM",
+   "step": 2
+  },
+  {
+   "text": "Choose the compute",
+   "step": 3
+  },
+  {
+   "text": "Service Bus, Event Grid, Event Hubs",
+   "step": 4
+  },
+  {
+   "text": "Which store for what",
+   "step": 5
+  },
+  {
+   "text": "Document services",
+   "step": 6
+  },
+  {
+   "text": "Cross-cutting services",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Workload identity on AKS",
+   "url": "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Logic first",
+   "chapter": "technique",
+   "title": "Draw the box, then the brand",
+   "body": [
+    "First write \"queue\", then below it \"Service Bus\". If you start with product names, you look like a catalog, and if you forget one name you are stuck.",
+    "This lesson gives the second line for each box."
+   ],
+   "metrics": {
+    "box": {
+     "value": "first",
+     "tone": "good"
+    },
+    "az": "second"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "API"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "worker"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "database"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I draw the logical boxes first and map them to Azure services after we agree on the flow."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The door",
+   "chapter": "technique",
+   "title": "Entry: Front Door, App Gateway, APIM",
+   "body": [
+    "**Front Door**: global entrance, CDN, firewall, near the user. **Application Gateway**: entrance in one region, with firewall, into your private network. **API Management**: API rules, login, limits, tokens.",
+    "They are not the same. Often: Front Door, then APIM, then your services."
+   ],
+   "metrics": {
+    "box": "entry",
+    "az": "Front Door + APIM"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "Front Door"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "APIM"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "services"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Compute",
+   "chapter": "technique",
+   "title": "Run code: four choices",
+   "body": [
+    "**Container Apps**: containers without cluster work, scales to zero. **AKS**: full Kubernetes, own GPUs, complex network. **Functions**: small event code. **App Service**: simple web app.",
+    "Default for a small team: Container Apps. AKS when there is a reason."
+   ],
+   "metrics": {
+    "box": "compute",
+    "az": "Container Apps or AKS"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Need → service",
+      "lines": [
+       "small team         Container Apps",
+       "GPU, full control  AKS",
+       "event code         Functions",
+       "simple web         App Service"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Messages",
+   "chapter": "technique",
+   "title": "Move work: three choices",
+   "body": [
+    "**Service Bus**: work items which must not be lost, with lock, retry, dead letter. **Event Grid**: small news like \"file created\". **Event Hubs**: millions of events per second, like telemetry.",
+    "Document jobs: Event Grid tells, Service Bus keeps the work."
+   ],
+   "metrics": {
+    "box": "queue",
+    "az": "Service Bus"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "Blob"
+     },
+     "b": {
+      "type": "cloud",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "Event Grid"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "Service Bus"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "workers"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Data",
+   "chapter": "technique",
+   "title": "Keep data: match the question",
+   "body": [
+    "**Blob Storage**: files. **AI Search**: chunks and vectors. **Cosmos DB**: chats, big scale by key. **PostgreSQL**: business data with relations, and small vectors by pgvector. **Managed Redis**: cache, limits.",
+    "Choose by the question you ask the data, not by fashion."
+   ],
+   "metrics": {
+    "box": "data",
+    "az": "5 stores"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Data → store",
+      "lines": [
+       "PDF files  Blob",
+       "chunks     AI Search",
+       "chats      Cosmos DB",
+       "relations  PostgreSQL",
+       "cache      Redis"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Read files",
+   "chapter": "technique",
+   "title": "Read documents",
+   "body": [
+    "**Document Intelligence**: OCR, layout, tables, forms. **Content Understanding**: more ready extraction, also for other media. **Azure Vision**: pictures. Open source Docling in your container is a cheap first level.",
+    "Check the request limits, OCR is often the bottleneck in a big load."
+   ],
+   "metrics": {
+    "box": "parsing",
+    "az": "Document Intelligence"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "PDF"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "Docling first"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "Doc Intelligence"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "Markdown"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "Guard, watch",
+   "chapter": "technique",
+   "title": "Identity, secrets, monitoring",
+   "body": [
+    "**Entra ID**: who are you, for people and services. **Managed identity**: a service logs in without a password. **Key Vault**: the few secrets that remain. **Azure Monitor** and **Application Insights**: logs, metrics, traces.",
+    "Put these on the side of the drawing. They touch every box."
+   ],
+   "metrics": {
+    "box": "all",
+    "az": "side column"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Side column",
+      "lines": [
+       "Entra ID",
+       "managed identity",
+       "Key Vault",
+       "App Insights",
+       "Private Link"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    8
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The map in one view",
+   "body": [
+    "Door, compute, queue, stores, reading, models, side column. For each one know the first choice, one other choice and the reason.",
+    "That is what \"I know Azure\" means in a senior interview."
+   ],
+   "metrics": {
+    "box": "7",
+    "az": {
+     "value": "with reasons",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Box → first / other",
+      "lines": [
+       "entry    Front Door / App Gateway",
+       "API      APIM / LiteLLM",
+       "compute  Container Apps / AKS",
+       "queue    Service Bus / Event Hubs",
+       "search   AI Search / pgvector",
+       "chats    Cosmos DB / Postgres"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "AI Search or pgvector?",
+   "a": "Small set, already on PostgreSQL, simple search: pgvector, one system less. Hybrid with semantic ranker, millions of chunks, document permissions: AI Search. I would start from what the team can run."
+  },
+  {
+   "q": "Container Apps or AKS?",
+   "a": "Container Apps if we only need containers with scaling and jobs. AKS if we need GPUs under our control, special network rules, service mesh, or the company already has a platform team on AKS."
+  },
+  {
+   "q": "Service Bus or Event Hubs for document processing?",
+   "a": "Service Bus. Each document is a job with lock, retry and dead letter. Event Hubs is a stream for very high event volume, where consumers read at their own position."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its sizes, timings and costs are made up for teaching"
+}

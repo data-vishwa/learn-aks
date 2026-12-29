@@ -1,0 +1,657 @@
+{
+ "title": "Multi-Agent Architecture",
+ "summary": "Five patterns, when each fits, and why one agent is often better.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ag",
+   "label": "Agents"
+  },
+  {
+   "id": "cost",
+   "label": "Cost against one"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Signs that one agent is too much",
+   "step": 1
+  },
+  {
+   "text": "When to split",
+   "step": 2
+  },
+  {
+   "text": "Router versus handoff",
+   "step": 3
+  },
+  {
+   "text": "Sequential and concurrent",
+   "step": 4
+  },
+  {
+   "text": "Orchestrator and workers",
+   "step": 5
+  },
+  {
+   "text": "Maker and checker",
+   "step": 6
+  },
+  {
+   "text": "The price of many agents",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: AI agent orchestration patterns",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  },
+  {
+   "title": "Anthropic: Building effective agents",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "Anthropic: Multi-agent research system",
+   "url": "https://www.anthropic.com/research/multi-agent-research-system"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Too much",
+   "chapter": "problem",
+   "title": "One agent with 45 tools",
+   "body": [
+    "Cedar's agent does claims, HR and IT. The prompt is 6 pages, 45 tools. It mixes HR rules in claims answers.",
+    "The common reaction: \"let us make ten agents\". Slow down. First try fewer tools and routing."
+   ],
+   "metrics": {
+    "ag": "1",
+    "cost": "1×"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "one agent",
+      "tags": [
+       {
+        "text": "45 tools",
+        "tone": "red"
+       },
+       {
+        "text": "6 page prompt",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Good reasons",
+   "chapter": "insight",
+   "title": "Three good reasons to split",
+   "body": [
+    "**Security**: HR agent has HR rights, the claims agent never. **Context**: each one has a clean small window. **Parallel**: four searches at one time. Also separate teams can own separate agents.",
+    "\"It looks modern\" is not a reason."
+   ],
+   "metrics": {
+    "ag": "3",
+    "cost": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "claims",
+      "tags": [
+       "claims rights"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "HR",
+      "tags": [
+       "HR rights"
+      ]
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "label": "IT",
+      "tags": [
+       "IT rights"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Handoff",
+   "chapter": "technique",
+   "title": "Pattern 1: router and handoff",
+   "body": [
+    "**Router**: code or a small model sends the request to one specialist. If the first message shows the topic, this is best. **Handoff**: agents pass the chat to each other, when the topic becomes clear only later.",
+    "Limit the handoffs. Two agents can send one user back and forth for ever."
+   ],
+   "metrics": {
+    "ag": {
+     "value": "3, one active",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "1.1×",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -4.44,
+      "y": 4.44,
+      "color": "blue",
+      "label": "user"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.48,
+      "y": 1.48,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "server",
+      "x": -0.85,
+      "y": -6.03,
+      "color": "teal",
+      "label": "claims"
+     },
+     "b": {
+      "type": "server",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "violet",
+      "label": "HR"
+     },
+     "c": {
+      "type": "server",
+      "x": 6.03,
+      "y": 0.85,
+      "color": "blue",
+      "label": "IT"
+     }
+    },
+    "links": {
+     "u>r": {
+      "from": "u",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "m",
+      "rate": 0.3
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Line, parallel",
+   "chapter": "technique",
+   "title": "Patterns 2 and 3: sequential and concurrent",
+   "body": [
+    "**Sequential**: writer, then checker, then translator. Each depends on the one before. **Concurrent**: legal, fraud and medical look at the same claim at once, then one joins the opinions.",
+    "In parallel you need a rule for conflict: vote, or the strictest wins."
+   ],
+   "metrics": {
+    "ag": "3",
+    "cost": "3×"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -5.91,
+      "y": 0.75,
+      "color": "sand",
+      "size": 0.95,
+      "label": "write"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.58,
+      "y": -2.58,
+      "color": "sand",
+      "size": 0.95,
+      "label": "check"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.75,
+      "y": -5.91,
+      "color": "green",
+      "size": 0.95,
+      "label": "translate"
+     },
+     "i": {
+      "type": "papers",
+      "x": -1.49,
+      "y": 6.65,
+      "color": "blue",
+      "label": "claim"
+     },
+     "x": {
+      "type": "server",
+      "x": 0.86,
+      "y": 0.86,
+      "color": "teal",
+      "label": "fraud"
+     },
+     "y": {
+      "type": "server",
+      "x": 4.73,
+      "y": 4.73,
+      "color": "violet",
+      "label": "legal"
+     },
+     "j": {
+      "type": "gear",
+      "x": 6.65,
+      "y": -1.49,
+      "color": "orange",
+      "label": "join"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "i>x": {
+      "from": "i",
+      "to": "x"
+     },
+     "i>y": {
+      "from": "i",
+      "to": "y"
+     },
+     "x>j": {
+      "from": "x",
+      "to": "j"
+     },
+     "y>j": {
+      "from": "y",
+      "to": "j"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "i>x",
+       "x>j"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "i>y",
+       "y>j"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Manager",
+   "chapter": "technique",
+   "title": "Pattern 4: manager and workers",
+   "body": [
+    "An **orchestrator** makes a plan, gives small tasks to workers, reads results, and changes the plan. In Microsoft's words, **magentic**. Good for open research tasks.",
+    "Anthropic reported their research system uses about 15 times more tokens than a chat. So use it only for valuable work."
+   ],
+   "metrics": {
+    "ag": "4",
+    "cost": {
+     "value": "up to 15×",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -3.01,
+      "y": -3.01,
+      "color": "orange",
+      "label": "manager"
+     },
+     "a": {
+      "type": "server",
+      "x": -1.55,
+      "y": 5.85,
+      "color": "teal",
+      "label": "worker"
+     },
+     "b": {
+      "type": "server",
+      "x": 2.15,
+      "y": 2.15,
+      "color": "teal",
+      "label": "worker"
+     },
+     "c": {
+      "type": "server",
+      "x": 5.85,
+      "y": -1.55,
+      "color": "teal",
+      "label": "worker"
+     }
+    },
+    "links": {
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     },
+     "m>b": {
+      "from": "m",
+      "to": "b"
+     },
+     "m>c": {
+      "from": "m",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>a"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "m>b"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "m>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Group chat",
+   "chapter": "technique",
+   "title": "Pattern 5: group chat",
+   "body": [
+    "Agents talk in one shared thread, and a chat manager says who is next. Useful form: **maker and checker**. One writes, one criticises, until rules are met.",
+    "Microsoft advises three or fewer agents here, a maximum number of rounds, and a plan when they do not agree."
+   ],
+   "metrics": {
+    "ag": "2 to 3",
+    "cost": "4×"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "shared thread"
+     },
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "maker"
+     },
+     "b": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "orange",
+      "label": "checker"
+     }
+    },
+    "links": {
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>c"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>c"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The bill",
+   "chapter": "tradeoff",
+   "title": "What multi-agent really costs",
+   "body": [
+    "More calls, more waiting, harder debugging, and information gets lost at each handover, like in a company with many departments.",
+    "Pass structured data, not long text. Give each run one trace id across all agents. And compare with one good agent on the same test set."
+   ],
+   "metrics": {
+    "ag": "1 or 4",
+    "cost": "6× for +3 points"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "One agent",
+      "lines": [
+       "quality    84%",
+       "cost     $0.05",
+       "time       9 s"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Four agents",
+      "lines": [
+       "quality    87%",
+       "cost     $0.31",
+       "time      24 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I start with one agent, and split only for security boundaries, context size or real parallel work."
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Five patterns, one default",
+   "body": [
+    "Router or handoff, sequential, concurrent, manager, group chat. Default is one agent with good tools.",
+    "For a document assistant, one agent which can search again when needed is usually the right step. That is agentic RAG."
+   ],
+   "metrics": {
+    "ag": "1 by default",
+    "cost": "measured"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Pattern → use",
+      "lines": [
+       "router         topic known at start",
+       "sequential     fixed steps",
+       "concurrent     independent views",
+       "manager        open research",
+       "maker-checker  quality"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "When do you choose multi-agent?",
+   "a": "For different security rights, when one context gets too full, or for real parallel work. First I try one agent with fewer, better tools. I compare both on the same test set, because multi-agent costs several times more."
+  },
+  {
+   "q": "How do agents share information?",
+   "a": "A shared state object with a schema, saved in a store, not long free text. Each agent reads what it needs and writes its part. One trace id connects all of them."
+  },
+  {
+   "q": "Two agents disagree. Who wins?",
+   "a": "I decide it in the design: a rule, a vote, or a stricter-wins for risk. If no rule fits, it goes to a human with both opinions."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

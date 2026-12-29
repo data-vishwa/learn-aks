@@ -1,0 +1,559 @@
+{
+ "title": "Choosing a Model",
+ "summary": "A method for picking a model that you can defend, with no brand fight.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "Quality"
+  },
+  {
+   "id": "c",
+   "label": "Cost per 1k"
+  },
+  {
+   "id": "t",
+   "label": "p95 time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Filter by hard needs first",
+   "step": 2
+  },
+  {
+   "text": "Why you need your own test set",
+   "step": 3
+  },
+  {
+   "text": "How to make the decision",
+   "step": 4
+  },
+  {
+   "text": "When a router helps",
+   "step": 5
+  },
+  {
+   "text": "The cost of routing",
+   "step": 6
+  },
+  {
+   "text": "API versus own hosting",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Model router",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Which one?",
+   "chapter": "setup",
+   "title": "\"Which model would you use?\"",
+   "body": [
+    "This is a trap question. If you answer with a brand name, you lose points. Names change every month.",
+    "A senior person answers with a method: what the task needs, how we measure, and what we do when a better model comes."
+   ],
+   "metrics": {
+    "q": "?",
+    "c": "?",
+    "t": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "violet",
+      "label": "big model"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "small model"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "sand",
+      "label": "own model"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Choose by",
+      "lines": [
+       "test set, not brand"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "Needs first",
+   "chapter": "technique",
+   "title": "Write the needs before the names",
+   "body": [
+    "Cedar writes: text and images, English and Arabic, JSON output, p95 under 4 s, data stays in region, budget 10 dollars per 1,000 questions.",
+    "Hard needs remove most candidates in five minutes. Then only quality, cost and time are left to compare."
+   ],
+   "metrics": {
+    "q": "?",
+    "c": "?",
+    "t": "under 4 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Hard needs",
+      "lines": [
+       "images       yes",
+       "languages    English, Arabic",
+       "JSON schema  yes",
+       "data region  fixed",
+       "p95          under 4 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own test set",
+   "chapter": "technique",
+   "title": "Public scores do not know your work",
+   "body": [
+    "Public benchmarks help to drop bad models. They cannot find the best one for you, and test questions may already be in the training data.",
+    "Take 100 to 200 real questions with good answers. Run each candidate with the same prompt. This is your private leaderboard."
+   ],
+   "metrics": {
+    "q": "91 / 89 / 78%",
+    "c": "$18 / $6 / $1",
+    "t": "6.2 / 3.1 / 1.4 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "150 Cedar questions",
+      "lines": [
+       "model    right, cost, p95",
+       "A big    91%, $18, 6.2 s",
+       "B mid    89%, $6, 3.1 s",
+       "C small  78%, $1, 1.4 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Pick B",
+   "chapter": "insight",
+   "title": "Two points are not worth three times the money",
+   "body": [
+    "A is better by 2 points, but breaks the time limit and costs 3 times more. With 150 questions, 2 points is 3 questions. That can be luck.",
+    "Cedar picks B. The decision is written down with the numbers, so nobody fights again next month."
+   ],
+   "metrics": {
+    "q": {
+     "value": "89%",
+     "tone": "good"
+    },
+    "c": {
+     "value": "$6",
+     "tone": "good"
+    },
+    "t": {
+     "value": "3.1 s",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "B mid",
+      "tags": [
+       {
+        "text": "89%, 3.1 s, $6",
+        "tone": "green"
+       }
+      ]
+     },
+     "a": {
+      "type": "server",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "grey",
+      "label": "A big",
+      "state": "off"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.61,
+      "y": -5.05,
+      "color": "grey",
+      "label": "C small",
+      "state": "off"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I pick the cheapest model that passes the quality bar and the latency limit on our own test set."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Route",
+   "chapter": "technique",
+   "title": "Maybe use two models",
+   "body": [
+    "Half of Cedar's questions are easy: office hours, form links. A small model handles them. A **router** sends easy ones to C and hard ones to B.",
+    "Microsoft Foundry has a ready model router. You can also use a small classifier of your own."
+   ],
+   "metrics": {
+    "q": "87%",
+    "c": {
+     "value": "$3",
+     "tone": "good"
+    },
+    "t": "lower"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "r": {
+      "type": "gear",
+      "x": -0.74,
+      "y": 0.74,
+      "color": "orange",
+      "label": "router"
+     },
+     "c": {
+      "type": "server",
+      "x": 0.81,
+      "y": -5.11,
+      "color": "teal",
+      "label": "small",
+      "tags": [
+       "60%"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 5.11,
+      "y": -0.81,
+      "color": "violet",
+      "label": "mid",
+      "tags": [
+       "40%"
+      ]
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "m",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "m",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Router risk",
+   "chapter": "tradeoff",
+   "title": "A router can be wrong too",
+   "body": [
+    "If a hard question goes to the small model, quality falls and nobody sees it. You now test three things: both models and the router.",
+    "Start with one model. Add routing when the monthly bill makes it worth the work."
+   ],
+   "metrics": {
+    "q": {
+     "value": "hidden loss",
+     "tone": "bad"
+    },
+    "c": "$3",
+    "t": "lower"
+   },
+   "scene": {
+    "entities": {
+     "r": {
+      "type": "gear",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "orange",
+      "label": "router",
+      "tags": [
+       {
+        "text": "wrong turn",
+        "tone": "red"
+       }
+      ]
+     },
+     "c": {
+      "type": "server",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "teal",
+      "label": "small",
+      "tags": [
+       {
+        "text": "hard question",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "API or own?",
+   "chapter": "tradeoff",
+   "title": "Rent a model, or run your own?",
+   "body": [
+    "API: no GPUs, best models, pay per token, less control. Own open-weight model: full control and data stays inside, but you need GPUs, people and night support.",
+    "Own hosting pays off with strict data rules, very high steady volume, or a special fine-tuned small model."
+   ],
+   "metrics": {
+    "q": "hidden loss",
+    "c": "depends on volume",
+    "t": "lower"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "API",
+      "lines": [
+       "start  days",
+       "ops    provider",
+       "cost   per token"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Own GPUs",
+      "lines": [
+       "start  months",
+       "ops    you",
+       "cost   per hour, busy or not"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A method, not a name",
+   "body": [
+    "Hard needs, own test set, cheapest that passes, written decision. Keep model name in config and calls behind a gateway, so a change next year is a small job.",
+    "Base is ready. Now we build RAG on it."
+   ],
+   "metrics": {
+    "q": "measured",
+    "c": "known",
+    "t": "known"
+   },
+   "scene": {
+    "entities": {
+     "n": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "needs"
+     },
+     "t": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "test set"
+     },
+     "d": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "decision"
+     },
+     "g": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "gateway"
+     }
+    },
+    "links": {
+     "n>t": {
+      "from": "n",
+      "to": "t"
+     },
+     "t>d": {
+      "from": "t",
+      "to": "d"
+     },
+     "d>g": {
+      "from": "d",
+      "to": "g"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "n>t",
+       "t>d",
+       "d>g"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Which LLM would you choose for our company?",
+   "a": "I would list hard needs first: region, languages, images, latency, budget. Then test three or four candidates on 100 to 200 of your real questions and take the cheapest one which passes. The name goes in config, so we can repeat the test every quarter."
+  },
+  {
+   "q": "A new model comes and everybody wants it. What do you do?",
+   "a": "Run the same test set and compare quality, cost and p95. If it wins, send a small part of traffic to it, watch, then move. Prompts often need changes for a new model, so I plan time for that."
+  },
+  {
+   "q": "When would you host an open model yourself?",
+   "a": "When data cannot go to an API, when volume is high and steady so GPUs stay busy, or when a small fine-tuned model beats a big general one for a narrow task. Otherwise the people cost usually kills the saving."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, sizes and timings are made up for teaching"
+}

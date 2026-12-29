@@ -1,0 +1,595 @@
+{
+ "title": "The 45 Minute Plan",
+ "summary": "What to do in each part of the interview, so you never get lost.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "you",
+   "label": "You do"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What interviewers look for",
+   "step": 2
+  },
+  {
+   "text": "The five blocks",
+   "step": 3
+  },
+  {
+   "text": "How to use the board",
+   "step": 4
+  },
+  {
+   "text": "Talk about every box",
+   "step": 5
+  },
+  {
+   "text": "How to say I don't know",
+   "step": 6
+  },
+  {
+   "text": "Handle push-back",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Chip Huyen: AI Engineering, book resources",
+   "url": "https://github.com/chiphuyen/aie-book"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The question",
+   "chapter": "setup",
+   "title": "\"Design a chatbot for our company data\"",
+   "body": [
+    "One sentence, then silence. The interviewer looks at you. Most people start to draw a vector database in the first 20 seconds.",
+    "This is the trap. The question is short **on purpose**. They want to see how you think when things are not clear."
+   ],
+   "metrics": {
+    "min": "0",
+    "you": "breathe"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "blue",
+      "label": "you"
+     },
+     "b": {
+      "type": "person",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "violet",
+      "label": "interviewer"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Design a chatbot",
+      "lines": [
+       "50,000 users",
+       "100,000 documents"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The score",
+   "chapter": "insight",
+   "title": "They do not score the drawing",
+   "body": [
+    "They look at five things: do you **ask**, do you **structure**, do you know **depth**, do you see **trade-offs**, and can you **lead** the talk. A perfect picture without words is a weak result.",
+    "For 10 years experience, trade-offs and leading count most."
+   ],
+   "metrics": {
+    "min": "0",
+    "you": "know the rules"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Score sheet",
+      "lines": [
+       "asks the right questions",
+       "clear structure",
+       "real depth in 2 areas",
+       "honest trade-offs",
+       "leads the conversation"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The plan",
+   "chapter": "technique",
+   "title": "Five blocks of time",
+   "body": [
+    "0 to 7: questions. 7 to 10: numbers. 10 to 20: high level design. 20 to 38: two deep parts. 38 to 45: failures, cost, what next.",
+    "Tell this plan to the interviewer in the beginning. It shows control and they can change it."
+   ],
+   "metrics": {
+    "min": "0 to 45",
+    "you": "five blocks"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "ask",
+      "tags": [
+       "0 to 7"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "numbers",
+      "tags": [
+       "7 to 10"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "HLD",
+      "tags": [
+       "10 to 20"
+      ]
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "deep",
+      "tags": [
+       "20 to 38"
+      ]
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "close",
+      "tags": [
+       "38 to 45"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would like to take five minutes for questions, then rough numbers, then a high level design, and after that go deep where you want. Is that fine?"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Board",
+   "chapter": "technique",
+   "title": "Split the whiteboard first",
+   "body": [
+    "Left column: requirements and numbers, stay there all the time. Middle: the drawing. Right column: open points and risks.",
+    "When a new topic comes, write it on the right: \"I note it, and come back\". You look organised and you do not lose the line."
+   ],
+   "metrics": {
+    "min": "1",
+    "you": "prepare the board"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -3.33,
+      "y": 3.33,
+      "title": "Left",
+      "lines": [
+       "needs",
+       "numbers"
+      ]
+     },
+     "b": {
+      "type": "zone",
+      "x": 0.37,
+      "y": -0.37,
+      "color": "blue",
+      "label": "drawing",
+      "w": 5.0,
+      "d": 5.0
+     },
+     "c": {
+      "type": "panel",
+      "x": 4.07,
+      "y": -4.07,
+      "title": "Right",
+      "lines": [
+       "risks",
+       "later"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Talk",
+   "chapter": "technique",
+   "title": "Say it while you draw",
+   "body": [
+    "For each box: **what** it is, **why** it is here, **what else** you could take. One or two sentences. Then stop, and ask \"should I go deeper here?\"",
+    "Silence for one minute while drawing is bad. Talking for ten minutes without stop is also bad."
+   ],
+   "metrics": {
+    "min": "10 to 38",
+    "you": "what, why, else"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "what"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "why"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "what else"
+     },
+     "d": {
+      "type": "person",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "ask"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "Practise with a phone recording. You will hear at once where you talk too long."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Stuck",
+   "chapter": "problem",
+   "title": "You do not know something",
+   "body": [
+    "\"How does HNSW handle deletes?\" You are not sure. Do not invent. Say what you know, what you guess, and how you would find out.",
+    "A senior person says \"I don't know\" calmly. A junior builds a tower of guesses."
+   ],
+   "metrics": {
+    "min": "10 to 38",
+    "you": {
+     "value": "honest",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Three sentences",
+      "lines": [
+       "I know   it is a graph",
+       "I guess  marks, then cleans",
+       "I would  read docs, load test"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I have not measured this myself. My guess is this, and I would check it with a small load test before deciding."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Pushed",
+   "chapter": "technique",
+   "title": "The interviewer pushes back",
+   "body": [
+    "\"Why not just use a bigger context window?\" It is not an attack. They want to see if you can think again. Three steps: repeat the idea fairly, say where it is **better**, say why you still choose yours here, or change your mind.",
+    "Changing your mind for a good reason gives points."
+   ],
+   "metrics": {
+    "min": "10 to 38",
+    "you": {
+     "value": "calm",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "repeat it"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.95,
+      "label": "where it wins"
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "orange",
+      "size": 0.95,
+      "label": "for this case"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Ask, count, draw, go deep, close",
+   "body": [
+    "Five blocks, three columns, what-why-else for each box, honest gaps, calm with push-back.",
+    "The first block decides everything after. So let us practise the questions."
+   ],
+   "metrics": {
+    "min": "45",
+    "you": {
+     "value": "leading",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "ask"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "numbers"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.8,
+      "label": "HLD"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "orange",
+      "size": 0.8,
+      "label": "deep"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "close"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you start a system design interview?",
+   "a": "I repeat the goal in one sentence, tell my time plan, and ask questions for about five minutes: users, data, quality, latency, security, budget. I write answers and assumptions on the board."
+  },
+  {
+   "q": "What if the interviewer gives no answers?",
+   "a": "I say my assumption aloud, write it down, and continue: I assume internal employees, English and Arabic, four seconds. If you want something else, tell me and I'll change it."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

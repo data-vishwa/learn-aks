@@ -1,0 +1,368 @@
+{
+ "title": "Numbers on the Back of an Envelope",
+ "summary": "From 50,000 users to requests, tokens, chunks and gigabytes in three minutes.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "qps",
+   "label": "Peak questions"
+  },
+  {
+   "id": "tpm",
+   "label": "Tokens per minute"
+  },
+  {
+   "id": "gb",
+   "label": "Vectors"
+  }
+ ],
+ "legend": [],
+ "goals": [
+  {
+   "text": "What estimation is for",
+   "step": 1
+  },
+  {
+   "text": "From users to QPS",
+   "step": 2
+  },
+  {
+   "text": "Little's law",
+   "step": 3
+  },
+  {
+   "text": "From QPS to TPM",
+   "step": 4
+  },
+  {
+   "text": "From documents to storage",
+   "step": 5
+  },
+  {
+   "text": "Size the ingestion",
+   "step": 6
+  },
+  {
+   "text": "Give ranges",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Why",
+   "chapter": "insight",
+   "title": "Why count at all?",
+   "body": [
+    "\"50,000 users\" sounds huge. After counting it is maybe 7 questions per second. This is small for a web server and serious for a language model.",
+    "So the numbers show where the hard part is. Round everything, nobody wants 6.94."
+   ],
+   "metrics": {
+    "qps": "?",
+    "tpm": "?",
+    "gb": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50,000 users",
+      "lines": [
+       "sounds like  huge",
+       "=really is    7 per second"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Traffic",
+   "chapter": "technique",
+   "title": "Users to questions per second",
+   "body": [
+    "30% active: 15,000 people. 4 questions each: 60,000 per day. The peak hour takes 20%: 12,000. That is 200 per minute. Inside the hour it jumps, so × 2: **400 per minute, about 7 per second**.",
+    "Say each assumption aloud."
+   ],
+   "metrics": {
+    "qps": {
+     "value": "7 per second",
+     "tone": "good"
+    },
+    "tpm": "?",
+    "gb": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → result",
+      "lines": [
+       "active 30%     15,000",
+       "× 4 questions  60,000 a day",
+       "peak hour 20%  12,000",
+       "× 2 for jumps  400 a minute",
+       "=per second     7"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I assume 30 percent daily active and 4 questions each. That gives about 7 questions per second at peak. Tell me if you expect more."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Open at once",
+   "chapter": "technique",
+   "title": "How many answers at the same time?",
+   "body": [
+    "**Little's law**: at the same time = per second × seconds each. 7 × 5 s = **35 answers streaming together**. One API pod can hold 100 streams.",
+    "So web servers are not the problem: 3 pods for safety are enough."
+   ],
+   "metrics": {
+    "qps": "7 per second",
+    "tpm": "?",
+    "gb": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "At the same time",
+      "lines": [
+       "per second     7",
+       "seconds each   5",
+       "=streams       35"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Tokens",
+   "chapter": "technique",
+   "title": "Tokens per minute",
+   "body": [
+    "Each question: 2,700 in, 300 out. 400 × 3,000 = **1.2 million tokens per minute**. Now you see the hard part: model quota.",
+    "This one line shows the interviewer you worked with real systems."
+   ],
+   "metrics": {
+    "qps": "7 per second",
+    "tpm": {
+     "value": "1.2 million",
+     "tone": "bad"
+    },
+    "gb": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Per minute at peak",
+      "lines": [
+       "questions          400",
+       "tokens each      3,000",
+       "=TPM          1,200,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Documents",
+   "chapter": "technique",
+   "title": "Documents to chunks to gigabytes",
+   "body": [
+    "100,000 documents × 10 pages = 1 million pages. × 3 chunks = **3 million chunks**. × 1,536 numbers × 4 bytes = 18 GB vectors. Files: 2 MB each = 200 GB.",
+    "18 GB fits in one S1 partition of Azure AI Search, which has 35 GB for vectors."
+   ],
+   "metrics": {
+    "qps": "7 per second",
+    "tpm": "1.2 million",
+    "gb": {
+     "value": "18 GB, one partition",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Step → result",
+      "lines": [
+       "pages    1,000,000",
+       "chunks   3,000,000",
+       "vectors  18 GB",
+       "files    200 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "First load",
+   "chapter": "technique",
+   "title": "How long is the first load?",
+   "body": [
+    "1 million pages in 3 days is 260,000 seconds: **about 4 pages per second**. If one worker needs 4 seconds for a page, you need 16 workers.",
+    "Daily change of 1% is 1,000 documents: 10,000 pages, less than one hour."
+   ],
+   "metrics": {
+    "qps": "7 per second",
+    "tpm": "1.2 million",
+    "gb": "18 GB"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Ingestion",
+      "lines": [
+       "pages               1,000,000",
+       "per second, 3 days          4",
+       "seconds per page            4",
+       "=workers                    16"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Careful",
+   "chapter": "tradeoff",
+   "title": "Round, and give a range",
+   "body": [
+    "These are guesses. If activity is 60% and not 30%, everything doubles. So say: \"7, maybe up to 15, my design must grow to that without a new architecture\".",
+    "Do not spend more than 3 minutes. Three numbers are enough: per second, tokens per minute, gigabytes."
+   ],
+   "metrics": {
+    "qps": "7 to 15",
+    "tpm": "1.2 to 2.5M",
+    "gb": "18 to 25 GB"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Range",
+      "lines": [
+       "questions  7 to 15 a second",
+       "tokens     1.2 to 2.5M a minute",
+       "vectors    18 to 25 GB"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Three numbers on the left side",
+   "body": [
+    "7 per second, 1.2 million tokens per minute, 18 GB vectors. Web is easy, model quota is hard, index is medium.",
+    "The drawing can start."
+   ],
+   "metrics": {
+    "qps": "7 per second",
+    "tpm": "1.2 million",
+    "gb": "18 GB"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Left column",
+      "lines": [
+       "7 questions / s",
+       "1.2M tokens / min",
+       "3M chunks, 18 GB",
+       "=hard part: model quota"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Estimate the load for 50,000 users.",
+   "a": "30 percent active, 4 questions each is 60,000 a day. Peak hour 20 percent, doubled for spikes: 400 a minute, 7 a second. With 3,000 tokens each it is 1.2 million tokens a minute. So model capacity is the hard part, not the web tier."
+  },
+  {
+   "q": "How many API pods for that?",
+   "a": "7 per second with 5 seconds each is 35 open streams. One pod could do it. I run three over zones for availability, and scale on open streams."
+  }
+ ],
+ "illustrative": "The interview, the company and all numbers are invented for practice"
+}

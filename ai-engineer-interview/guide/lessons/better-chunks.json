@@ -1,0 +1,479 @@
+{
+ "title": "Giving Chunks Context",
+ "summary": "A chunk that says \"the limit is 5,000\" is useless. Add title, metadata and context.",
+ "minutes": 7,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "hit",
+   "label": "Found in top 5"
+  },
+  {
+   "id": "cost",
+   "label": "Index cost"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why chunks lose meaning",
+   "step": 1
+  },
+  {
+   "text": "The free improvement",
+   "step": 2
+  },
+  {
+   "text": "Metadata you should keep",
+   "step": 3
+  },
+  {
+   "text": "How contextual retrieval works",
+   "step": 4
+  },
+  {
+   "text": "Where to spend the money",
+   "step": 5
+  },
+  {
+   "text": "Hypothetical questions",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Anthropic: Contextual Retrieval",
+   "url": "https://www.anthropic.com/research/contextual-retrieval"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Prompt caching",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Lost",
+   "chapter": "problem",
+   "title": "A chunk with no memory",
+   "body": [
+    "The chunk says: \"The limit is 5,000 per event.\" Limit of what? Which plan? Which year?",
+    "The heading had this information and we cut it away. Search cannot find it, and the model can use it for the wrong plan."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "74%",
+     "tone": "bad"
+    },
+    "cost": "base"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "limit is 5,000",
+      "tags": [
+       {
+        "text": "which plan?",
+        "tone": "red"
+       },
+       {
+        "text": "which year?",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Title path",
+   "chapter": "technique",
+   "title": "Step 1: put the path on top",
+   "body": [
+    "Before embedding, add one line: document title and heading path. \"Home Plus 2026 > Water damage > Limits\". It is free, there is no model call.",
+    "Do this always. It is the best return for the least work."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "82%",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "base",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "limit is 5,000",
+      "tags": [
+       {
+        "text": "Home Plus > Water",
+        "tone": "green"
+       }
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Metadata",
+   "chapter": "technique",
+   "title": "Step 2: fields for filters",
+   "body": [
+    "Save facts as **fields** beside the text: product, year, country, language, status, owner, allowed groups. Now search can filter: only Home Plus, only 2026, only active.",
+    "A filter is exact. A vector is only near. For year and product you want exact."
+   ],
+   "metrics": {
+    "hit": "86%",
+    "cost": "base"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "One chunk record",
+      "lines": [
+       "text     limit is 5,000...",
+       "product  Home Plus",
+       "year     2026",
+       "status   active",
+       "groups   claims, sales",
+       "page     14"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I keep anything exact, like date, product and permission, as filterable metadata and not only inside the text."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Contextual",
+   "chapter": "technique",
+   "title": "Step 3: let a small model write context",
+   "body": [
+    "Anthropic calls it **contextual retrieval**. A small model sees the full document and one chunk, and writes 50 to 100 tokens: \"This part is about flood limits in Home Plus for 2026.\" This goes in front of the chunk, for embeddings and for keyword index.",
+    "They reported 49% fewer failed retrievals, and 67% with reranking."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "91%",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "+ one call per chunk",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -5.42,
+      "y": 1.98,
+      "color": "sand",
+      "label": "full document"
+     },
+     "c": {
+      "type": "papers",
+      "x": -1.55,
+      "y": 5.85,
+      "color": "sand",
+      "label": "chunk"
+     },
+     "m": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "label": "small model"
+     },
+     "o": {
+      "type": "papers",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "green",
+      "label": "chunk + context"
+     }
+    },
+    "links": {
+     "d>m": {
+      "from": "d",
+      "to": "m"
+     },
+     "c>m": {
+      "from": "c",
+      "to": "m"
+     },
+     "m>o": {
+      "from": "m",
+      "to": "o"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>m"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "c>m"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "m>o"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "PROMPT = \"\"\"<document>{doc}</document>\nHere is one chunk from it:\n<chunk>{chunk}</chunk>\nWrite 1 or 2 sentences that place this chunk in the\ndocument, to help search. Only the sentences.\"\"\"\n\ndef with_context(doc, chunk):\n    ctx = small_llm(PROMPT.format(doc=doc, chunk=chunk))\n    return ctx + \"\\n\\n\" + chunk\n# the document is first, so prompt caching\n# makes the calls after the first one cheaper",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Price it",
+   "chapter": "tradeoff",
+   "title": "Count before you say yes",
+   "body": [
+    "1 million chunks means 1 million small calls. With prompt caching the repeated document is cheaper, but it is still a real bill, and again when text changes.",
+    "Cedar uses it only for contracts, where chunks are really confusing. Manuals use the title path only."
+   ],
+   "metrics": {
+    "hit": "90%",
+    "cost": {
+     "value": "small part only",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Manuals",
+      "lines": [
+       "method      title path",
+       "extra cost  none"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Contracts",
+      "lines": [
+       "method      contextual",
+       "extra cost  one call each"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Questions",
+   "chapter": "technique",
+   "title": "Other option: store likely questions",
+   "body": [
+    "For each chunk, a small model writes 3 questions it can answer. You embed these too. User questions look like questions, so the match is closer.",
+    "Good for FAQ and support data. But the index grows about 4 times. Again, test first."
+   ],
+   "metrics": {
+    "hit": "90%",
+    "cost": {
+     "value": "index × 4",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "sand",
+      "label": "chunk"
+     },
+     "a": {
+      "type": "tile",
+      "x": -1.16,
+      "y": -4.86,
+      "color": "violet",
+      "label": "question 1"
+     },
+     "b": {
+      "type": "tile",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "violet",
+      "label": "question 2"
+     },
+     "d": {
+      "type": "tile",
+      "x": 4.86,
+      "y": 1.16,
+      "color": "violet",
+      "label": "question 3"
+     }
+    },
+    "links": {
+     "c>a": {
+      "from": "c",
+      "to": "a"
+     },
+     "c>b": {
+      "from": "c",
+      "to": "b"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>a"
+      ],
+      "kind": "v",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "c>b"
+      ],
+      "kind": "v",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "c>d"
+      ],
+      "kind": "v",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Free things first",
+   "body": [
+    "Title path always. Metadata fields always. Model-written context for confusing documents. Generated questions for FAQ style data.",
+    "The chunk can now stand on its own. Time to search for it."
+   ],
+   "metrics": {
+    "hit": "about 91%",
+    "cost": "controlled"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Order of work",
+      "lines": [
+       "1 title path        free",
+       "2 metadata          free",
+       "3 context by model  paid",
+       "4 questions         paid, bigger index"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Retrieval finds the right words but the wrong product. Fix?",
+   "a": "Product must be a metadata field and a filter, taken from the question or the user's selection. Also I add the title path to the chunk text, so the embedding knows the product."
+  },
+  {
+   "q": "What is contextual retrieval and when is it worth it?",
+   "a": "A small model writes a short context for each chunk before embedding and keyword indexing. Worth it when chunks are unclear alone, such as contracts and reports. I first try the free title path and compare on a test set."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

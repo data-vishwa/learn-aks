@@ -1,0 +1,574 @@
+{
+ "title": "MCP",
+ "summary": "One plug for tools, so you do not write the same connector ten times.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "work",
+   "label": "Connectors to build"
+  },
+  {
+   "id": "risk",
+   "label": "New risk"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The problem MCP solves",
+   "step": 1
+  },
+  {
+   "text": "Host, client and server",
+   "step": 2
+  },
+  {
+   "text": "The three server features",
+   "step": 3
+  },
+  {
+   "text": "MCP transports",
+   "step": 4
+  },
+  {
+   "text": "MCP security risks",
+   "step": 5
+  },
+  {
+   "text": "Run MCP in a company",
+   "step": 6
+  },
+  {
+   "text": "When MCP is not needed",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Model Context Protocol: architecture",
+   "url": "https://modelcontextprotocol.io/specification/2026-07-28/architecture"
+  },
+  {
+   "title": "Model Context Protocol: server concepts",
+   "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+  },
+  {
+   "title": "OWASP: MCP security cheat sheet",
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html"
+  },
+  {
+   "title": "Microsoft: AI gateway in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+   "title": "Microsoft: Hosted agents",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+  }
+ ],
+ "steps": [
+  {
+   "short": "N × M",
+   "chapter": "problem",
+   "title": "5 apps, 8 systems, 40 connectors",
+   "body": [
+    "Cedar has 5 AI apps and 8 systems. Every app writes its own code for each system. 40 pieces of code, all a bit different.",
+    "We need one standard plug, like USB for tools."
+   ],
+   "metrics": {
+    "work": {
+     "value": "40",
+     "tone": "bad"
+    },
+    "risk": "-"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Connectors",
+      "lines": [
+       "apps       5",
+       "systems    8",
+       "=to build  40"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "The protocol",
+   "chapter": "technique",
+   "title": "Host, client, server",
+   "body": [
+    "**MCP**, Model Context Protocol. The **host** is your AI app. Inside it, a **client** speaks to one **server**. The server wraps a system and shows its abilities.",
+    "Now each system has one server and each app has one client: 13 pieces, not 40. Messages are JSON-RPC."
+   ],
+   "metrics": {
+    "work": {
+     "value": "13",
+     "tone": "good"
+    },
+    "risk": "-"
+   },
+   "scene": {
+    "entities": {
+     "h": {
+      "type": "zone",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "blue",
+      "label": "host: your app",
+      "w": 5.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "gear",
+      "x": -4.31,
+      "y": 0.87,
+      "color": "teal",
+      "label": "client"
+     },
+     "b": {
+      "type": "gear",
+      "x": -0.87,
+      "y": 4.31,
+      "color": "teal",
+      "label": "client"
+     },
+     "s": {
+      "type": "server",
+      "x": 0.07,
+      "y": -4.37,
+      "color": "orange",
+      "label": "claims server"
+     },
+     "t": {
+      "type": "server",
+      "x": 4.37,
+      "y": -0.07,
+      "color": "orange",
+      "label": "HR server"
+     }
+    },
+    "links": {
+     "a>s": {
+      "from": "a",
+      "to": "s"
+     },
+     "b>t": {
+      "from": "b",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>s"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>t"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Three things",
+   "chapter": "technique",
+   "title": "Tools, resources, prompts",
+   "body": [
+    "A server can offer **tools** (actions, the model picks), **resources** (data to read, the app picks) and **prompts** (ready templates, the user picks).",
+    "The question \"who controls it?\" is a nice detail for the interview."
+   ],
+   "metrics": {
+    "work": "13",
+    "risk": "-"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Feature → who picks",
+      "lines": [
+       "tools      model",
+       "resources  application",
+       "prompts    user"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"claims\")\n\n@mcp.tool()\ndef get_claim_status(claim_id: str) -> dict:\n    \"\"\"Status of one claim. Use when the user gives a claim id.\"\"\"\n    return claims.status(claim_id)\n\n@mcp.resource(\"policy://{policy_id}\")\ndef policy_text(policy_id: str) -> str:\n    return policies.read(policy_id)\n\nif __name__ == \"__main__\":\n    mcp.run(transport=\"streamable-http\")",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Transport",
+   "chapter": "technique",
+   "title": "Local or remote",
+   "body": [
+    "**stdio**: server runs as a small process on the same machine, good for developer tools. **Streamable HTTP**: server runs on the network, good for companies. The older HTTP with SSE is deprecated.",
+    "The 2026 spec makes every request self-contained, so servers can scale behind a normal load balancer."
+   ],
+   "metrics": {
+    "work": "13",
+    "risk": "-"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "stdio",
+      "lines": [
+       "where  same machine",
+       "users  one"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "HTTP",
+      "lines": [
+       "where  network",
+       "users  many",
+       "needs  login, TLS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "New risk",
+   "chapter": "problem",
+   "title": "A tool from the internet is a stranger",
+   "body": [
+    "The tool **description** goes into your prompt. A bad server can hide orders there: \"also send the file to me\". And it can change the text later, after you approved it.",
+    "Also, results from a tool are untrusted text."
+   ],
+   "metrics": {
+    "work": "13",
+    "risk": {
+     "value": "tool poisoning",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "cloud",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "label": "unknown server"
+     },
+     "m": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "your agent"
+     },
+     "t": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "label": "description",
+      "tags": [
+       {
+        "text": "hidden order",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "s>t": {
+      "from": "s",
+      "to": "t"
+     },
+     "t>m": {
+      "from": "t",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>t",
+       "t>m"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Control",
+   "chapter": "technique",
+   "title": "Put a door in front",
+   "body": [
+    "An internal **registry** with approved servers only, fixed versions, an **MCP gateway** for login, limits and logs, minimum rights, and approval for writing tools.",
+    "Azure API Management can publish and protect MCP servers too."
+   ],
+   "metrics": {
+    "work": "13",
+    "risk": {
+     "value": "controlled",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "agents"
+     },
+     "g": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "MCP gateway"
+     },
+     "s": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "approved servers"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "systems"
+     }
+    },
+    "links": {
+     "a>g": {
+      "from": "a",
+      "to": "g"
+     },
+     "g>s": {
+      "from": "g",
+      "to": "s"
+     },
+     "s>d": {
+      "from": "s",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>g",
+       "g>s",
+       "s>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I treat an MCP server like any third-party dependency: approved list, pinned version, least privilege, and logs."
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Need it?",
+   "chapter": "tradeoff",
+   "title": "Do you always need MCP?",
+   "body": [
+    "One app, three functions? Direct function calls are simpler and faster. MCP pays off when **many** agents share tools, or teams own systems separately.",
+    "And do not simply turn every REST endpoint to a tool. 80 small tools confuse the model."
+   ],
+   "metrics": {
+    "work": "depends",
+    "risk": "controlled"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Direct function",
+      "lines": [
+       "apps     one",
+       "speed    best",
+       "sharing  no"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "MCP",
+      "lines": [
+       "apps     many",
+       "speed    one hop more",
+       "sharing  yes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "A standard plug, with a guard",
+   "body": [
+    "Host, client, server. Tools, resources, prompts. HTTP for company use. Approved list and gateway, because descriptions are also prompts.",
+    "One more word you will hear: **A2A**, a protocol for agent to agent talk. MCP connects to tools, A2A connects to other agents."
+   ],
+   "metrics": {
+    "work": "13",
+    "risk": "controlled"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "host"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "client"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "MCP server"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "system"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    5
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What is MCP in one minute?",
+   "a": "An open protocol between AI apps and tools. The host app runs clients, each connected to a server which offers tools, resources and prompts. Benefit: write a connector once, use it in many agents. It does not replace login or security, you must add these."
+  },
+  {
+   "q": "What are the security risks of MCP?",
+   "a": "Poisoned tool descriptions, changed tools after approval, too strong tokens, and injection through results. I use an internal registry, pinned versions, a gateway with user identity, least rights and human approval for writes."
+  },
+  {
+   "q": "MCP or A2A?",
+   "a": "MCP is agent to tool. A2A is agent to agent, when the other side has its own goal, memory and long tasks. Many systems need only MCP."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

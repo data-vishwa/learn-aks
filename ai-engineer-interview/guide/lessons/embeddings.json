@@ -1,0 +1,737 @@
+{
+ "title": "Embeddings and Vector Search",
+ "summary": "Turn meaning into numbers, then find near neighbours fast.",
+ "minutes": 9,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "n",
+   "label": "Vectors"
+  },
+  {
+   "id": "ms",
+   "label": "Search time"
+  },
+  {
+   "id": "rec",
+   "label": "Recall"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What an embedding is",
+   "step": 2
+  },
+  {
+   "text": "How similarity is measured",
+   "step": 3
+  },
+  {
+   "text": "Why approximate search exists",
+   "step": 4
+  },
+  {
+   "text": "How HNSW finds neighbours fast",
+   "step": 5
+  },
+  {
+   "text": "The HNSW knobs",
+   "step": 6
+  },
+  {
+   "text": "How to calculate vector memory",
+   "step": 7
+  },
+  {
+   "text": "How to change the embedding model",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Malkov, Yashunin: HNSW graphs",
+   "url": "https://arxiv.org/abs/1603.09320"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Words differ",
+   "chapter": "problem",
+   "title": "Same meaning, different words",
+   "body": [
+    "The employee asks about \"water came in my house\". The policy says \"inundation of the insured dwelling\". Not one word is common.",
+    "A word match finds nothing. We need a search on meaning."
+   ],
+   "metrics": {
+    "n": "0",
+    "rec": {
+     "value": "0%",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "label": "water came in"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "word match"
+     },
+     "d": {
+      "type": "papers",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "sand",
+      "label": "inundation"
+     }
+    },
+    "links": {
+     "q>s": {
+      "from": "q",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>s"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Embedding",
+   "chapter": "technique",
+   "title": "Meaning as a list of numbers",
+   "body": [
+    "An **embedding model** turns text into a vector: a long list of numbers, often 768 to 3,072. Texts with near meaning get near vectors.",
+    "It is a different model than the chat model. Small, cheap and fast."
+   ],
+   "metrics": {
+    "n": "2",
+    "rec": {
+     "value": "found",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.42,
+      "y": 1.98,
+      "color": "blue",
+      "label": "water came in"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.55,
+      "y": 5.85,
+      "color": "sand",
+      "label": "inundation"
+     },
+     "e": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "embedder"
+     },
+     "p": {
+      "type": "panel",
+      "x": 4.07,
+      "y": -4.07,
+      "title": "Vectors",
+      "lines": [
+       "0.12, 0.88, ...",
+       "0.10, 0.91, ...",
+       "=very near"
+      ]
+     }
+    },
+    "links": {
+     "a>e": {
+      "from": "a",
+      "to": "e"
+     },
+     "b>e": {
+      "from": "b",
+      "to": "e"
+     },
+     "e>p": {
+      "from": "e",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>e"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "b>e"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "e>p"
+      ],
+      "kind": "v"
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Distance",
+   "chapter": "technique",
+   "title": "Near means small angle",
+   "body": [
+    "We compare two vectors by **cosine similarity**, the angle between them. 1 means same direction, 0 means not related.",
+    "The score is not a percentage of truth. 0.82 in one model can be weak, and strong in another. So never copy a threshold from a blog. Measure on your data."
+   ],
+   "metrics": {
+    "n": "2",
+    "rec": "ranked"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Cosine to the question",
+      "lines": [
+       "inundation  0.86",
+       "burst pipe  0.71",
+       "car theft   0.22"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Opposite meaning can still be close. \"Flood is covered\" and \"Flood is not covered\" get very similar vectors."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Too many",
+   "chapter": "problem",
+   "title": "Comparing with everything is slow",
+   "body": [
+    "100,000 documents give maybe 1 million chunks. Comparing the question with all of them is exact, called **exhaustive KNN**. Fine for some thousands. Slow and costly for millions with many users.",
+    "So we accept \"almost always the nearest\". This is **approximate** search, ANN."
+   ],
+   "metrics": {
+    "n": "1,000,000",
+    "rec": "100%",
+    "ms": {
+     "value": "400 ms",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "sphere",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "label": "question"
+     },
+     "z": {
+      "type": "zone",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "violet",
+      "label": "1 million vectors",
+      "w": 8.0,
+      "d": 6.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 1.85,
+      "y": -1.85,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": 0.35,
+      "y": -1.85,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 1.85,
+      "y": -3.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 1.85,
+      "y": -0.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 3.35,
+      "y": -1.85,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": 0.35,
+      "y": -3.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 3.35,
+      "y": -0.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": 0.35,
+      "y": -0.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 3.35,
+      "y": -3.35,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "violet"
+     }
+    },
+    "links": {
+     "q>z": {
+      "from": "q",
+      "to": "z"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>z"
+      ],
+      "kind": "v",
+      "rate": 3.0
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "HNSW",
+   "chapter": "technique",
+   "title": "HNSW: highways, then small streets",
+   "body": [
+    "**HNSW** builds a graph in layers. Top layer has few points with long jumps, like highways. Lower layers have more points and short links, like streets.",
+    "Search enters on top, jumps near the target, then goes down and walks to the closest points."
+   ],
+   "metrics": {
+    "n": "1,000,000",
+    "rec": "97%",
+    "ms": {
+     "value": "15 ms",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -6.34,
+      "y": 0.32,
+      "color": "blue",
+      "label": "enter"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.9,
+      "y": -4.12,
+      "color": "blue",
+      "label": "jump"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "violet",
+      "label": "closer"
+     },
+     "d": {
+      "type": "tile",
+      "x": 3.7,
+      "y": -3.7,
+      "color": "violet",
+      "label": "closer"
+     },
+     "e": {
+      "type": "tile",
+      "x": 6.71,
+      "y": -0.69,
+      "color": "green",
+      "label": "nearest"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Settings",
+   "chapter": "tradeoff",
+   "title": "Three knobs, one trade",
+   "body": [
+    "**m**: links per point. **efConstruction**: effort when building. **efSearch**: how many candidates to look at while searching.",
+    "Higher gives better recall, but more memory and more time. HNSW also lives in memory, which is the reason vector size becomes a cost question."
+   ],
+   "metrics": {
+    "n": "1,000,000",
+    "rec": "90 to 99%",
+    "ms": "8 to 30 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Low efSearch",
+      "lines": [
+       "time    8 ms",
+       "recall   90%"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "High efSearch",
+      "lines": [
+       "time    30 ms",
+       "recall    99%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would first measure recall against exact search on a sample, and then tune efSearch. I never guess it."
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Shrink it",
+   "chapter": "technique",
+   "title": "Make vectors smaller",
+   "body": [
+    "1 million vectors × 1,536 numbers × 4 bytes is about 6 GB, before the graph. Two ways to cut: **fewer dimensions**, if the model supports shortening, and **quantization**, storing each number in 1 byte or even 1 bit.",
+    "Then take more candidates and rescore them with the full vectors to win back quality."
+   ],
+   "metrics": {
+    "n": "1,000,000",
+    "rec": "small loss, rescore",
+    "ms": "8 to 30 ms"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "1M vectors, 1,536 numbers",
+      "lines": [
+       "float32  6.1 GB",
+       "int8     1.5 GB",
+       "binary   0.2 GB",
+       "#graph not included"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    2
+   ]
+  },
+  {
+   "short": "Model change",
+   "chapter": "problem",
+   "title": "Changing the embedding model is a big job",
+   "body": [
+    "Vectors from two models cannot be compared. New model means you embed all chunks again.",
+    "Do it safely: build a second index beside the old one, compare on your test questions, then switch with an alias. Save the model name and version with every vector."
+   ],
+   "metrics": {
+    "n": "2 indexes for some days",
+    "rec": "small loss, rescore",
+    "ms": "8 to 30 ms"
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -5.48,
+      "y": 1.18,
+      "color": "sand",
+      "size": 0.95,
+      "label": "chunks"
+     },
+     "n": {
+      "type": "gear",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "violet",
+      "size": 0.95,
+      "label": "new model"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "green",
+      "size": 0.95,
+      "label": "index v2"
+     },
+     "o": {
+      "type": "cylinder",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "grey",
+      "label": "index v1",
+      "tags": [
+       "still live"
+      ]
+     }
+    },
+    "links": {
+     "c>n": {
+      "from": "c",
+      "to": "n"
+     },
+     "n>i": {
+      "from": "n",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>n",
+       "n>i"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Meaning search in one line",
+   "body": [
+    "Embed chunks once, embed the question, find near vectors with HNSW, and pay with memory and a small loss of recall.",
+    "It is good for meaning. It is weak for codes and names. We fix that later with keyword search."
+   ],
+   "metrics": {
+    "n": "1,000,000",
+    "rec": "about 97%",
+    "ms": "15 ms"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "question"
+     },
+     "e": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "embed"
+     },
+     "h": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "HNSW index"
+     },
+     "r": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "top chunks"
+     }
+    },
+    "links": {
+     "q>e": {
+      "from": "q",
+      "to": "e"
+     },
+     "e>h": {
+      "from": "e",
+      "to": "h"
+     },
+     "h>r": {
+      "from": "h",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>e",
+       "e>h",
+       "h>r"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How much memory for 5 million chunks with 1,536 dimensions?",
+   "a": "5,000,000 × 1,536 × 4 bytes is about 31 GB raw, plus graph overhead. With int8 it is around 8 GB. That number decides the search tier and number of partitions, so I calculate it early."
+  },
+  {
+   "q": "When is exact search the right choice?",
+   "a": "Small sets, or when a filter cuts the data to some thousands, for example one customer's documents. It gives 100 percent recall with no graph. I also use it as ground truth to measure HNSW recall."
+  },
+  {
+   "q": "Why can vector search return the opposite meaning?",
+   "a": "Embeddings catch topic more than negation. Covered and not covered look close. A cross-encoder reranker, good chunk context and the model reading the text itself help. I also put such pairs in the test set."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, sizes and timings are made up for teaching"
+}

@@ -1,0 +1,733 @@
+{
+ "title": "Updates, Deletes and Refresh",
+ "summary": "Keep the index true while documents change every day.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "age",
+   "label": "Index is behind by"
+  },
+  {
+   "id": "work",
+   "label": "Files processed"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why freshness is hard",
+   "step": 1
+  },
+  {
+   "text": "Three ways to detect change",
+   "step": 2
+  },
+  {
+   "text": "What idempotent ingestion means",
+   "step": 3
+  },
+  {
+   "text": "Incremental embedding",
+   "step": 4
+  },
+  {
+   "text": "Deleting everywhere",
+   "step": 5
+  },
+  {
+   "text": "Zero downtime re-index",
+   "step": 6
+  },
+  {
+   "text": "Agree on freshness per type",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  },
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  },
+  {
+   "title": "Microsoft: Search capacity planning",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-capacity-planning"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Old answer",
+   "chapter": "problem",
+   "title": "The policy changed yesterday",
+   "body": [
+    "The limit went from 5,000 to 7,500. The bot still says 5,000, with a nice citation. Users lose trust in one minute.",
+    "The easy answer \"we re-index everything each night\" costs 69,000 files for 300 changes."
+   ],
+   "metrics": {
+    "age": {
+     "value": "24 h",
+     "tone": "bad"
+    },
+    "work": {
+     "value": "69,000",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -2.59,
+      "y": 2.59,
+      "color": "green",
+      "label": "policy: 7,500"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "red",
+      "label": "index: 5,000",
+      "tags": [
+       {
+        "text": "yesterday",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>i": {
+      "from": "a",
+      "to": "i",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Detect",
+   "chapter": "technique",
+   "title": "Find what changed",
+   "body": [
+    "Three ways. **Events**: storage tells you \"file changed\", within seconds. **Delta query**: ask the source \"what changed since this token?\", SharePoint works like this. **Scan**: compare modified time and hash, slow but always possible.",
+    "Use events for speed, plus a nightly scan because events can get lost."
+   ],
+   "metrics": {
+    "age": {
+     "value": "2 min",
+     "tone": "good"
+    },
+    "work": {
+     "value": "300",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "e": {
+      "type": "cloud",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "sand",
+      "label": "source"
+     },
+     "q": {
+      "type": "cylinder",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "label": "queue"
+     },
+     "w": {
+      "type": "gear",
+      "x": 1.61,
+      "y": -5.05,
+      "color": "teal",
+      "label": "worker"
+     },
+     "s": {
+      "type": "gear",
+      "x": 2.58,
+      "y": 2.58,
+      "color": "blue",
+      "label": "nightly scan"
+     }
+    },
+    "links": {
+     "e>q": {
+      "from": "e",
+      "to": "q",
+      "label": "event"
+     },
+     "q>w": {
+      "from": "q",
+      "to": "w"
+     },
+     "s>q": {
+      "from": "s",
+      "to": "q",
+      "label": "missed ones"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "e>q",
+       "q>w"
+      ],
+      "kind": "d",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "s>q"
+      ],
+      "kind": "m",
+      "rate": 0.3
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Events for freshness and a nightly reconciliation for correctness, because events can be lost."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Stable ids",
+   "chapter": "technique",
+   "title": "Same chunk, same id",
+   "body": [
+    "Give each chunk an id made from document id and its position or heading. Processing the same file twice then **overwrites**, it does not add.",
+    "This is **idempotent** work. Queues can deliver a message twice, so without this you create your own duplicates."
+   ],
+   "metrics": {
+    "age": "2 min",
+    "work": {
+     "value": "safe to repeat",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "file",
+      "tags": [
+       " again"
+      ]
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "same ids"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "overwrite"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "def ingest(doc):\n    new = {f\"{doc.id}:{c.path}:{c.n}\": c for c in chunk(parse(doc))}\n    old = index.hashes(doc_id=doc.id)          # id -> text hash\n\n    changed = [i for i, c in new.items() if old.get(i) != c.hash]\n    gone    = [i for i in old if i not in new]\n\n    vectors = embed([new[i].text for i in changed])  # pay only here\n    index.upload(changed, vectors, version=doc.version)\n    index.delete(gone)                          # do not forget this",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Only changes",
+   "chapter": "technique",
+   "title": "Embed only changed chunks",
+   "body": [
+    "A 60 page manual changed one line. Compare text hash per chunk: 118 same, 2 changed. Embed only 2.",
+    "This is much cheaper, and other chunks are never missing in between."
+   ],
+   "metrics": {
+    "age": "2 min",
+    "work": {
+     "value": "2 chunks",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "label": "120 chunks of one manual",
+      "w": 7.0,
+      "d": 6.0
+     },
+     "zp0": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp1": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp2": {
+      "type": "hex",
+      "x": 0.0,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp3": {
+      "type": "hex",
+      "x": 0.0,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp4": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp5": {
+      "type": "hex",
+      "x": -1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp6": {
+      "type": "hex",
+      "x": 1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp7": {
+      "type": "hex",
+      "x": -1.5,
+      "y": 1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "zp8": {
+      "type": "hex",
+      "x": 1.5,
+      "y": -1.5,
+      "size": 0.5,
+      "height": 0.4,
+      "color": "grey"
+     },
+     "p": {
+      "type": "panel",
+      "x": 5.16,
+      "y": 5.16,
+      "title": "Embed",
+      "lines": [
+       "same     118",
+       "changed    2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Deletes",
+   "chapter": "problem",
+   "title": "Deletes are the forgotten part",
+   "body": [
+    "A file was removed from SharePoint for legal reasons. Its chunks still live in the index, in the cache, and in saved chats.",
+    "So a delete event must reach all of them. The nightly scan also asks: what is in the index but not in the source?"
+   ],
+   "metrics": {
+    "age": "deletes also",
+    "work": "2 chunks"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "cloud",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "red",
+      "label": "deleted"
+     },
+     "w": {
+      "type": "gear",
+      "x": -0.74,
+      "y": 0.74,
+      "color": "orange",
+      "label": "worker"
+     },
+     "a": {
+      "type": "cylinder",
+      "x": -0.05,
+      "y": -5.97,
+      "color": "violet",
+      "label": "index"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 3.39,
+      "y": -2.53,
+      "color": "blue",
+      "label": "cache"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 6.83,
+      "y": 0.91,
+      "color": "sand",
+      "label": "raw store"
+     }
+    },
+    "links": {
+     "s>w": {
+      "from": "s",
+      "to": "w"
+     },
+     "w>a": {
+      "from": "w",
+      "to": "a"
+     },
+     "w>b": {
+      "from": "w",
+      "to": "b"
+     },
+     "w>c": {
+      "from": "w",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>w"
+      ],
+      "kind": "m"
+     },
+     {
+      "route": [
+       "w>a"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "w>b"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "w>c"
+      ],
+      "kind": "m",
+      "rate": 0.5
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A citation to a deleted document is a compliance problem. Say this in the interview, few candidates do."
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Big change",
+   "chapter": "technique",
+   "title": "Alias switch for full rebuild",
+   "body": [
+    "New chunking or new embedding model means everything again. Build **index v2** beside v1, test it, then move the **alias** from v1 to v2. Users notice nothing.",
+    "Keep v1 for some days. Rollback is one command."
+   ],
+   "metrics": {
+    "age": {
+     "value": "no downtime",
+     "tone": "good"
+    },
+    "work": "all, once"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "server",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "blue",
+      "label": "API"
+     },
+     "a": {
+      "type": "tile",
+      "x": -0.37,
+      "y": 0.37,
+      "color": "orange",
+      "label": "alias"
+     },
+     "v": {
+      "type": "cylinder",
+      "x": 1.18,
+      "y": -5.48,
+      "color": "grey",
+      "label": "index v1",
+      "state": "off"
+     },
+     "w": {
+      "type": "cylinder",
+      "x": 5.48,
+      "y": -1.18,
+      "color": "green",
+      "label": "index v2"
+     }
+    },
+    "links": {
+     "u>a": {
+      "from": "u",
+      "to": "a"
+     },
+     "a>w": {
+      "from": "a",
+      "to": "w"
+     },
+     "a>v": {
+      "from": "a",
+      "to": "v",
+      "style": "off"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>a",
+       "a>w"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    5
+   ]
+  },
+  {
+   "short": "How fresh?",
+   "chapter": "tradeoff",
+   "title": "Ask how fresh it must be",
+   "body": [
+    "Seconds, minutes or next morning? Each step to faster costs more parts to run. A holiday policy can wait until night. An active price list can not.",
+    "Also show \"last updated\" in the answer. It costs nothing and gives trust."
+   ],
+   "metrics": {
+    "age": {
+     "value": "by type",
+     "tone": "good"
+    },
+    "work": "all, once"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Type → freshness",
+      "lines": [
+       "policies  15 minutes",
+       "manuals   nightly",
+       "archive   weekly",
+       "prices    do not index, call API"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Detect, repeat safely, delete too",
+   "body": [
+    "Events plus nightly check, stable ids, embed only changes, delete everywhere, alias switch for big changes.",
+    "Next question from every bank and insurance company: who is allowed to see what?"
+   ],
+   "metrics": {
+    "age": "2 min",
+    "work": "300 files"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cloud",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "change"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "queue"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "only changes"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Documents change daily. How do you keep the index fresh?",
+   "a": "Change events into a queue, idempotent workers with stable chunk ids, re-embed only chunks whose hash changed, delete removed chunks, plus a nightly reconciliation with the source. I also show index age on a dashboard."
+  },
+  {
+   "q": "How do you re-index everything with no downtime?",
+   "a": "Blue-green: build a second index, run the test set, switch the alias, keep the old one for rollback. During the build, live changes are written to both."
+  },
+  {
+   "q": "What happens when the same message arrives twice?",
+   "a": "Nothing bad, because ids are the same and the write is an overwrite. I design for at-least-once delivery and never depend on exactly-once."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, sizes, scores and timings are made up for teaching"
+}

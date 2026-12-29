@@ -1,0 +1,474 @@
+{
+ "title": "Monitoring and Cost",
+ "summary": "The numbers on the wall, the alerts, and the bill per answer.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "slo",
+   "label": "In target"
+  },
+  {
+   "id": "usd",
+   "label": "Cost per answer"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why normal monitoring is not enough",
+   "step": 1
+  },
+  {
+   "text": "The four groups",
+   "step": 2
+  },
+  {
+   "text": "SLO and error budget",
+   "step": 3
+  },
+  {
+   "text": "Good alerts",
+   "step": 4
+  },
+  {
+   "text": "Calculate cost per answer",
+   "step": 5
+  },
+  {
+   "text": "Cost levers",
+   "step": 6
+  },
+  {
+   "text": "Cost per right answer",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Optimize Foundry costs",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/optimize-costs"
+  }
+ ],
+ "steps": [
+  {
+   "short": "All green",
+   "chapter": "problem",
+   "title": "All green, users angry",
+   "body": [
+    "CPU fine, memory fine, no errors 500. But since morning the bot says \"not found\" to everything: the index alias shows an empty index.",
+    "Normal monitoring does not see **quality**. AI needs its own numbers."
+   ],
+   "metrics": {
+    "slo": {
+     "value": "?",
+     "tone": "bad"
+    },
+    "usd": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Dashboard",
+      "lines": [
+       "CPU                green",
+       "memory             green",
+       "errors             green",
+       "=not found answers  94%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Four groups",
+   "chapter": "technique",
+   "title": "Four groups of numbers",
+   "body": [
+    "**Service**: errors, first word p95, full time. **Quality**: judge score on 2% sample, not-found rate, thumbs. **Usage**: users, questions, topics. **Cost**: tokens and money per answer and team.",
+    "One screen, one row for each group."
+   ],
+   "metrics": {
+    "slo": "99.2%",
+    "usd": "$0.018"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Group → watch",
+      "lines": [
+       "service  first word p95",
+       "quality  not found, faithful",
+       "usage    questions per hour",
+       "cost     $ per answer"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "SLO",
+   "chapter": "technique",
+   "title": "Promise a number",
+   "body": [
+    "An **SLO** is a target you agree: \"95% of answers start under 2 s, measured over 30 days\", \"99.5% of questions get an answer\". The rest is your **error budget**.",
+    "Budget used up? Stop new features, repair stability. This ends many discussions."
+   ],
+   "metrics": {
+    "slo": {
+     "value": "99.2%, below",
+     "tone": "bad"
+    },
+    "usd": "$0.018"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "SLO, 30 days",
+      "lines": [
+       "first word under 2 s  95%",
+       "answered              99.5%",
+       "faithful, sample      94%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I agree on SLOs with the business first, because they decide how much redundancy we need to pay for."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Alerts",
+   "chapter": "technique",
+   "title": "Few alerts, each with an action",
+   "body": [
+    "Alert when users suffer: first word slow for 10 minutes, not-found rate doubled, index older than 2 hours, dead letters growing, cost per hour 3 times normal.",
+    "Every alert has a short **runbook**: what to look at, what to switch. An alert without action is noise."
+   ],
+   "metrics": {
+    "slo": {
+     "value": "99.6%",
+     "tone": "good"
+    },
+    "usd": "$0.018"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "not found × 2"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "runbook"
+     },
+     "c": {
+      "type": "person",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "on call"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "switch alias"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Cost math",
+   "chapter": "technique",
+   "title": "The price of one answer",
+   "body": [
+    "Take example prices: 2 dollars per million input tokens, 8 per million output. 2,600 in is $0.0052, 300 out is $0.0024. Rewrite, embed, rerank: about $0.002. Together about 1 cent.",
+    "40,000 answers a day is $400 a day. Then search and compute come on top."
+   ],
+   "metrics": {
+    "slo": "99.6%",
+    "usd": {
+     "value": "$0.0096",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "One answer",
+      "lines": [
+       "input 2,600  $0.0052",
+       "output 300   $0.0024",
+       "small calls  $0.0020",
+       "=total        $0.0096"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "These prices are examples. In the interview say: I would check the current price list."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Save",
+   "chapter": "technique",
+   "title": "Where the money goes, and stops",
+   "body": [
+    "Fewer input tokens, prompt cache, small model for easy ones, batch for ingestion, PTU for steady base. In Azure: scale to zero at night, right search tier, log sampling. Logs can cost more than compute!",
+    "Give each team its own number. People save when they see it."
+   ],
+   "metrics": {
+    "slo": "99.6%",
+    "usd": "$0.0096"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Month, $",
+      "lines": [
+       "model    12,000",
+       "search    3,900",
+       "compute   2,600",
+       "=logs      4,100"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Right answers",
+   "chapter": "tradeoff",
+   "title": "Cheaper is not always cheaper",
+   "body": [
+    "A model at half price which gives 4% more wrong answers makes 1,600 bad answers a day. If each costs 5 minutes of a person, that is 133 hours a day.",
+    "Compare **cost per right answer**, with people's time inside. Business people love this number."
+   ],
+   "metrics": {
+    "slo": "99.6%",
+    "usd": {
+     "value": "per right answer",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Model A",
+      "lines": [
+       "cost   $0.0096",
+       "wrong       8%"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Model B",
+      "lines": [
+       "cost   $0.0050",
+       "wrong      12%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Part 4 is complete",
+   "body": [
+    "Service, quality, usage, cost. SLO with the business, few alerts with runbook, cost per right answer.",
+    "You have now all parts: RAG, agents, models, Azure. Part 5 puts them on the whiteboard, with a clock running."
+   ],
+   "metrics": {
+    "slo": {
+     "value": "99.6%",
+     "tone": "good"
+    },
+    "usd": "$0.0096"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "service"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "quality"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "usage"
+     },
+     "d": {
+      "type": "coins",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "cost"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What do you monitor in an LLM application?",
+   "a": "Service: errors, time to first token, total time. Quality: sampled groundedness, not-found rate, feedback. Usage by topic. Cost per answer and per team. Plus index age and dead letters for ingestion."
+  },
+  {
+   "q": "The bill doubled this month. What do you do?",
+   "a": "Split by team, model and step. Look at tokens per answer, since a longer prompt or history often hides there. Check loops in agents, retries, and logs. Then limits per team and an alert on hourly cost."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its sizes, timings and costs are made up for teaching"
+}

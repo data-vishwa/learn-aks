@@ -1,0 +1,616 @@
+{
+ "title": "Permissions",
+ "summary": "A user must never get an answer from a document they cannot open.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "leak",
+   "label": "Leaks in test"
+  },
+  {
+   "id": "ms",
+   "label": "Added time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How RAG leaks data",
+   "step": 1
+  },
+  {
+   "text": "Where security belongs",
+   "step": 2
+  },
+  {
+   "text": "Store rights on chunks",
+   "step": 3
+  },
+  {
+   "text": "Security trimming in code",
+   "step": 4
+  },
+  {
+   "text": "Built-in ACL versus own filter",
+   "step": 5
+  },
+  {
+   "text": "Stale permissions",
+   "step": 6
+  },
+  {
+   "text": "Leaks through cache and logs",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "OWASP: Top 10 for LLM applications",
+   "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: Semantic caching in API Management",
+   "url": "https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The leak",
+   "chapter": "problem",
+   "title": "\"What is the CEO's bonus?\"",
+   "body": [
+    "The HR folder was indexed with everything else. Any employee asks, and gets the number with citation.",
+    "SharePoint was protecting this file. Your index forgot the protection. This is the fastest way to kill an AI project."
+   ],
+   "metrics": {
+    "leak": {
+     "value": "yes",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "any employee"
+     },
+     "b": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "teal",
+      "size": 0.95,
+      "label": "bot"
+     },
+     "d": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "HR secret"
+     }
+    },
+    "links": {
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "b>d": {
+      "from": "b",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>b",
+       "b>d"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Not prompt",
+   "chapter": "problem",
+   "title": "A prompt is not a lock",
+   "body": [
+    "\"Do not show HR data to normal users.\" The model has already read it. One clever question and it comes out.",
+    "The rule: what a user may not see must **never enter the prompt**. Security happens in the search, not in the model."
+   ],
+   "metrics": {
+    "leak": {
+     "value": "possible",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Where to protect",
+      "lines": [
+       "in the prompt     no",
+       "after the answer  too late",
+       "=in the search     yes"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "The model is not a security boundary. I enforce access in retrieval, before anything reaches the prompt."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Carry ACL",
+   "chapter": "technique",
+   "title": "Carry the rights with each chunk",
+   "body": [
+    "At ingestion, read who may open the file: usually groups from Entra ID. Save the group ids on every chunk of it.",
+    "Use groups, not single users. A person changes team, and you change nothing in the index."
+   ],
+   "metrics": {
+    "leak": "closed",
+    "ms": "0"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.62,
+      "y": 2.04,
+      "color": "sand",
+      "size": 0.95,
+      "label": "file + rights"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.29,
+      "y": -1.29,
+      "color": "orange",
+      "size": 0.95,
+      "label": "ingest"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 2.04,
+      "y": -4.62,
+      "color": "violet",
+      "size": 0.95,
+      "label": "chunks + groups"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.58,
+      "y": 2.58,
+      "title": "Chunk 77",
+      "lines": [
+       "groups  hr-leads"
+      ]
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Filter",
+   "chapter": "technique",
+   "title": "Filter on every question",
+   "body": [
+    "The API reads the user's groups from the **validated token**, never from the request body. It adds a filter to the search: only chunks with one of these groups.",
+    "Put it in one place in code, so nobody can write a search without it."
+   ],
+   "metrics": {
+    "leak": {
+     "value": "0",
+     "tone": "good"
+    },
+    "ms": "+5 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "user token"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "read groups"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search + filter"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "allowed only"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "def secure_search(user: Claims, q: str, extra: str = \"\"):\n    groups = \",\".join(user.groups)        # from the checked JWT\n    acl = f\"groups/any(g: search.in(g, '{groups}', ','))\"\n    return client.search(\n        search_text=q,\n        vector_queries=[vec(q)],\n        filter=f\"({acl}) and ({extra})\" if extra else acl)\n\n# the raw client is private: this is the only way to search",
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Built in",
+   "chapter": "technique",
+   "title": "Let the platform do it, if it can",
+   "body": [
+    "Azure AI Search can now take the rights from SharePoint and ADLS Gen2, and check them at question time with the user's token. Microsoft marked these parts as generally available with the October 2026 API.",
+    "Less code for you. Your own filter is still needed for other sources."
+   ],
+   "metrics": {
+    "leak": "0",
+    "ms": "+5 to 20 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Built in",
+      "lines": [
+       "sources  SharePoint, ADLS",
+       "code     small"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Own filter",
+      "lines": [
+       "sources  anything",
+       "code     yours to test"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Rights change",
+   "chapter": "problem",
+   "title": "The user left the team today",
+   "body": [
+    "Two delays: the group inside the user's token (until it expires) and the rights on the chunk (until next sync). Decide the accepted delay and write it down.",
+    "For very secret documents: check the source again just before answering, only for the final 5."
+   ],
+   "metrics": {
+    "leak": "short window",
+    "ms": "+80 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -4.62,
+      "y": 2.04,
+      "color": "blue",
+      "label": "left the team"
+     },
+     "t": {
+      "type": "tile",
+      "x": -1.29,
+      "y": -1.29,
+      "color": "orange",
+      "label": "old token",
+      "tags": [
+       {
+        "text": "up to 1 h",
+        "tone": "orange"
+       }
+      ]
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 2.04,
+      "y": -4.62,
+      "color": "violet",
+      "label": "index"
+     },
+     "c": {
+      "type": "shield",
+      "x": 3.01,
+      "y": 3.01,
+      "color": "green",
+      "label": "live check",
+      "tags": [
+       "final 5 only"
+      ]
+     }
+    },
+    "links": {
+     "a>t": {
+      "from": "a",
+      "to": "t"
+     },
+     "t>i": {
+      "from": "t",
+      "to": "i"
+     },
+     "i>c": {
+      "from": "i",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>t",
+       "t>i",
+       "i>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Side doors",
+   "chapter": "insight",
+   "title": "Leaks from the side",
+   "body": [
+    "The **cache**: user A's answer is served to user B. Put the group set in the cache key. **Logs**: full prompts with secrets. **Shared chats** and **suggested questions**.",
+    "In a multi-company product, add tenant id to everything: filter, cache, storage."
+   ],
+   "metrics": {
+    "leak": {
+     "value": "0",
+     "tone": "good"
+    },
+    "ms": "+80 ms"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Also protect",
+      "lines": [
+       "cache      key has groups",
+       "logs       mask, short life",
+       "citations  check again",
+       "tenants    id on everything"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "A semantic cache without permission in the key is a data leak machine."
+   },
+   "sources": [
+    4,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Never in the prompt",
+   "body": [
+    "Rights travel with the chunk, filter comes from the checked token, one safe search function, cache key with groups.",
+    "And test it: for each release, a low-right user asks 100 secret questions. Expected result is zero."
+   ],
+   "metrics": {
+    "leak": {
+     "value": "0 in 100",
+     "tone": "good"
+    },
+    "ms": "+5 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "file + rights"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "filter"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you make sure users see only allowed documents?",
+   "a": "Rights are stored on each chunk at ingestion. On each query I take groups from the validated token and apply a pre-filter in the search. The model never receives a forbidden chunk. Cache keys also contain the permission set."
+  },
+  {
+   "q": "One index per department, or one index with a filter?",
+   "a": "One index with filter as default: simpler and shared documents are stored once. Separate index for strong isolation, for example different customers with contracts, or very different sizes."
+  },
+  {
+   "q": "How do you test for leaks?",
+   "a": "Automatic test users with low rights ask questions about restricted documents, also with prompt injection tries. Any hit blocks the release."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, sizes, scores and timings are made up for teaching"
+}

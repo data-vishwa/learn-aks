@@ -1,0 +1,574 @@
+{
+ "title": "Microsoft Foundry",
+ "summary": "What is inside Foundry, and which part you use for what.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "part",
+   "label": "Part"
+  },
+  {
+   "id": "you",
+   "label": "You manage"
+  }
+ ],
+ "legend": [
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "The rooms in Foundry",
+   "step": 1
+  },
+  {
+   "text": "Resource versus project",
+   "step": 2
+  },
+  {
+   "text": "Deployment types",
+   "step": 3
+  },
+  {
+   "text": "Prompt agent versus hosted agent",
+   "step": 4
+  },
+  {
+   "text": "Search and Foundry IQ",
+   "step": 5
+  },
+  {
+   "text": "Quality tools and their limit",
+   "step": 6
+  },
+  {
+   "text": "How much platform to take",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: What is Foundry",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/what-is-foundry"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "title": "Microsoft: Model deployment types",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+   "title": "Microsoft: Foundry Agent Service",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+   "title": "Microsoft: Hosted agents",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "One name",
+   "chapter": "problem",
+   "title": "\"We use Foundry\" says nothing",
+   "body": [
+    "Foundry is a big house with many rooms: models, agents, tools, search, evaluation, training, safety. When you say in an interview \"I will use Foundry\", the next question is: which part, and why?",
+    "Let us walk through the rooms."
+   ],
+   "metrics": {
+    "part": "all",
+    "you": "?"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "Microsoft Foundry",
+      "w": 14.0,
+      "d": 8.0
+     },
+     "a": {
+      "type": "tile",
+      "x": -4.31,
+      "y": 0.87,
+      "color": "teal",
+      "label": "models"
+     },
+     "b": {
+      "type": "tile",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "label": "agents"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.87,
+      "y": -4.31,
+      "color": "sand",
+      "label": "tools"
+     },
+     "d": {
+      "type": "tile",
+      "x": -1.3,
+      "y": 3.88,
+      "color": "violet",
+      "label": "knowledge"
+     },
+     "e": {
+      "type": "tile",
+      "x": 1.29,
+      "y": 1.29,
+      "color": "green",
+      "label": "evaluation"
+     },
+     "f": {
+      "type": "tile",
+      "x": 3.88,
+      "y": -1.3,
+      "color": "rose",
+      "label": "training"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Resource",
+   "chapter": "technique",
+   "title": "Resource and project",
+   "body": [
+    "A **Foundry resource** holds model deployments, network and keys policy. Inside it, **projects** keep the agents, files and connections of one team or use case.",
+    "Microsoft's reference design: own Foundry resource per production workload, and a separate project for each different access need."
+   ],
+   "metrics": {
+    "part": "structure",
+    "you": "projects, rights"
+   },
+   "scene": {
+    "entities": {
+     "z": {
+      "type": "zone",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "label": "Foundry resource",
+      "w": 12.0,
+      "d": 7.0
+     },
+     "a": {
+      "type": "block",
+      "x": -1.85,
+      "y": 1.85,
+      "color": "teal",
+      "label": "project: claims",
+      "height": 0.6
+     },
+     "b": {
+      "type": "block",
+      "x": 1.85,
+      "y": -1.85,
+      "color": "orange",
+      "label": "project: HR",
+      "height": 0.6
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Models",
+   "chapter": "technique",
+   "title": "Models: catalog and deployment",
+   "body": [
+    "Pick from a large catalog: OpenAI, Anthropic, Meta, Mistral and more. You create a **deployment**: name, version, type. Types: standard, provisioned, batch, and where data is processed: global, data zone or region.",
+    "The data place is a legal question, so ask it early."
+   ],
+   "metrics": {
+    "part": "models",
+    "you": "choice, quota"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Deployment type",
+      "lines": [
+       "global       most capacity",
+       "data zone    stays in EU or US",
+       "regional     one region",
+       "provisioned  stable speed"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    3
+   ]
+  },
+  {
+   "short": "Agents",
+   "chapter": "technique",
+   "title": "Agents: prompt or hosted",
+   "body": [
+    "**Prompt agent**: you give instructions, model and tools. Foundry runs it, no code to host. **Hosted agent**: your own container with any framework, Foundry runs and scales it.",
+    "Or keep the agent in your own app and use Foundry only for the models."
+   ],
+   "metrics": {
+    "part": "agents",
+    "you": "less code or more"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Prompt agent",
+      "lines": [
+       "you give  text, tools",
+       "good for  simple bots"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Hosted agent",
+      "lines": [
+       "you give  container",
+       "good for  own logic"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4,
+    5
+   ]
+  },
+  {
+   "short": "Knowledge",
+   "chapter": "technique",
+   "title": "Knowledge: Foundry IQ and Search",
+   "body": [
+    "**Azure AI Search** is the search engine. Microsoft now shows it under the name **Foundry IQ** in many pages, for knowledge bases which agents can share, with permissions.",
+    "In the interview say both names once. Old and new names confuse also the interviewer."
+   ],
+   "metrics": {
+    "part": "knowledge",
+    "you": "index design"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "documents"
+     },
+     "b": {
+      "type": "sphere",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "AI Search"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "knowledge base"
+     },
+     "d": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "agents"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    6,
+    7
+   ]
+  },
+  {
+   "short": "Quality",
+   "chapter": "technique",
+   "title": "Evaluation, tracing, safety",
+   "body": [
+    "Evaluators for groundedness and relevance, traces in Application Insights, content filters with Prompt Shields for injection.",
+    "Good start. But your **golden set** and your business checks are still your work. No platform knows if 7,500 is the right limit."
+   ],
+   "metrics": {
+    "part": "quality",
+    "you": "golden set"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "content filter"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "traces"
+     },
+     "c": {
+      "type": "shield",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "evaluators"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "your golden set"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "When not",
+   "chapter": "tradeoff",
+   "title": "When you use less of it",
+   "body": [
+    "Strong AKS team and many clouds: use only Foundry models, and keep agents on AKS. Special flow, unusual tools: own code. A simple internal bot in one month: prompt agent, done.",
+    "More platform means faster start and harder exit. Say this trade-off aloud."
+   ],
+   "metrics": {
+    "part": "by need",
+    "you": "decide"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Need → use",
+      "lines": [
+       "fast internal bot  prompt agent",
+       "own framework      hosted agent",
+       "full control       AKS + models only"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I would use Foundry for models, evaluation and safety from day one, and decide on the agent runtime after we know the network and control needs."
+   },
+   "sources": [
+    4,
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Name the room",
+   "body": [
+    "Resource and project, model deployments, prompt or hosted agents, knowledge, evaluation, training. Always say which part and why.",
+    "Foundry is one box in a bigger Azure picture. Now all boxes."
+   ],
+   "metrics": {
+    "part": {
+     "value": "named",
+     "tone": "good"
+    },
+    "you": "clear"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "models"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "agents"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "knowledge"
+     },
+     "d": {
+      "type": "shield",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "evaluation"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    4
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What is Microsoft Foundry and what would you use from it?",
+   "a": "A platform for models, agents, knowledge, evaluation and training. I normally take model deployments, content safety, tracing and evaluation first. For agents I choose prompt agents for simple cases, hosted agents or AKS for own logic."
+  },
+  {
+   "q": "Global, data zone or regional deployment?",
+   "a": "Global gives the best capacity but data can be processed in any region. If the law or the client needs EU or one country, data zone or regional. I ask this in the first five minutes because it changes quota and models."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its sizes, timings and costs are made up for teaching"
+}

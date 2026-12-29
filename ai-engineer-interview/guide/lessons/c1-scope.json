@@ -1,0 +1,409 @@
+{
+ "title": "Scope and Numbers",
+ "summary": "Case 1 starts: a company chatbot, 50,000 users, 100,000 documents. Minutes 0 to 10.",
+ "minutes": 6,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "board",
+   "label": "On the board"
+  }
+ ],
+ "legend": [
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Open the case well",
+   "step": 1
+  },
+  {
+   "text": "Collect the needs",
+   "step": 2
+  },
+  {
+   "text": "Set the scope",
+   "step": 3
+  },
+  {
+   "text": "Put numbers on the board",
+   "step": 4
+  },
+  {
+   "text": "Name the hard parts",
+   "step": 5
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: Provisioned throughput",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  }
+ ],
+ "steps": [
+  {
+   "short": "The task",
+   "chapter": "setup",
+   "title": "\"Design a chatbot for 50,000 users on 100,000 company documents\"",
+   "body": [
+    "Take one breath. Repeat it in your words: \"So employees ask questions in chat, and get answers from company documents, with sources.\"",
+    "If you understood it wrongly, it costs 10 seconds now, not 40 minutes later."
+   ],
+   "metrics": {
+    "min": "0",
+    "board": "empty"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.45,
+      "y": 1.73,
+      "color": "blue",
+      "label": "you"
+     },
+     "b": {
+      "type": "person",
+      "x": 1.73,
+      "y": -3.45,
+      "color": "violet",
+      "label": "interviewer"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Task",
+      "lines": [
+       "50,000 users",
+       "100,000 documents"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Let me repeat to be sure: employees ask in chat, the bot answers from company documents with sources. Did I get it right?"
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Ask",
+   "chapter": "technique",
+   "title": "Minute 1 to 6: ask",
+   "body": [
+    "You ask, they answer: employees, web and Teams. Policies and manuals, 20% scans, tables inside. English and Arabic. 1% of files change per day. Rights by department. Wrong answer can cost money. First word under 2 seconds. Azure, AKS is there already.",
+    "Write it while you listen."
+   ],
+   "metrics": {
+    "min": "6",
+    "board": "needs"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Users and data",
+      "lines": [
+       "employees, web",
+       "20% scans, tables",
+       "2 languages",
+       "1% change a day"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Rules",
+      "lines": [
+       "rights by department",
+       "sources needed",
+       "first word  2 s",
+       "Azure, AKS"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Say no",
+   "chapter": "technique",
+   "title": "Cut the scope",
+   "body": [
+    "Out today: voice, writing back to systems, training a model. In: questions, sources, follow-ups, feedback.",
+    "Also write the goal: \"search time from 12 minutes to 2\". Later you can measure if the project was worth it."
+   ],
+   "metrics": {
+    "min": "7",
+    "board": {
+     "value": "needs, scope",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "In",
+      "lines": [
+       "questions",
+       "sources",
+       "follow-ups",
+       "feedback"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Out",
+      "lines": [
+       "voice",
+       "actions",
+       "training"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Count",
+   "chapter": "technique",
+   "title": "Minute 7 to 9: count",
+   "body": [
+    "30% active, 4 questions each: 60,000 a day. Peak 400 a minute, 7 a second, 35 streams together. Tokens: 1.2 million a minute.",
+    "Documents: 1 million pages, 3 million chunks, about 18 GB vectors."
+   ],
+   "metrics": {
+    "min": "9",
+    "board": "needs, scope, numbers"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Left column",
+      "lines": [
+       "questions  7 per second",
+       "streams    35 together",
+       "tokens     1.2M per minute",
+       "chunks     3M, 18 GB",
+       "change     1,000 files a day"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Hard parts",
+   "chapter": "insight",
+   "title": "Say what is hard",
+   "body": [
+    "\"The web part is easy. Three things are hard: **permissions**, **quality on scans and tables**, and **model capacity at peak**. I will spend my time there.\"",
+    "This sentence is worth a lot. You just told them you know where projects fail."
+   ],
+   "metrics": {
+    "min": "10",
+    "board": {
+     "value": "3 hard parts",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "permissions"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "scans + tables"
+     },
+     "c": {
+      "type": "server",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "teal",
+      "size": 0.95,
+      "label": "model capacity"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "From the numbers, the web tier is small. The hard parts are permissions, document quality and model capacity, so I will go deep there."
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Ten minutes, and you lead",
+   "body": [
+    "Repeated the task, asked, cut, counted, named the hard parts. Not one product name yet.",
+    "Now draw. We begin with the offline line."
+   ],
+   "metrics": {
+    "min": "10",
+    "board": {
+     "value": "ready",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "repeat"
+     },
+     "b": {
+      "type": "tile",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "ask"
+     },
+     "c": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "sand",
+      "size": 0.8,
+      "label": "cut"
+     },
+     "d": {
+      "type": "tile",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "count"
+     },
+     "e": {
+      "type": "tile",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "red",
+      "size": 0.8,
+      "label": "hard parts"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "You have a chatbot case with 50,000 users. What do you say after your estimate?",
+   "a": "That the web tier is small, about 7 questions a second, and that the hard parts are permissions, quality on scans and tables, and model tokens at peak. Then I say I will go deep there."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

@@ -1,0 +1,379 @@
+{
+ "id": "ai-engineer-interview",
+ "title": "Senior AI Engineer Interview Guide",
+ "modules": [
+  {
+   "title": "Part 1. How Models Work",
+   "color": "sand",
+   "part": "1",
+   "lessons": [
+    {
+     "id": "tokens",
+     "title": "Tokens and Sampling"
+    },
+    {
+     "id": "inference",
+     "title": "What Happens During Inference"
+    },
+    {
+     "id": "context",
+     "title": "Context Engineering"
+    },
+    {
+     "id": "embeddings",
+     "title": "Embeddings and Vector Search"
+    },
+    {
+     "id": "choose-model",
+     "title": "Choosing a Model"
+    }
+   ]
+  },
+  {
+   "title": "Part 1. RAG Core",
+   "color": "blue",
+   "part": "1",
+   "lessons": [
+    {
+     "id": "why-rag",
+     "title": "Why RAG?"
+    },
+    {
+     "id": "two-pipelines",
+     "title": "The Two Pipelines"
+    },
+    {
+     "id": "parsing",
+     "title": "Parsing Documents"
+    },
+    {
+     "id": "chunking",
+     "title": "Chunking Strategies"
+    },
+    {
+     "id": "better-chunks",
+     "title": "Giving Chunks Context"
+    },
+    {
+     "id": "keyword",
+     "title": "Keyword Search and BM25"
+    },
+    {
+     "id": "hybrid",
+     "title": "Hybrid Search and RRF"
+    },
+    {
+     "id": "rerank",
+     "title": "Reranking and Top-k"
+    },
+    {
+     "id": "grounded",
+     "title": "Grounded Answers"
+    }
+   ]
+  },
+  {
+   "title": "Part 2. Hard Documents",
+   "color": "violet",
+   "part": "2",
+   "lessons": [
+    {
+     "id": "tables",
+     "title": "Tables in RAG"
+    },
+    {
+     "id": "images",
+     "title": "Images in RAG"
+    },
+    {
+     "id": "duplicates",
+     "title": "Duplicate Documents"
+    },
+    {
+     "id": "refresh",
+     "title": "Updates, Deletes and Refresh"
+    },
+    {
+     "id": "permissions",
+     "title": "Permissions"
+    },
+    {
+     "id": "big-data",
+     "title": "Millions of Documents"
+    }
+   ]
+  },
+  {
+   "title": "Part 2. Fast and Correct",
+   "color": "green",
+   "part": "2",
+   "lessons": [
+    {
+     "id": "query",
+     "title": "Understanding the Question"
+    },
+    {
+     "id": "latency",
+     "title": "The Latency Budget"
+    },
+    {
+     "id": "caching",
+     "title": "Four Kinds of Cache"
+    },
+    {
+     "id": "evaluation",
+     "title": "Evaluating RAG"
+    },
+    {
+     "id": "debug-rag",
+     "title": "Debugging a Wrong Answer"
+    },
+    {
+     "id": "text-to-sql",
+     "title": "Text to SQL"
+    },
+    {
+     "id": "fast-sql",
+     "title": "Making Text to SQL Fast"
+    }
+   ]
+  },
+  {
+   "title": "Part 3. Agents",
+   "color": "teal",
+   "part": "3",
+   "lessons": [
+    {
+     "id": "agent",
+     "title": "What Is an Agent?"
+    },
+    {
+     "id": "tools",
+     "title": "Tools"
+    },
+    {
+     "id": "agent-loop",
+     "title": "The Loop, in Code"
+    },
+    {
+     "id": "mcp",
+     "title": "MCP"
+    },
+    {
+     "id": "memory",
+     "title": "Memory and State"
+    },
+    {
+     "id": "runtime",
+     "title": "Runtime, Framework, Harness"
+    },
+    {
+     "id": "multi-agent",
+     "title": "Multi-Agent Architecture"
+    },
+    {
+     "id": "agentic-rag",
+     "title": "Agentic RAG"
+    },
+    {
+     "id": "agent-safety",
+     "title": "Agent Safety"
+    },
+    {
+     "id": "tracing",
+     "title": "Tracing and Testing Agents"
+    }
+   ]
+  },
+  {
+   "title": "Part 4. Models in Production",
+   "color": "orange",
+   "part": "4",
+   "lessons": [
+    {
+     "id": "gateway",
+     "title": "The LLM Gateway"
+    },
+    {
+     "id": "fallback",
+     "title": "Fallback, Retry, Circuit Breaker"
+    },
+    {
+     "id": "quotas",
+     "title": "Quotas, Tokens and PTU"
+    },
+    {
+     "id": "apim-litellm",
+     "title": "APIM, LiteLLM and Others"
+    },
+    {
+     "id": "when-finetune",
+     "title": "Should You Fine-Tune?"
+    },
+    {
+     "id": "finetune-types",
+     "title": "Types of Fine-Tuning"
+    },
+    {
+     "id": "finetune-project",
+     "title": "A Fine-Tuning Project"
+    },
+    {
+     "id": "serve-model",
+     "title": "Serving Your Own Model"
+    }
+   ]
+  },
+  {
+   "title": "Part 4. Azure Platform",
+   "color": "blue",
+   "part": "4",
+   "lessons": [
+    {
+     "id": "foundry",
+     "title": "Microsoft Foundry"
+    },
+    {
+     "id": "azure-map",
+     "title": "The Azure Component Map"
+    },
+    {
+     "id": "microservices",
+     "title": "Microservices for AI Apps"
+    },
+    {
+     "id": "aks-ai",
+     "title": "AKS for an AI App"
+    },
+    {
+     "id": "deploy",
+     "title": "Shipping Safely"
+    },
+    {
+     "id": "security",
+     "title": "Network, Identity, Secrets"
+    },
+    {
+     "id": "monitor-cost",
+     "title": "Monitoring and Cost"
+    }
+   ]
+  },
+  {
+   "title": "Part 5. Interview Skills",
+   "color": "rose",
+   "part": "5",
+   "lessons": [
+    {
+     "id": "interview-plan",
+     "title": "The 45 Minute Plan"
+    },
+    {
+     "id": "clarify",
+     "title": "Questions You Must Ask"
+    },
+    {
+     "id": "estimate",
+     "title": "Numbers on the Back of an Envelope"
+    },
+    {
+     "id": "hld",
+     "title": "High Level Design"
+    },
+    {
+     "id": "lld",
+     "title": "Low Level Design"
+    },
+    {
+     "id": "sequence",
+     "title": "Sequence Diagrams"
+    },
+    {
+     "id": "api-data",
+     "title": "API and Data Model"
+    }
+   ]
+  },
+  {
+   "title": "Part 5. Case 1: 50k Users, 100k Documents",
+   "color": "red",
+   "part": "5",
+   "lessons": [
+    {
+     "id": "c1-scope",
+     "title": "Scope and Numbers"
+    },
+    {
+     "id": "c1-ingest",
+     "title": "Draw the Ingestion Side"
+    },
+    {
+     "id": "c1-query",
+     "title": "Draw the Question Side"
+    },
+    {
+     "id": "c1-scale",
+     "title": "Scale It and Break It"
+    },
+    {
+     "id": "c1-aks",
+     "title": "Put It on Azure and AKS"
+    },
+    {
+     "id": "c1-talk",
+     "title": "The Whole Answer, Spoken"
+    }
+   ]
+  },
+  {
+   "title": "Part 5. Case 2: Mobile App, 1M PDFs",
+   "color": "violet",
+   "part": "5",
+   "lessons": [
+    {
+     "id": "c2-scope",
+     "title": "What Mobile Changes"
+    },
+    {
+     "id": "c2-mobile",
+     "title": "The Mobile Side"
+    },
+    {
+     "id": "c2-ingest",
+     "title": "One Million PDFs"
+    },
+    {
+     "id": "c2-serve",
+     "title": "Serving and HLD"
+    },
+    {
+     "id": "c2-talk",
+     "title": "The Whole Answer, Spoken"
+    }
+   ]
+  },
+  {
+   "title": "Part 5. Final Round",
+   "color": "green",
+   "part": "5",
+   "lessons": [
+    {
+     "id": "tradeoffs",
+     "title": "Trade-off Questions"
+    },
+    {
+     "id": "leadership",
+     "title": "Senior Level Stories"
+    },
+    {
+     "id": "mock",
+     "title": "Full Mock Interview"
+    },
+    {
+     "id": "study-plan",
+     "title": "A Four Week Plan"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,599 @@
+{
+ "title": "Microservices for AI Apps",
+ "summary": "Where to cut, how services talk, and the code of one service.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "svc",
+   "label": "Services"
+  },
+  {
+   "id": "dep",
+   "label": "Deploys a week"
+  }
+ ],
+ "legend": [
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Start small, cut with reason",
+   "step": 1
+  },
+  {
+   "text": "Good service boundaries",
+   "step": 2
+  },
+  {
+   "text": "Data ownership",
+   "step": 3
+  },
+  {
+   "text": "Sync versus async",
+   "step": 4
+  },
+  {
+   "text": "Clean code for an AI service",
+   "step": 5
+  },
+  {
+   "text": "The outbox pattern",
+   "step": 6
+  },
+  {
+   "text": "What each service must have",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Microservices architecture style",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Service Bus duplicate detection",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Need it?",
+   "chapter": "tradeoff",
+   "title": "Start with fewer pieces",
+   "body": [
+    "A team of 4 with 12 services spends its time on pipelines. For an AI chatbot two parts are enough at start: **query API** and **ingestion worker**. They have different load and different life.",
+    "Cut more only when a part has another scale, another team or another risk."
+   ],
+   "metrics": {
+    "svc": {
+     "value": "2",
+     "tone": "good"
+    },
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "blue",
+      "label": "query API"
+     },
+     "b": {
+      "type": "gear",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "sand",
+      "label": "ingestion worker"
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I start with two deployables, online and offline, and split further when scale, ownership or risk is different."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Where to cut",
+   "chapter": "technique",
+   "title": "Cut by reason to change",
+   "body": [
+    "Good cuts at Cedar: **chat** (sessions, stream), **retrieval** (search, rerank), **ingestion**, **tools** (claims actions), **feedback and evaluation**.",
+    "Bad cut: one service per technical layer, so each small change touches five services."
+   ],
+   "metrics": {
+    "svc": "5",
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -5.85,
+      "y": 1.55,
+      "color": "blue",
+      "label": "chat"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "violet",
+      "label": "retrieval"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.55,
+      "y": -5.85,
+      "color": "orange",
+      "label": "tools"
+     },
+     "d": {
+      "type": "gear",
+      "x": 0.73,
+      "y": 4.43,
+      "color": "sand",
+      "label": "ingestion"
+     },
+     "e": {
+      "type": "papers",
+      "x": 4.43,
+      "y": 0.73,
+      "color": "green",
+      "label": "feedback"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "a>c": {
+      "from": "a",
+      "to": "c"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Own data",
+   "chapter": "technique",
+   "title": "Each service owns its data",
+   "body": [
+    "Chat owns the session store. Ingestion owns document state. Nobody reads the other's tables directly, only by API or event.",
+    "If two services write in one table, you have a monolith with network delay, the worst of both."
+   ],
+   "metrics": {
+    "svc": {
+     "value": "5, own data",
+     "tone": "good"
+    },
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.31,
+      "y": 0.87,
+      "color": "blue",
+      "label": "chat"
+     },
+     "x": {
+      "type": "cylinder",
+      "x": -0.01,
+      "y": 5.17,
+      "color": "green",
+      "label": "sessions"
+     },
+     "b": {
+      "type": "gear",
+      "x": 0.87,
+      "y": -4.31,
+      "color": "sand",
+      "label": "ingestion"
+     },
+     "y": {
+      "type": "cylinder",
+      "x": 5.17,
+      "y": -0.01,
+      "color": "orange",
+      "label": "doc state"
+     }
+    },
+    "links": {
+     "a>x": {
+      "from": "a",
+      "to": "x"
+     },
+     "b>y": {
+      "from": "b",
+      "to": "y"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>x"
+      ],
+      "kind": "r",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "b>y"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Talk",
+   "chapter": "technique",
+   "title": "Ask now, or tell later",
+   "body": [
+    "**Synchronous** (HTTP or gRPC): user waits, like chat to retrieval. **Asynchronous** (queue, event): work can wait, like \"document uploaded\".",
+    "Long chains of synchronous calls are weak: five services with 99.9% each give 99.5% together."
+   ],
+   "metrics": {
+    "svc": "5",
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Now",
+      "lines": [
+       "HTTP, gRPC",
+       "chat to retrieval"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Later",
+      "lines": [
+       "queue, event",
+       "upload to ingestion"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Code",
+   "chapter": "technique",
+   "title": "How one service looks inside",
+   "body": [
+    "Three layers: **API** (web only), **service** (the logic), **adapters** (search, model, database behind interfaces). Logic never imports the Azure SDK directly.",
+    "Then tests use fake adapters, and changing the model is one class."
+   ],
+   "metrics": {
+    "svc": {
+     "value": "testable",
+     "tone": "good"
+    },
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "shield",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "API layer"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "service logic"
+     },
+     "c": {
+      "type": "tile",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "interfaces"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "adapters"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "class Retriever(Protocol):\n    async def search(self, q: str, user: User) -> list[Chunk]: ...\nclass ChatModel(Protocol):\n    def stream(self, msgs: list[dict]) -> AsyncIterator[str]: ...\n\nclass ChatService:                     # no Azure import here\n    def __init__(self, retriever: Retriever, llm: ChatModel,\n                 sessions: SessionStore):\n        self.retriever, self.llm = retriever, llm\n        self.sessions = sessions\n\n    async def answer(self, user, session_id, question):\n        history = await self.sessions.last(session_id, user, 6)\n        q = await standalone(history, question)\n        docs = await self.retriever.search(q, user)\n        if not docs:\n            yield NOT_FOUND\n            return\n        parts = []\n        async for t in self.llm.stream(build(question, docs, history)):\n            parts.append(t)\n            yield t\n        await self.sessions.append(session_id, user, question,\n                                   \"\".join(parts))",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Both writes",
+   "chapter": "problem",
+   "title": "Saved, but the message was lost",
+   "body": [
+    "Ingestion saves \"document ready\" in the database, then sends an event. It crashes between the two. The database says ready, nobody else knows.",
+    "**Outbox pattern**: write the event in the same database transaction, and a small job sends it later. At least once, so receivers must be idempotent."
+   ],
+   "metrics": {
+    "svc": {
+     "value": "no lost events",
+     "tone": "good"
+    },
+    "dep": "3"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "service"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "data + outbox"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "sender"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "Service Bus"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    1
+   ]
+  },
+  {
+   "short": "Together",
+   "chapter": "technique",
+   "title": "Things all services need",
+   "body": [
+    "Same trace id through all calls, health endpoints, timeouts, structured logs, one login way, versioned APIs. Put it in a small shared library or template.",
+    "Without it, one slow answer over five services takes a day to understand."
+   ],
+   "metrics": {
+    "svc": "5, same base",
+    "dep": {
+     "value": "20",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Each service has",
+      "lines": [
+       "trace id",
+       "health check",
+       "timeouts",
+       "structured logs",
+       "versioned API"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Cut with a reason",
+   "body": [
+    "Two parts first. Cut by reason to change, own data, now or later, clean layers, outbox for events, same base for all.",
+    "They run in containers. On Azure, often on AKS."
+   ],
+   "metrics": {
+    "svc": "2 to 5",
+    "dep": "often"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "chat"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "retrieval"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "tools"
+     },
+     "d": {
+      "type": "gear",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "ingestion"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How would you split an AI chatbot into microservices?",
+   "a": "First online and offline. Then retrieval, tools and feedback, if they need own scaling or own team. Each owns its data. Chat calls retrieval synchronously, uploads go by queue."
+  },
+  {
+   "q": "What is the outbox pattern?",
+   "a": "Save the data and the event in one transaction, and a separate sender publishes the event. So data and event never disagree. It can send twice, so consumers are idempotent."
+  },
+  {
+   "q": "When is a monolith better?",
+   "a": "Small team, one product, unknown boundaries. A modular monolith with clean interfaces is faster, and you can cut it later at the same interfaces."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its sizes, timings and costs are made up for teaching"
+}

@@ -1,0 +1,729 @@
+{
+ "title": "Understanding the Question",
+ "summary": "Rewrite, split, expand or route the question before you search.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "hit",
+   "label": "Right chunk found"
+  },
+  {
+   "id": "ms",
+   "label": "Added time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why raw questions fail",
+   "step": 1
+  },
+  {
+   "text": "Rewrite with chat history",
+   "step": 2
+  },
+  {
+   "text": "Decompose complex questions",
+   "step": 3
+  },
+  {
+   "text": "Multi-query and HyDE",
+   "step": 4
+  },
+  {
+   "text": "Self-query filters",
+   "step": 5
+  },
+  {
+   "text": "Route by intent",
+   "step": 6
+  },
+  {
+   "text": "Keep only what helps",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Develop an agentic RAG solution",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Gao et al.: HyDE",
+   "url": "https://arxiv.org/abs/2212.10496"
+  },
+  {
+   "title": "Microsoft: Create a hybrid query",
+   "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
+  },
+  {
+   "title": "Microsoft: Model router",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Real questions",
+   "chapter": "problem",
+   "title": "\"And for Basic?\"",
+   "body": [
+    "People do not type perfect questions. After asking about flood in Home Plus, they write only \"and for Basic?\". Searching these three words finds nothing useful.",
+    "In tests we write clean questions. In production we get this."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "35%",
+     "tone": "bad"
+    },
+    "ms": "0"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "person",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "and for Basic?"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.95,
+      "label": "search"
+     },
+     "r": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "random chunks"
+     }
+    },
+    "links": {
+     "u>s": {
+      "from": "u",
+      "to": "s"
+     },
+     "s>r": {
+      "from": "s",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>s",
+       "s>r"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Rewrite",
+   "chapter": "technique",
+   "title": "Make it stand alone",
+   "body": [
+    "A small fast model reads the last turns and writes a full question: \"What is the flood limit in the Basic plan?\" Search with this.",
+    "Do it only when there is history. For a first clean question you would pay 300 ms for nothing."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "86%",
+     "tone": "good"
+    },
+    "ms": "+300 ms"
+   },
+   "scene": {
+    "entities": {
+     "u": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "and for Basic?"
+     },
+     "m": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "small model"
+     },
+     "q": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "flood limit Basic"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search"
+     }
+    },
+    "links": {
+     "u>m": {
+      "from": "u",
+      "to": "m"
+     },
+     "m>q": {
+      "from": "m",
+      "to": "q"
+     },
+     "q>s": {
+      "from": "q",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "u>m",
+       "m>q",
+       "q>s"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "code": "REWRITE = \"\"\"Given the chat, write the last user message as one\ncomplete question. Keep names, codes and numbers exactly.\nIf it is already complete, return it unchanged.\nChat: {history}\nLast: {question}\"\"\"\n\nasync def standalone(history, question):\n    if not history:\n        return question                  # save the call\n    return await small_llm(REWRITE.format(\n        history=history[-4:], question=question), timeout=1.5)",
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Split",
+   "chapter": "technique",
+   "title": "Split a double question",
+   "body": [
+    "\"Compare flood cover in Basic and Home Plus, and who approves?\" This is three questions. One search gives a mix that answers none well.",
+    "Split in parts, search them **in parallel**, then give all results together. Time is one search, not three."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "90%",
+     "tone": "good"
+    },
+    "ms": "+350 ms"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "big question"
+     },
+     "a": {
+      "type": "sphere",
+      "x": -3.44,
+      "y": -3.44,
+      "color": "violet",
+      "label": "flood Basic"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "label": "flood Plus"
+     },
+     "c": {
+      "type": "sphere",
+      "x": 3.44,
+      "y": 3.44,
+      "color": "violet",
+      "label": "approver"
+     },
+     "j": {
+      "type": "gear",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "green",
+      "label": "join"
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     },
+     "q>c": {
+      "from": "q",
+      "to": "c"
+     },
+     "a>j": {
+      "from": "a",
+      "to": "j"
+     },
+     "b>j": {
+      "from": "b",
+      "to": "j"
+     },
+     "c>j": {
+      "from": "c",
+      "to": "j"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>a",
+       "a>j"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "q>b",
+       "b>j"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "q>c",
+       "c>j"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Expand",
+   "chapter": "technique",
+   "title": "Say it in the document's words",
+   "body": [
+    "Users say \"water in my house\", documents say \"inundation\". **Multi-query**: search with 3 different wordings and join with RRF. **HyDE**: let a model write a fake answer, and search with that, because answers look like answers.",
+    "The fake answer is only for search. Never show it."
+   ],
+   "metrics": {
+    "hit": "91%",
+    "ms": {
+     "value": "+500 ms",
+     "tone": "bad"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "water in house"
+     },
+     "m": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "write fake answer"
+     },
+     "h": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "looks like policy"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "find real one"
+     }
+    },
+    "links": {
+     "q>m": {
+      "from": "q",
+      "to": "m"
+     },
+     "m>h": {
+      "from": "m",
+      "to": "h"
+     },
+     "h>s": {
+      "from": "h",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>m",
+       "m>h",
+       "h>s"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "A simple company synonym list often gives the same win, with zero extra time."
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Filters out",
+   "chapter": "technique",
+   "title": "Take filters from the question",
+   "body": [
+    "\"Flood limit in the 2025 Home Plus contract\": year 2025 and product Home Plus are **filters**, not search words. A model with a schema pulls them out.",
+    "Allow only known values. If it says year 2205, drop the filter and search without it."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "94%",
+     "tone": "good"
+    },
+    "ms": "same call"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "blue",
+      "label": "question"
+     },
+     "p": {
+      "type": "panel",
+      "x": 2.22,
+      "y": -2.22,
+      "title": "Extracted",
+      "lines": [
+       "text     flood limit",
+       "year     2025",
+       "product  Home Plus"
+      ]
+     }
+    },
+    "links": {
+     "q>p": {
+      "from": "q",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>p"
+      ],
+      "kind": "u",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Route",
+   "chapter": "technique",
+   "title": "Not every question needs search",
+   "body": [
+    "\"Thanks!\" needs no search. \"How many claims in March?\" needs SQL. \"Reset my password\" needs a tool. A small **router** decides first.",
+    "Keep the list short, 4 to 6 routes, and have one default: normal RAG."
+   ],
+   "metrics": {
+    "hit": "94%",
+    "ms": "same call"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "question"
+     },
+     "r": {
+      "type": "gear",
+      "x": -0.74,
+      "y": 0.74,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "sphere",
+      "x": -0.48,
+      "y": -6.4,
+      "color": "violet",
+      "label": "RAG"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "green",
+      "label": "SQL"
+     },
+     "c": {
+      "type": "tile",
+      "x": 6.4,
+      "y": 0.48,
+      "color": "sand",
+      "label": "small talk"
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "r",
+      "rate": 0.3
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "m",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    1,
+    5
+   ]
+  },
+  {
+   "short": "Do less",
+   "chapter": "tradeoff",
+   "title": "Every extra call is time",
+   "body": [
+    "All tricks together add 1 to 2 seconds before the first word. So do rewrite, filters and route in **one** small call. Use splitting only for complex questions.",
+    "Measure each trick alone. If it gives less than 2 points, remove it."
+   ],
+   "metrics": {
+    "hit": {
+     "value": "93%",
+     "tone": "good"
+    },
+    "ms": "350 ms"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Trick → gain, time",
+      "lines": [
+       "rewrite  +51, 300 ms",
+       "split    +4, 50 ms",
+       "HyDE     +1, 500 ms",
+       "filters  +3, 0 ms"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I combine rewriting, filters and routing in one small model call with a schema, so I pay the latency once."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Fix the question first",
+   "body": [
+    "Rewrite with history, split double questions, take out filters, route the rest. One small call.",
+    "Now we have a lot of steps before the first word. Time to count milliseconds."
+   ],
+   "metrics": {
+    "hit": "93%",
+    "ms": "350 ms"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "raw question"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "one small call"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "clean + filters"
+     },
+     "d": {
+      "type": "sphere",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    3
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you handle follow-up questions in a RAG chat?",
+   "a": "A small model turns the last message plus recent turns into a standalone question, and I search with that. I skip it when there is no history and set a timeout with the raw question as fallback."
+  },
+  {
+   "q": "What is HyDE and would you use it?",
+   "a": "The model writes a hypothetical answer and we search with its embedding. It helps when users and documents use different words. It costs one LLM call before search, so I try synonyms and hybrid first."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, scores, timings and costs are made up for teaching"
+}

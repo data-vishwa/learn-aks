@@ -1,0 +1,551 @@
+{
+ "title": "Full Mock Interview",
+ "summary": "A new case, 45 minutes. You answer first, then open ours.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "min",
+   "label": "Minute"
+  },
+  {
+   "id": "score",
+   "label": "Points"
+  }
+ ],
+ "legend": [
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Test your questions",
+   "step": 2
+  },
+  {
+   "text": "Test your estimation",
+   "step": 3
+  },
+  {
+   "text": "Test your drawing",
+   "step": 4
+  },
+  {
+   "text": "Recognise the aggregation trap",
+   "step": 5
+  },
+  {
+   "text": "Test your failure answer",
+   "step": 6
+  },
+  {
+   "text": "Test your evaluation answer",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  },
+  {
+   "title": "Microsoft: Model deployment types",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+   "title": "Microsoft: Azure AI Search service limits",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Es et al.: RAGAS",
+   "url": "https://arxiv.org/abs/2309.15217"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Rules",
+   "chapter": "setup",
+   "title": "How to use this lesson",
+   "body": [
+    "Take paper, a timer and your phone to record. At each step: read the question, speak your answer aloud, then press Next.",
+    "The case is new: **a contract assistant for a law firm**. 2,000 lawyers, 400,000 contracts, very secret, answers must be exact."
+   ],
+   "metrics": {
+    "min": "0",
+    "score": "0 of 20"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -3.45,
+      "y": 1.73,
+      "color": "blue",
+      "label": "you"
+     },
+     "b": {
+      "type": "person",
+      "x": 1.73,
+      "y": -3.45,
+      "color": "violet",
+      "label": "interviewer"
+     },
+     "p": {
+      "type": "panel",
+      "x": 3.44,
+      "y": 3.44,
+      "title": "Contract assistant",
+      "lines": [
+       "2,000 lawyers",
+       "400,000 contracts"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Q1",
+   "chapter": "technique",
+   "title": "\"What do you want to ask me?\"",
+   "body": [
+    "Give yourself 2 minutes. Good questions: may lawyers see only cases of their own clients? What if a clause is missed? Which languages, scans, versions? Compare contracts, or only find? Where may data be processed?",
+    "**2 points** for permissions, **1** each for cost of an error and for region."
+   ],
+   "metrics": {
+    "min": "5",
+    "score": "max 4"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Points, max 4",
+      "lines": [
+       "who sees which client  2",
+       "cost of an error       1",
+       "region, languages      1"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    3
+   ]
+  },
+  {
+   "short": "Q2",
+   "chapter": "technique",
+   "title": "\"Give me some numbers\"",
+   "body": [
+    "60% active × 15 questions = 18,000 a day. Peak maybe 100 a minute, 2 a second. Small! Contracts: 400,000 × 25 pages = 10 million pages, about 30 million chunks.",
+    "The point: **few users, big data, high risk**. So quality and isolation matter, not traffic. **2 points** for this sentence."
+   ],
+   "metrics": {
+    "min": "8",
+    "score": "max 7"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Points, max 3",
+      "lines": [
+       "numbers in 3 minutes      1",
+       "=traffic small, risk high  2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Q3",
+   "chapter": "technique",
+   "title": "\"Draw it\"",
+   "body": [
+    "Offline line, online line, index in the middle. Chunk by **clause**. Fields: client, case, parties, date, version. Filter by client wall before search. Answers quote the clause word for word, with page.",
+    "**2 points** for two paths, **2** for the client wall in retrieval, **1** for clause chunks."
+   ],
+   "metrics": {
+    "min": "18",
+    "score": "max 12"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "person",
+      "x": -6.96,
+      "y": 2.66,
+      "color": "blue",
+      "size": 0.8,
+      "label": "lawyer"
+     },
+     "b": {
+      "type": "shield",
+      "x": -3.753,
+      "y": -0.547,
+      "color": "red",
+      "size": 0.8,
+      "label": "client wall"
+     },
+     "c": {
+      "type": "sphere",
+      "x": -0.547,
+      "y": -3.753,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search"
+     },
+     "d": {
+      "type": "server",
+      "x": 2.66,
+      "y": -6.96,
+      "color": "teal",
+      "size": 0.8,
+      "label": "answer + quote"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 4.245,
+      "y": 0.915,
+      "color": "violet",
+      "label": "index"
+     },
+     "w": {
+      "type": "gear",
+      "x": 0.915,
+      "y": 4.245,
+      "color": "sand",
+      "label": "by clause"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "c>i": {
+      "from": "c",
+      "to": "i"
+     },
+     "w>i": {
+      "from": "w",
+      "to": "i"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "u",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "w>i"
+      ],
+      "kind": "d",
+      "rate": 0.5
+     }
+    ]
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Q4",
+   "chapter": "technique",
+   "title": "\"Find all contracts without a liability limit\"",
+   "body": [
+    "A trap! Search finds what **is** there, not what is missing. Top 5 does not answer \"all\".",
+    "Idea: at ingestion, a model fills a table for each contract: has liability limit yes or no, amount, clause id. Lawyers check samples. Then it is a SQL question. **3 points**."
+   ],
+   "metrics": {
+    "min": "27",
+    "score": "max 15"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "contract"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "teal",
+      "size": 0.8,
+      "label": "extract fields"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "table"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "all without limit"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "\"All\", \"none\", \"how many\" are warning words. They usually need structured data, not retrieval."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Q5",
+   "chapter": "technique",
+   "title": "\"The model provider is down, and a lawyer is in court\"",
+   "body": [
+    "Fallback to the same model in another allowed region, then to a tested second model, then show found clauses without a written answer. Say what you would **not** do: send secret contracts to a provider which the firm did not approve.",
+    "**2 points**, one of them for this last sentence."
+   ],
+   "metrics": {
+    "min": "34",
+    "score": "max 17"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "main"
+     },
+     "b": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "allowed region"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "approved model B"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "clauses only"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    7,
+    3
+   ]
+  },
+  {
+   "short": "Q6",
+   "chapter": "technique",
+   "title": "\"How do you prove to partners that it is right?\"",
+   "body": [
+    "150 questions from real old cases, checked by two lawyers. Recall on clauses, exact quotes tested by code, refusals. Pilot with one department, compare time and missed clauses against normal work. The lawyer always decides.",
+    "**3 points**: golden set, code check of quotes, pilot with comparison."
+   ],
+   "metrics": {
+    "min": "42",
+    "score": "max 20"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Points, max 3",
+      "lines": [
+       "golden set by lawyers   1",
+       "quotes checked by code  1",
+       "pilot, compared         1"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    8,
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Count your points",
+   "body": [
+    "16 or more: you are ready, practise speed. 10 to 15: repeat Part 5 skills and the lessons you missed. Below 10: go back to Parts 1 and 2, no shame in it.",
+    "These limits are only our feeling, not science. Listen to your recording: how long did you speak without drawing or asking?"
+   ],
+   "metrics": {
+    "min": "45",
+    "score": {
+     "value": "yours",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Points",
+      "lines": [
+       "16 to 20  practise speed",
+       "10 to 15  repeat Part 5",
+       "below 10  Parts 1 and 2"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Find all contracts that have no termination clause. How?",
+   "a": "Not with top-k retrieval, because it can't prove absence. I extract structured fields per contract at ingestion, verify samples with experts, store them in a table and query with SQL. The answer lists the contracts and links to each."
+  }
+ ],
+ "illustrative": "A practice interview. The company, the answers and all numbers are invented. Service limits come from the linked docs"
+}

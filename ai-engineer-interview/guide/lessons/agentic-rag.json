@@ -1,0 +1,659 @@
+{
+ "title": "Agentic RAG",
+ "summary": "Let the agent check its own search, and search again.",
+ "minutes": 7,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "Hard questions right"
+  },
+  {
+   "id": "t",
+   "label": "Time"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "u",
+   "label": "request",
+   "color": "blue"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Where plain RAG stops",
+   "step": 1
+  },
+  {
+   "text": "Retrieval as a tool",
+   "step": 2
+  },
+  {
+   "text": "Grade, rewrite, search again",
+   "step": 3
+  },
+  {
+   "text": "Agent over several sources",
+   "step": 4
+  },
+  {
+   "text": "Agentic retrieval in Azure",
+   "step": 5
+  },
+  {
+   "text": "Route by difficulty",
+   "step": 6
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Develop an agentic RAG solution",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: RAG in Azure AI Search",
+   "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+   "title": "Microsoft: Document-level access control",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+  }
+ ],
+ "steps": [
+  {
+   "short": "One shot",
+   "chapter": "problem",
+   "title": "One search is sometimes not enough",
+   "body": [
+    "\"Which plans changed their flood limit since 2024, and why?\" You need the 2024, 2025 and 2026 documents, then the change note. One search can not do it.",
+    "Plain RAG takes the first five chunks and answers half of it."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "46%",
+     "tone": "bad"
+    },
+    "t": "3 s"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "question"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.95,
+      "label": "1 search"
+     },
+     "a": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "half answer"
+     }
+    },
+    "links": {
+     "q>s": {
+      "from": "q",
+      "to": "s"
+     },
+     "s>a": {
+      "from": "s",
+      "to": "a"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>s",
+       "s>a"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Search tool",
+   "chapter": "technique",
+   "title": "Give search as a tool",
+   "body": [
+    "The agent gets `search_policies(query, year, product)`. It can call it 3 times with other words or years, read, and call again.",
+    "Now the model decides **if**, **what** and **how often** to search."
+   ],
+   "metrics": {
+    "ok": "68%",
+    "t": "7 s"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.22,
+      "y": 2.22,
+      "color": "teal",
+      "label": "agent"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 2.59,
+      "y": -2.59,
+      "color": "violet",
+      "label": "search tool"
+     }
+    },
+    "links": {
+     "m>s": {
+      "from": "m",
+      "to": "s",
+      "label": "2024? 2025? 2026?"
+     },
+     "s>m": {
+      "from": "s",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>s"
+      ],
+      "kind": "m",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "s>m"
+      ],
+      "kind": "v",
+      "rate": 0.8
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Grade",
+   "chapter": "technique",
+   "title": "Check the results before writing",
+   "body": [
+    "A small step asks: do these chunks answer the question? **Yes**: write. **No**: rewrite the question and search again. **Nothing after 2 tries**: say \"not found\".",
+    "The Mother of AI project builds exactly this in week 7, with LangGraph."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "79%",
+     "tone": "good"
+    },
+    "t": "8 s"
+   },
+   "scene": {
+    "entities": {
+     "s": {
+      "type": "sphere",
+      "x": -3.7,
+      "y": 3.7,
+      "color": "violet",
+      "label": "search"
+     },
+     "g": {
+      "type": "shield",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "good enough?"
+     },
+     "a": {
+      "type": "papers",
+      "x": 1.55,
+      "y": -5.85,
+      "color": "green",
+      "label": "write"
+     },
+     "r": {
+      "type": "gear",
+      "x": 3.44,
+      "y": 3.44,
+      "color": "blue",
+      "label": "rewrite"
+     }
+    },
+    "links": {
+     "s>g": {
+      "from": "s",
+      "to": "g"
+     },
+     "g>a": {
+      "from": "g",
+      "to": "a",
+      "label": "yes"
+     },
+     "g>r": {
+      "from": "g",
+      "to": "r",
+      "label": "no"
+     },
+     "r>s": {
+      "from": "r",
+      "to": "s"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "s>g"
+      ],
+      "kind": "v",
+      "rate": 0.7
+     },
+     {
+      "route": [
+       "g>a"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "g>r",
+       "r>s"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "code": "from langgraph.graph import StateGraph, START, END\n\ndef route(s):\n    if s[\"good\"]:\n        return \"answer\"\n    return \"rewrite\" if s[\"tries\"] < 2 else \"not_found\"\n\ng = StateGraph(State)\ng.add_node(\"search\", search)\ng.add_node(\"grade\", grade)            # small model, yes or no\ng.add_node(\"rewrite\", rewrite)        # tries += 1\ng.add_node(\"answer\", answer)\ng.add_node(\"not_found\", not_found)\ng.add_edge(START, \"search\")\ng.add_edge(\"search\", \"grade\")\ng.add_conditional_edges(\"grade\", route)\ng.add_edge(\"rewrite\", \"search\")\ng.add_edge(\"answer\", END)\ng.add_edge(\"not_found\", END)\napp = g.compile(checkpointer=store)",
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Many sources",
+   "chapter": "technique",
+   "title": "Pick the source",
+   "body": [
+    "Policies in the index, numbers in SQL, today's status in an API. The agent takes the right tool, or two of them.",
+    "\"Is claim 88213 covered?\" needs the claim from the API and the rule from the documents."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "88%",
+     "tone": "good"
+    },
+    "t": "9 s"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "teal",
+      "label": "agent"
+     },
+     "a": {
+      "type": "sphere",
+      "x": -1.22,
+      "y": -5.66,
+      "color": "violet",
+      "label": "documents"
+     },
+     "b": {
+      "type": "cylinder",
+      "x": 2.22,
+      "y": -2.22,
+      "color": "green",
+      "label": "SQL"
+     },
+     "c": {
+      "type": "cloud",
+      "x": 5.66,
+      "y": 1.22,
+      "color": "sand",
+      "label": "claims API"
+     }
+    },
+    "links": {
+     "m>a": {
+      "from": "m",
+      "to": "a"
+     },
+     "m>b": {
+      "from": "m",
+      "to": "b"
+     },
+     "m>c": {
+      "from": "m",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>a"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "m>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Managed",
+   "chapter": "technique",
+   "title": "A ready version: agentic retrieval",
+   "body": [
+    "Azure AI Search, now shown under the name Foundry IQ, has **knowledge bases**. It plans sub-questions with a model, runs them in parallel, reranks, and returns one result.",
+    "You write less code. You also control less, so test it against your own."
+   ],
+   "metrics": {
+    "ok": "86%",
+    "t": "5 s"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "question"
+     },
+     "k": {
+      "type": "server",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "knowledge base"
+     },
+     "r": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "joined result"
+     },
+     "m": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "your agent"
+     }
+    },
+    "links": {
+     "q>k": {
+      "from": "q",
+      "to": "k"
+     },
+     "k>r": {
+      "from": "k",
+      "to": "r"
+     },
+     "r>m": {
+      "from": "r",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>k",
+       "k>r",
+       "r>m"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "short": "Not for all",
+   "chapter": "tradeoff",
+   "title": "Easy questions should stay easy",
+   "body": [
+    "80% of questions need one search. If all go through the agent, everybody waits 9 seconds and you pay 4 times.",
+    "Route: easy to the plain RAG, 2 to 3 s. Only hard ones to the agent, with steps shown on screen."
+   ],
+   "metrics": {
+    "ok": "88% on hard",
+    "t": {
+     "value": "4.2 s average",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "person",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "blue",
+      "label": "questions"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "sphere",
+      "x": 0.44,
+      "y": -4.74,
+      "color": "green",
+      "label": "plain RAG",
+      "tags": [
+       "80%, 3 s"
+      ]
+     },
+     "b": {
+      "type": "server",
+      "x": 4.74,
+      "y": -0.44,
+      "color": "teal",
+      "label": "agent",
+      "tags": [
+       "20%, 9 s"
+      ]
+     }
+    },
+    "links": {
+     "q>r": {
+      "from": "q",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>r"
+      ],
+      "kind": "u"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "v",
+      "rate": 1.0
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "m",
+      "rate": 0.3
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Agentic RAG is my second path, not the default path."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Search, check, search again",
+   "body": [
+    "Search is a tool, a grader decides, two retries at most, more sources when needed, and only for hard questions.",
+    "Now the agent can read and act. So someone will try to misuse it."
+   ],
+   "metrics": {
+    "ok": "88%",
+    "t": "4.2 s average"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "violet",
+      "size": 0.8,
+      "label": "search"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "grade"
+     },
+     "c": {
+      "type": "gear",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "blue",
+      "size": 0.8,
+      "label": "rewrite"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "answer"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "Difference between RAG and agentic RAG?",
+   "a": "In RAG the code always searches once and answers. In agentic RAG the model decides if, where and how often to search, checks the results and retries. Better on hard questions, slower and dearer, so I route only those there."
+  },
+  {
+   "q": "How do you stop it from searching for ever?",
+   "a": "Max two rewrites, a total deadline, a repeated-query check, and an honest not found answer at the end."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its agents, scores, timings and costs are made up for teaching"
+}

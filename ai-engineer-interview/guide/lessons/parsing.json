@@ -1,0 +1,680 @@
+{
+ "title": "Parsing Documents",
+ "summary": "Garbage in, garbage out: getting clean text from PDF, Word, scans and slides.",
+ "minutes": 8,
+ "level": "intermediate",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "Read well"
+  },
+  {
+   "id": "cost",
+   "label": "Cost per 1k pages"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "r",
+   "label": "result",
+   "color": "green"
+  },
+  {
+   "id": "t",
+   "label": "token",
+   "color": "teal"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Why PDFs are hard",
+   "step": 1
+  },
+  {
+   "text": "Start with a sample",
+   "step": 2
+  },
+  {
+   "text": "Three parser levels",
+   "step": 3
+  },
+  {
+   "text": "Route by page quality",
+   "step": 4
+  },
+  {
+   "text": "Why structure matters",
+   "step": 5
+  },
+  {
+   "text": "Clean without losing",
+   "step": 6
+  },
+  {
+   "text": "How to treat bad files",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: RAG chunking phase",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Microsoft: Service Bus dead-letter queues",
+   "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+  }
+ ],
+ "steps": [
+  {
+   "short": "PDF is ink",
+   "chapter": "problem",
+   "title": "A PDF is a drawing, not a text file",
+   "body": [
+    "A PDF says: put letter F at this position. It does not say \"this is a heading\" or \"this is column two\".",
+    "So a simple reader can mix two columns, lose table lines, and put the page footer inside a sentence. Every later step suffers."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "62%",
+     "tone": "bad"
+    },
+    "cost": "almost 0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "size": 0.95,
+      "label": "policy PDF"
+     },
+     "r": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "size": 0.95,
+      "label": "simple reader"
+     },
+     "t": {
+      "type": "papers",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "red",
+      "size": 0.95,
+      "label": "mixed text"
+     }
+    },
+    "links": {
+     "p>r": {
+      "from": "p",
+      "to": "r"
+     },
+     "r>t": {
+      "from": "r",
+      "to": "t"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "p>r",
+       "r>t"
+      ],
+      "kind": "x",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Look first",
+   "chapter": "technique",
+   "title": "Open 50 files before writing code",
+   "body": [
+    "Take 50 random files. Sort them: digital text, scan, two columns, tables, forms, slides, other language. Count each type.",
+    "Cedar finds 70% digital, 20% scans, 10% slides. Now you know what to build, and you have your first test set."
+   ],
+   "metrics": {
+    "ok": "measured",
+    "cost": "almost 0"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "50 random files",
+      "lines": [
+       "digital PDF  35",
+       "scan         10",
+       "slides        5",
+       "#with tables  18"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "say",
+    "text": "Before choosing a parser I would look at a sample of real files, because the mix decides the design."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Three levels",
+   "chapter": "technique",
+   "title": "Three levels of reading",
+   "body": [
+    "**Text extraction**: reads the text layer. Fast and nearly free. **OCR with layout**: finds headings, tables, columns, also on scans. **Vision model**: looks at the page as a picture and explains it. Best for charts, costs most.",
+    "Tools: PyMuPDF, then Docling or Azure Document Intelligence, then a multimodal LLM."
+   ],
+   "metrics": {
+    "ok": "up to 97%",
+    "cost": "low to high"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Level → good for",
+      "lines": [
+       "1 text layer    clean digital",
+       "2 layout + OCR  scans, tables",
+       "3 vision model  charts, drawings"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2,
+    1
+   ]
+  },
+  {
+   "short": "Route",
+   "chapter": "technique",
+   "title": "Send each page to the cheapest one that works",
+   "body": [
+    "Try level 1. Check quality: enough characters? Strange symbols? Table found? If bad, send this **page**, not the whole file, to level 2. Only charts go to level 3.",
+    "Cedar pays for the expensive way on 25% of pages, not on 100%."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "96%",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "about 1/4",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "d": {
+      "type": "papers",
+      "x": -4.07,
+      "y": 4.07,
+      "color": "sand",
+      "label": "pages"
+     },
+     "r": {
+      "type": "gear",
+      "x": -1.11,
+      "y": 1.11,
+      "color": "orange",
+      "label": "router"
+     },
+     "a": {
+      "type": "tile",
+      "x": -0.05,
+      "y": -5.97,
+      "color": "green",
+      "label": "text layer",
+      "tags": [
+       "70%"
+      ]
+     },
+     "b": {
+      "type": "tile",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "teal",
+      "label": "layout",
+      "tags": [
+       "25%"
+      ]
+     },
+     "c": {
+      "type": "tile",
+      "x": 5.97,
+      "y": 0.05,
+      "color": "violet",
+      "label": "vision",
+      "tags": [
+       "5%"
+      ]
+     }
+    },
+    "links": {
+     "d>r": {
+      "from": "d",
+      "to": "r"
+     },
+     "r>a": {
+      "from": "r",
+      "to": "a"
+     },
+     "r>b": {
+      "from": "r",
+      "to": "b"
+     },
+     "r>c": {
+      "from": "r",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "d>r"
+      ],
+      "kind": "d"
+     },
+     {
+      "route": [
+       "r>a"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "r>b"
+      ],
+      "kind": "t",
+      "rate": 0.4
+     },
+     {
+      "route": [
+       "r>c"
+      ],
+      "kind": "v",
+      "rate": 0.2
+     }
+    ]
+   },
+   "code": "def parse_page(page):\n    text = page.get_text()\n    bad = (len(text) < 80\n           or text.count(\"\\ufffd\") > 5\n           or page.find_tables().tables)\n    if not bad:\n        return text, \"text\"\n    result = layout_model(page)          # OCR + layout\n    if result.has_figure:\n        result.add(describe(page.image)) # vision, last choice\n    return result.markdown, \"layout\"",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Keep structure",
+   "chapter": "technique",
+   "title": "Save Markdown, not flat text",
+   "body": [
+    "Keep headings, lists and tables. Markdown is a simple way. The heading path \"Home Plus > Water damage > Limits\" will help chunking, search and citations.",
+    "Also keep page number and position of each part. Later you can show the user the exact place."
+   ],
+   "metrics": {
+    "ok": "96%",
+    "cost": "about 1/4"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "red",
+      "label": "flat text",
+      "state": "off"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "label": "Markdown"
+     },
+     "p": {
+      "type": "panel",
+      "x": 4.07,
+      "y": -4.07,
+      "title": "Kept",
+      "lines": [
+       "heading path",
+       "page number",
+       "position on page"
+      ]
+     }
+    },
+    "links": {
+     "b>p": {
+      "from": "b",
+      "to": "p"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "b>p"
+      ],
+      "kind": "r",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Clean",
+   "chapter": "technique",
+   "title": "Remove noise, but carefully",
+   "body": [
+    "Repeated header, footer, page number, legal line on every page: remove them. They make all chunks look the same to the search.",
+    "But store the raw file and the raw parse too. If a cleaning rule was wrong, you can run again without paying for OCR again."
+   ],
+   "metrics": {
+    "ok": {
+     "value": "97%",
+     "tone": "good"
+    },
+    "cost": {
+     "value": "pay OCR once",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -5.05,
+      "y": 1.61,
+      "color": "sand",
+      "size": 0.95,
+      "label": "raw parse"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.72,
+      "y": -1.72,
+      "color": "orange",
+      "size": 0.95,
+      "label": "clean"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.61,
+      "y": -5.05,
+      "color": "green",
+      "size": 0.95,
+      "label": "clean text"
+     },
+     "r": {
+      "type": "cylinder",
+      "x": 0.36,
+      "y": 4.8,
+      "color": "blue",
+      "label": "raw store"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "a>r": {
+      "from": "a",
+      "to": "r"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "a>r"
+      ],
+      "kind": "d",
+      "rate": 0.4
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Never delete a \"repeated\" line before looking at it. In one contract type, the repeated line can be the important limit."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Failures",
+   "chapter": "problem",
+   "title": "Files that do not read",
+   "body": [
+    "Password protected, broken, empty, 2,000 pages, wrong extension. In 100,000 files you will have all of them.",
+    "Do not stop the pipeline. Put the file in a **dead-letter** list with a reason, and show the count on a dashboard. \"98.7% indexed, 1,300 waiting\" is an honest system."
+   ],
+   "metrics": {
+    "ok": "98.7% indexed",
+    "cost": "pay OCR once"
+   },
+   "scene": {
+    "entities": {
+     "f": {
+      "type": "papers",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "sand",
+      "label": "files"
+     },
+     "w": {
+      "type": "gear",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "orange",
+      "label": "worker"
+     },
+     "i": {
+      "type": "cylinder",
+      "x": 1.55,
+      "y": -5.85,
+      "color": "violet",
+      "label": "index"
+     },
+     "d": {
+      "type": "cylinder",
+      "x": 5.85,
+      "y": -1.55,
+      "color": "red",
+      "label": "dead letters",
+      "tags": [
+       "with reason"
+      ]
+     }
+    },
+    "links": {
+     "f>w": {
+      "from": "f",
+      "to": "w"
+     },
+     "w>i": {
+      "from": "w",
+      "to": "i"
+     },
+     "w>d": {
+      "from": "w",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "f>w"
+      ],
+      "kind": "d"
+     },
+     {
+      "route": [
+       "w>i"
+      ],
+      "kind": "r",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "w>d"
+      ],
+      "kind": "x",
+      "rate": 0.2
+     }
+    ]
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "The parser sets the ceiling",
+   "body": [
+    "Look at real files, route pages by quality, keep structure and position, keep raw output, count failures.",
+    "If text is broken here, no reranker and no big model will repair it."
+   ],
+   "metrics": {
+    "ok": "98.7%",
+    "cost": "mostly cheap"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "file"
+     },
+     "b": {
+      "type": "gear",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "orange",
+      "size": 0.8,
+      "label": "route"
+     },
+     "c": {
+      "type": "papers",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "Markdown"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "chunks"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "How do you parse 100,000 mixed PDFs?",
+   "a": "Sample first. Then a router per page: text layer when it is clean, layout OCR for scans and tables, vision model only for figures. I store raw results, keep headings and page numbers, and send failures to a dead-letter list with a reason."
+  },
+  {
+   "q": "How do you know the parsing is good?",
+   "a": "A small labelled set per file type: is the text complete, are tables right, is reading order right. In production I watch characters per page, share of strange symbols and number of failed files."
+  },
+  {
+   "q": "Why not send every page to a vision LLM?",
+   "a": "It works, but it is slow and costly at one million pages, and it can invent text. I use it for pages where cheaper readers fail, and I check numbers against OCR."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its documents, scores and timings are made up for teaching"
+}

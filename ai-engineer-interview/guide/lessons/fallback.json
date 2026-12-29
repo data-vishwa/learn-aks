@@ -1,0 +1,638 @@
+{
+ "title": "Fallback, Retry, Circuit Breaker",
+ "summary": "Keep answering when a model is slow, full or down.",
+ "minutes": 9,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "up",
+   "label": "Users get answer"
+  },
+  {
+   "id": "wait",
+   "label": "Extra wait"
+  }
+ ],
+ "legend": [
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  },
+  {
+   "id": "v",
+   "label": "vectors",
+   "color": "violet"
+  }
+ ],
+ "goals": [
+  {
+   "text": "How retries make it worse",
+   "step": 1
+  },
+  {
+   "text": "Which errors to retry",
+   "step": 2
+  },
+  {
+   "text": "Backoff, jitter, deadline",
+   "step": 3
+  },
+  {
+   "text": "The three breaker states",
+   "step": 4
+  },
+  {
+   "text": "Design a fallback chain",
+   "step": 5
+  },
+  {
+   "text": "Test the fallback",
+   "step": 6
+  },
+  {
+   "text": "Failures during streaming",
+   "step": 7
+  },
+  {
+   "text": "Graceful degradation",
+   "step": 8
+  }
+ ],
+ "sources": [
+  {
+   "title": "Microsoft: Gateway in front of multiple model deployments",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/azure-openai-gateway-multi-backend"
+  },
+  {
+   "title": "Microsoft: Baseline Foundry chat architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  }
+ ],
+ "steps": [
+  {
+   "short": "429",
+   "chapter": "problem",
+   "title": "The model says: too many",
+   "body": [
+    "Monday 9:00. The model returns 429, then 503. Every app retries at once, three times. Now there is 4 times more traffic on a tired service.",
+    "Bad retry makes a small problem to a big one."
+   ],
+   "metrics": {
+    "up": {
+     "value": "61%",
+     "tone": "bad"
+    },
+    "wait": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "blue",
+      "label": "apps"
+     },
+     "m": {
+      "type": "server",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "red",
+      "label": "model",
+      "state": "hot",
+      "tags": [
+       {
+        "text": "429, 503",
+        "tone": "red"
+       }
+      ]
+     }
+    },
+    "links": {
+     "a>m": {
+      "from": "a",
+      "to": "m"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>m"
+      ],
+      "kind": "x",
+      "rate": 3.0
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Read errors",
+   "chapter": "technique",
+   "title": "First: which error is it?",
+   "body": [
+    "**429**: too much, wait as `Retry-After` says. **500, 503, timeout**: service trouble, try another place. **400**: your prompt is wrong or too long, never retry the same. **Content filter**: do not try another model to get around it.",
+    "Each error has its own way."
+   ],
+   "metrics": {
+    "up": "61%",
+    "wait": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Error → do",
+      "lines": [
+       "429       wait or other backend",
+       "500, 503  other backend",
+       "timeout   other backend",
+       "400       fix the request",
+       "filter    polite message"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "Retrying a 400 on five models costs five times and fails five times."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Retry",
+   "chapter": "technique",
+   "title": "Retry: few, slow, random",
+   "body": [
+    "Maximum 2 retries, wait longer each time, and add a random part, called **jitter**. Without it, 1,000 clients come back in the same second.",
+    "Set also a total deadline. If the user waits 8 seconds already, a third try has no meaning."
+   ],
+   "metrics": {
+    "up": "78%",
+    "wait": "max 2 s"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Try → wait before",
+      "lines": [
+       "1         0 s",
+       "2         0.5 s + random",
+       "3         1.5 s + random",
+       "=deadline  8 s"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "code": "async def call(req, backends, deadline=8.0):\n    end = time.monotonic() + deadline\n    for i, b in enumerate(backends):          # ordered by priority\n        left = end - time.monotonic()\n        if left < 1 or breaker.is_open(b):\n            continue\n        try:\n            return await b.chat(req, timeout=min(left, b.first_token_s))\n        except RateLimited as e:\n            breaker.open(b, seconds=e.retry_after or 10)\n        except (ServerError, Timeout):\n            breaker.fail(b)                   # opens after 5 fails\n            await sleep(min(0.3 * 2**i, 1.5) * random())\n        except BadRequest:\n            raise                             # same everywhere\n    return degraded_answer(req)",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Breaker",
+   "chapter": "technique",
+   "title": "Circuit breaker: stop asking",
+   "body": [
+    "After 5 failures in a short time, **open** the circuit: send nothing there for 30 seconds. Then let one test request go. Good? Close it. Bad? Wait again.",
+    "Like the fuse at home. It protects the sick service and saves your users' time."
+   ],
+   "metrics": {
+    "up": "88%",
+    "wait": {
+     "value": "0 s on open circuit",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "tile",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "green",
+      "size": 0.95,
+      "label": "closed"
+     },
+     "b": {
+      "type": "tile",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "red",
+      "size": 0.95,
+      "label": "open 30 s"
+     },
+     "c": {
+      "type": "tile",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "orange",
+      "size": 0.95,
+      "label": "one test"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Chain",
+   "chapter": "technique",
+   "title": "The fallback order",
+   "body": [
+    "1. Same model, your reserved capacity. 2. **Same model**, pay-as-you-go. 3. Same model, other region, if data rules allow. 4. **Another model**, tested with your prompts. 5. A cached answer or an honest message.",
+    "The nearer to the top, the less the answer changes."
+   ],
+   "metrics": {
+    "up": {
+     "value": "99.6%",
+     "tone": "good"
+    },
+    "wait": "+0.4 s"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "server",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "green",
+      "size": 0.8,
+      "label": "reserved"
+     },
+     "b": {
+      "type": "server",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "teal",
+      "size": 0.8,
+      "label": "pay per use"
+     },
+     "c": {
+      "type": "server",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "blue",
+      "size": 0.8,
+      "label": "other region"
+     },
+     "d": {
+      "type": "server",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "violet",
+      "size": 0.8,
+      "label": "other model"
+     },
+     "e": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "honest message"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "I fall back to the same model first, then to a different model that already passed our test set, and last to a graceful message."
+   },
+   "sources": [
+    1,
+    2
+   ]
+  },
+  {
+   "short": "Other model",
+   "chapter": "problem",
+   "title": "Another model is another behaviour",
+   "body": [
+    "The same prompt on model B: other format, other tone, other tool calls. If you never tested it, your fallback is a second accident.",
+    "Keep a prompt version for each model, run the golden set weekly on the fallback, and send it 1% of real traffic so it is always warm."
+   ],
+   "metrics": {
+    "up": "99.6%",
+    "wait": "+0.4 s"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "panel",
+      "x": -2.59,
+      "y": 2.59,
+      "title": "Main model",
+      "lines": [
+       "prompt  v14",
+       "quality  90%"
+      ]
+     },
+     "b": {
+      "type": "panel",
+      "x": 2.59,
+      "y": -2.59,
+      "title": "Fallback",
+      "lines": [
+       "prompt  v14-b",
+       "quality  86%"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "In stream",
+   "chapter": "tradeoff",
+   "title": "It dies in the middle of the answer",
+   "body": [
+    "The user already read 60 words, and the stream stops. You can not switch silently, a new model starts new text.",
+    "Choices: show \"connection lost, writing again\" and restart, or continue from saved text with a note. So: fallback is easy **before** the first word, ugly after."
+   ],
+   "metrics": {
+    "up": "99.6%",
+    "wait": "restart"
+   },
+   "scene": {
+    "entities": {
+     "m": {
+      "type": "server",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "red",
+      "label": "stream stops"
+     },
+     "t": {
+      "type": "papers",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "orange",
+      "label": "60 words shown"
+     },
+     "u": {
+      "type": "person",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "blue",
+      "label": "user"
+     }
+    },
+    "links": {
+     "m>t": {
+      "from": "m",
+      "to": "t"
+     },
+     "t>u": {
+      "from": "t",
+      "to": "u"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "m>t"
+      ],
+      "kind": "x",
+      "rate": 0.4
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Degrade",
+   "chapter": "technique",
+   "title": "Smaller service is better than no service",
+   "body": [
+    "All models down? Show the search results with links: \"I can not write an answer now, but these documents fit.\" Users can work.",
+    "Decide this with the business before the bad day, not during it."
+   ],
+   "metrics": {
+    "up": {
+     "value": "99.9% useful",
+     "tone": "good"
+    },
+    "wait": "restart"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "sphere",
+      "x": -3.33,
+      "y": 3.33,
+      "color": "violet",
+      "size": 0.95,
+      "label": "search works"
+     },
+     "b": {
+      "type": "papers",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "green",
+      "size": 0.95,
+      "label": "5 links"
+     },
+     "c": {
+      "type": "person",
+      "x": 3.33,
+      "y": -3.33,
+      "color": "blue",
+      "size": 0.95,
+      "label": "can still work"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c"
+      ],
+      "kind": "v",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Read, wait, open, switch, degrade",
+   "body": [
+    "Know the error, few random retries, circuit breaker, tested fallback chain, honest last step.",
+    "Most 429 are not accidents. They are bad quota planning. Next lesson."
+   ],
+   "metrics": {
+    "up": "99.9%",
+    "wait": "small"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "retry"
+     },
+     "b": {
+      "type": "shield",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "red",
+      "size": 0.8,
+      "label": "breaker"
+     },
+     "c": {
+      "type": "server",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "fallback"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "degrade"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "What is model fallback and how do you design it?",
+   "a": "An ordered list of places to send the request. Same model on reserved capacity, same model pay per use, other region, then a tested other model, last a degraded answer. With timeouts on first token, circuit breakers, and weekly tests of the fallback."
+  },
+  {
+   "q": "Retry versus circuit breaker?",
+   "a": "Retry helps one request over a short problem. The breaker protects everybody when the problem is longer: it stops sending for some time. I use both, with few retries."
+  },
+  {
+   "q": "What do you do when the content filter blocks a request?",
+   "a": "I do not send it to another model. I show a clear message, log it and look at the false positives. Going around the filter would break our own safety."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its traffic, scores, prices and timings are made up for teaching"
+}

@@ -1,0 +1,597 @@
+{
+ "title": "Debugging a Wrong Answer",
+ "summary": "A fixed path from complaint to cause, in ten minutes.",
+ "minutes": 8,
+ "level": "advanced",
+ "metrics": [
+  {
+   "id": "at",
+   "label": "We are at"
+  },
+  {
+   "id": "found",
+   "label": "Cause"
+  }
+ ],
+ "legend": [
+  {
+   "id": "d",
+   "label": "documents",
+   "color": "sand"
+  },
+  {
+   "id": "x",
+   "label": "error",
+   "color": "red"
+  },
+  {
+   "id": "m",
+   "label": "control signal",
+   "color": "orange"
+  }
+ ],
+ "goals": [
+  {
+   "text": "What a trace must have",
+   "step": 2
+  },
+  {
+   "text": "The first split",
+   "step": 3
+  },
+  {
+   "text": "Ranking or finding?",
+   "step": 4
+  },
+  {
+   "text": "Index, filter or text?",
+   "step": 5
+  },
+  {
+   "text": "From one bug to a class of bugs",
+   "step": 6
+  },
+  {
+   "text": "Causes on the model side",
+   "step": 7
+  }
+ ],
+ "sources": [
+  {
+   "title": "AI Engineering: chapter summaries",
+   "url": "https://github.com/chiphuyen/aie-book/blob/main/chapter-summaries.md"
+  },
+  {
+   "title": "Mother of AI: production agentic RAG course",
+   "url": "https://github.com/jamwithai/production-agentic-rag-course"
+  },
+  {
+   "title": "Anthropic: Contextual Retrieval",
+   "url": "https://www.anthropic.com/research/contextual-retrieval"
+  },
+  {
+   "title": "Microsoft: Security filter pattern",
+   "url": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+   "title": "Liu et al.: Lost in the Middle",
+   "url": "https://arxiv.org/abs/2307.03172"
+  },
+  {
+   "title": "Anthropic: Effective context engineering",
+   "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+  }
+ ],
+ "steps": [
+  {
+   "short": "Complaint",
+   "chapter": "setup",
+   "title": "\"The bot told me a wrong limit\"",
+   "body": [
+    "It said flood limit is 5,000. Right is 7,500. Five people have five theories.",
+    "A senior engineer does not guess. There is a fixed order of checks, from the source to the answer."
+   ],
+   "metrics": {
+    "at": "start",
+    "found": "?"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "cylinder",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "source"
+     },
+     "b": {
+      "type": "papers",
+      "x": -2.405,
+      "y": 2.405,
+      "color": "sand",
+      "size": 0.8,
+      "label": "chunk"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 0.0,
+      "y": 0.0,
+      "color": "violet",
+      "size": 0.8,
+      "label": "index"
+     },
+     "d": {
+      "type": "sphere",
+      "x": 2.405,
+      "y": -2.405,
+      "color": "blue",
+      "size": 0.8,
+      "label": "search"
+     },
+     "e": {
+      "type": "server",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "teal",
+      "size": 0.8,
+      "label": "model"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     },
+     "d>e": {
+      "from": "d",
+      "to": "e"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d",
+       "d>e"
+      ],
+      "kind": "d",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Trace",
+   "chapter": "technique",
+   "title": "Step 0: open the trace",
+   "body": [
+    "You need one record for this answer: user, question, rewritten question, filters, all 50 candidates with scores, the 5 that went in, full prompt, model version, answer.",
+    "If you did not save this, you can not debug. You can only try again and hope."
+   ],
+   "metrics": {
+    "at": "trace open",
+    "found": "?"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Trace 9f2c",
+      "lines": [
+       "rewritten   flood limit Home Plus",
+       "filter      year 2026",
+       "candidates  50",
+       "sent        5",
+       "answer      5,000"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    2
+   ]
+  },
+  {
+   "short": "In context?",
+   "chapter": "technique",
+   "title": "Question 1: was the right text in the prompt?",
+   "body": [
+    "Search \"7,500\" in the saved prompt. **Yes**: the model or the prompt is guilty. **No**: go back to retrieval.",
+    "This one question cuts the problem in half. Always first."
+   ],
+   "metrics": {
+    "at": "not in prompt",
+    "found": "search side"
+   },
+   "scene": {
+    "entities": {
+     "q": {
+      "type": "gear",
+      "x": -2.15,
+      "y": -2.15,
+      "color": "orange",
+      "label": "in the prompt?"
+     },
+     "a": {
+      "type": "server",
+      "x": -0.81,
+      "y": 5.11,
+      "color": "teal",
+      "label": "yes: model side"
+     },
+     "b": {
+      "type": "sphere",
+      "x": 5.11,
+      "y": -0.81,
+      "color": "violet",
+      "label": "no: search side"
+     }
+    },
+    "links": {
+     "q>a": {
+      "from": "q",
+      "to": "a"
+     },
+     "q>b": {
+      "from": "q",
+      "to": "b"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "q>b"
+      ],
+      "kind": "x",
+      "rate": 0.8
+     }
+    ]
+   },
+   "callout": {
+    "kind": "say",
+    "text": "First I check whether the correct passage was in the context. That splits the problem into retrieval or generation."
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "In 50?",
+   "chapter": "technique",
+   "title": "Question 2: was it in the 50 candidates?",
+   "body": [
+    "**Yes, at place 14**: reranker or final k is the problem. **No**: search did not find it at all.",
+    "Here: not in the 50."
+   ],
+   "metrics": {
+    "at": "not in candidates",
+    "found": "search side"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": -2.22,
+      "y": 2.22,
+      "title": "50 candidates",
+      "lines": [
+       "1    flood 5,000 (2025)",
+       "2    flood general",
+       "...  ...",
+       "50   car plan"
+      ]
+     },
+     "x": {
+      "type": "papers",
+      "x": 2.96,
+      "y": -2.96,
+      "color": "red",
+      "label": "7,500 is missing"
+     }
+    },
+    "links": {
+     "p>x": {
+      "from": "p",
+      "to": "x",
+      "style": "dashed"
+     }
+    },
+    "flows": []
+   },
+   "sources": [
+    3
+   ]
+  },
+  {
+   "short": "In index?",
+   "chapter": "technique",
+   "title": "Question 3: is it in the index?",
+   "body": [
+    "Look up the document id directly, without vectors. **Not there**: ingestion failed, or the event got lost. **There, but filtered**: wrong metadata or permission. **There and allowed**: weak chunk text or embedding.",
+    "Here it is there, but status says \"draft\"."
+   ],
+   "metrics": {
+    "at": "in index, filtered",
+    "found": {
+     "value": "wrong status",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "c": {
+      "type": "papers",
+      "x": -2.96,
+      "y": 2.96,
+      "color": "green",
+      "label": "chunk: 7,500",
+      "tags": [
+       {
+        "text": "status draft",
+        "tone": "red"
+       }
+      ]
+     },
+     "f": {
+      "type": "funnel",
+      "x": 0.74,
+      "y": -0.74,
+      "color": "orange",
+      "label": "only active"
+     },
+     "s": {
+      "type": "sphere",
+      "x": 4.07,
+      "y": -4.07,
+      "color": "violet",
+      "label": "search"
+     }
+    },
+    "links": {
+     "c>f": {
+      "from": "c",
+      "to": "f"
+     },
+     "f>s": {
+      "from": "f",
+      "to": "s",
+      "style": "dashed"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "c>f"
+      ],
+      "kind": "x",
+      "rate": 0.7
+     }
+    ]
+   },
+   "sources": [
+    4
+   ]
+  },
+  {
+   "short": "Root",
+   "chapter": "insight",
+   "title": "Fix the cause, not this answer",
+   "body": [
+    "The parser read \"Draft reviewed and approved\" on page 1 and set status draft. So 212 other documents have the same mistake!",
+    "Fix the rule, re-run those 212, add this question to the golden set, and add an alert for the share of drafts."
+   ],
+   "metrics": {
+    "at": "fixed for all",
+    "found": {
+     "value": "status rule",
+     "tone": "good"
+    }
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "gear",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "orange",
+      "size": 0.8,
+      "label": "fix rule"
+     },
+     "b": {
+      "type": "papers",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "sand",
+      "size": 0.8,
+      "label": "re-run 212"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "green",
+      "size": 0.8,
+      "label": "golden set"
+     },
+     "d": {
+      "type": "shield",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "alert"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1
+   ]
+  },
+  {
+   "short": "Model side",
+   "chapter": "technique",
+   "title": "If the text was in the prompt",
+   "body": [
+    "Then check: too many chunks? Two versions in conflict? Table without header? Long chat history? Is the rule in the prompt clear?",
+    "Try the same prompt with only the right chunk. If it is right now, noise was the reason."
+   ],
+   "metrics": {
+    "at": "generation side",
+    "found": "status rule"
+   },
+   "scene": {
+    "entities": {
+     "p": {
+      "type": "panel",
+      "x": 0.0,
+      "y": 0.0,
+      "title": "Symptom → cause",
+      "lines": [
+       "right chunk ignored  too much noise",
+       "old value used       two versions",
+       "wrong column         table format",
+       "extra facts          weak rules"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "sources": [
+    5,
+    6
+   ]
+  },
+  {
+   "short": "Recap",
+   "chapter": "recap",
+   "title": "Prompt, candidates, index, source",
+   "body": [
+    "Right text in prompt? In the 50? In the index? In the source? Stop at the first no. That is where the bug lives.",
+    "This order is a very good interview answer, because it shows you did this work for real."
+   ],
+   "metrics": {
+    "at": "first \"no\"",
+    "found": "there"
+   },
+   "scene": {
+    "entities": {
+     "a": {
+      "type": "papers",
+      "x": -4.81,
+      "y": 4.81,
+      "color": "blue",
+      "size": 0.8,
+      "label": "in prompt?"
+     },
+     "b": {
+      "type": "sphere",
+      "x": -1.603,
+      "y": 1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "in 50?"
+     },
+     "c": {
+      "type": "cylinder",
+      "x": 1.603,
+      "y": -1.603,
+      "color": "violet",
+      "size": 0.8,
+      "label": "in index?"
+     },
+     "d": {
+      "type": "papers",
+      "x": 4.81,
+      "y": -4.81,
+      "color": "sand",
+      "size": 0.8,
+      "label": "in source?"
+     }
+    },
+    "links": {
+     "a>b": {
+      "from": "a",
+      "to": "b"
+     },
+     "b>c": {
+      "from": "b",
+      "to": "c"
+     },
+     "c>d": {
+      "from": "c",
+      "to": "d"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a>b",
+       "b>c",
+       "c>d"
+      ],
+      "kind": "m",
+      "rate": 0.6
+     }
+    ]
+   },
+   "sources": [
+    1,
+    2
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "q": "A user reports a wrong answer. Your steps?",
+   "a": "Open the trace. Was the right passage in the prompt? If yes, prompt, noise or model. If no: was it in the candidates, in the index, in the source? I stop at the first no, fix that class of error, and add the case to the test set."
+  },
+  {
+   "q": "Quality dropped last week, no code was changed. What happened?",
+   "a": "Look at what moves without code: model version by provider, new documents, changed user questions, expired permissions, ingestion failures. I compare golden set scores by date and check index counts."
+  }
+ ],
+ "illustrative": "Cedar is an invented insurance company. Its questions, scores, timings and costs are made up for teaching"
+}
