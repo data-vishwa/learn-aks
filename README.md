@@ -112,6 +112,12 @@ Each lesson is a small story. You press **Next**, the diagram changes, and one n
 
 ## Open a course
 
+**Online:** [learn-aks.vercel.app](https://learn-aks.vercel.app), no login needed.
+
+**On a phone or iPad:** diagrams rearrange to fit the screen, Back and Next stay at the bottom, and you can swipe between steps. On iPhone, use Share, then *Add to Home Screen*, to open it like an app.
+
+**On your computer:**
+
 ```bash
 git clone https://github.com/data-vishwa/learn-aks.git
 cd learn-aks
@@ -131,7 +137,7 @@ Then open the `index.html` of any course:
 
 | Dark mode | Phone |
 |:---:|:---:|
-| <img src="docs/dark.png" width="620" alt="A lesson on Kubernetes Services in dark mode"> | <img src="docs/phone.png" width="200" alt="A lesson on pods on a phone"> |
+| <img src="docs/dark.png" width="620" alt="A lesson on Kubernetes Services in dark mode"> | <img src="docs/phone.png" width="200" alt="A lesson on YAML on a phone"> |
 
 ## Make or change a course
 
